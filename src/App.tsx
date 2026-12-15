@@ -3,6 +3,8 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
+import {PWAInstallButton} from './components/PWAInstallButton';
+
 export default function App() {
   return (
     <main className="h-dvh w-screen overflow-hidden bg-[#10102a]">
@@ -13,6 +15,8 @@ export default function App() {
         allow="autoplay; fullscreen"
         allowFullScreen
       />
+      <PWAInstallButton />
     </main>
   );
 }
+
