@@ -10,7 +10,8 @@ export default function App() {
         src="/assets/aistudio/index_1f088380.html"
         title="Super Papita Mansion 4"
         className="block h-full w-full border-0"
-        allow="autoplay"
+        allow="autoplay; fullscreen"
+        allowFullScreen
       />
     </main>
   );

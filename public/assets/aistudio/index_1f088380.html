@@ -29,11 +29,26 @@ body {
 }
 .wrap { max-width: 1100px; margin: 0 auto; display: grid; gap: 10px; }
 .head { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+.head-btns { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 h1 {
   margin: 0; font-family: var(--display); font-weight: 400; letter-spacing: .04em; line-height: 1;
   font-size: clamp(1.7rem, 6vw, 2.6rem); color: var(--lamp); text-shadow: 3px 3px 0 #000; text-wrap: balance;
 }
 .mute { font-size: 1rem; padding: 5px 12px; line-height: 1.1; }
+body.is-fs { height: 100%; overflow: hidden; padding: 0; }
+body.is-fs .wrap {
+  width: 100%; max-width: none; height: 100vh; height: 100dvh;
+  grid-template-rows: auto minmax(0, 1fr); gap: 2px;
+  padding-top: max(2px, env(safe-area-inset-top, 0px));
+  padding-bottom: max(2px, env(safe-area-inset-bottom, 0px));
+  padding-left: max(4px, env(safe-area-inset-left, 0px));
+  padding-right: max(4px, env(safe-area-inset-right, 0px));
+}
+body.is-fs .head { padding-inline: 6px; gap: 6px; }
+body.is-fs h1 { font-size: clamp(1rem, 3.2vw, 1.45rem); }
+body.is-fs .mute { font-size: .82rem; padding: 3px 10px; }
+body.is-fs .stage { height: 100%; min-height: 0; border-width: 2px; border-radius: 4px; box-shadow: none; }
+body.is-fs .keys { display: none; }
 .stage {
   position: relative; width: 100%; height: clamp(440px, calc(100vh - 150px), 820px);
   background: #000; border: 4px solid #000; border-radius: 6px; box-shadow: 6px 6px 0 #000;
@@ -204,7 +219,10 @@ h1 {
 <div class="wrap">
   <div class="head">
     <h1>Super Papita Mansion 4</h1>
-    <button class="btn alt mute" id="muteBtn" type="button" aria-label="Silenciar o activar sonido">Sonido: ON</button>
+    <div class="head-btns">
+      <button class="btn alt mute" id="fsBtn" type="button" aria-label="Activar o salir de pantalla completa" aria-pressed="false">Pantalla completa</button>
+      <button class="btn alt mute" id="muteBtn" type="button" aria-label="Silenciar o activar sonido">Sonido: ON</button>
+    </div>
   </div>
   <div class="stage" id="stage">
     <canvas id="gl" role="img" aria-label="Escena 3D del juego Super Papita Mansion 4"></canvas>
@@ -2002,12 +2020,59 @@ h1 {
 
   window.addEventListener('pointerdown', () => SFX.init(), { passive: true });
   $('muteBtn').addEventListener('click', () => SFX.toggleMute());
+
+  let pseudoFs = false;
+  function getFsEl() { return document.fullscreenElement || document.webkitFullscreenElement || null; }
+  function syncFs() {
+    const active = !!getFsEl() || pseudoFs;
+    document.body.classList.toggle('is-fs', active);
+    const fb = $('fsBtn');
+    if (fb) {
+      fb.textContent = active ? 'Salir pantalla completa' : 'Pantalla completa';
+      fb.setAttribute('aria-pressed', active ? 'true' : 'false');
+    }
+    schedResize();
+  }
+  async function toggleFullscreen() {
+    SFX.init();
+    SFX.ui();
+    const cur = getFsEl();
+    if (cur || pseudoFs) {
+      pseudoFs = false;
+      if (cur) {
+        try {
+          if (document.exitFullscreen) await document.exitFullscreen();
+          else if (document.webkitExitFullscreen) document.webkitExitFullscreen();
+        } catch (err) {}
+      }
+      syncFs();
+      return;
+    }
+    pseudoFs = true;
+    const el = document.documentElement;
+    try {
+      if (el.requestFullscreen) await el.requestFullscreen();
+      else if (el.webkitRequestFullscreen) el.webkitRequestFullscreen();
+    } catch (err) {}
+    syncFs();
+  }
+  $('fsBtn').addEventListener('click', toggleFullscreen);
+  document.addEventListener('fullscreenchange', () => {
+    if (!getFsEl()) pseudoFs = false;
+    syncFs();
+  });
+  document.addEventListener('webkitfullscreenchange', () => {
+    if (!getFsEl()) pseudoFs = false;
+    syncFs();
+  });
+
   window.addEventListener('keydown', (e) => {
     SFX.init();
     const k = e.key.toLowerCase();
     if (['arrowup', 'arrowdown', 'arrowleft', 'arrowright', ' '].indexOf(k) >= 0 && S.mode === 'play') e.preventDefault();
     IN.keys[k] = true;
     if (e.repeat) return;
+    if (k === 'escape' && pseudoFs && !getFsEl()) { pseudoFs = false; syncFs(); }
     if (k === 'm') SFX.toggleMute();
     if (k === 'f' || k === 'j') IN.vac = true;
     if (k === 'g' || k === 'k') IN.blow = true;
