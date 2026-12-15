@@ -227,6 +227,55 @@ body.is-fs .keys { display: none; }
   .btn { font-size: 1.08rem; padding: 6px 16px; }
   .cap { padding: 18px 14px 8px; font-size: clamp(1rem, 4.5dvh, 1.45rem); }
 }
+@media (max-width: 600px) {
+  .head-btns { gap: 5px; }
+  .mute { font-size: .78rem; padding: 4px 8px; }
+}
+.menu-modal {
+  position: absolute; inset: 0; z-index: 40; display: grid; place-items: center;
+  padding: max(10px, env(safe-area-inset-top, 0px)) max(10px, env(safe-area-inset-right, 0px)) max(10px, env(safe-area-inset-bottom, 0px)) max(10px, env(safe-area-inset-left, 0px));
+  background: rgba(10, 8, 30, .86);
+}
+.menu-modal, .menu-modal * { touch-action: pan-y; pointer-events: auto; }
+.menu-panel {
+  width: min(100%, 640px); max-height: 100%; overflow-y: auto; overscroll-behavior: contain;
+  background: #1b1742; color: var(--paper); border: 4px solid #000; border-radius: 8px; box-shadow: 6px 6px 0 #000;
+  padding: 12px 14px; display: grid; gap: 10px;
+}
+.menu-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; border-bottom: 2px solid #000; padding-bottom: 8px; }
+.menu-head h2 { margin: 0; font-family: var(--display); font-weight: 400; letter-spacing: .04em; font-size: clamp(1.35rem, 4.5vw, 1.9rem); color: var(--lamp); text-shadow: 2px 2px 0 #000; }
+.menu-sec { background: rgba(16, 16, 42, .88); border: 2px solid #000; border-radius: 6px; padding: 10px 12px; display: grid; gap: 8px; }
+.menu-sec h3 { margin: 0; font-family: var(--display); font-weight: 400; letter-spacing: .04em; font-size: 1.15rem; color: var(--lamp); }
+.vol-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+#volRange { flex: 1; min-width: 140px; accent-color: #ffd36b; height: 26px; cursor: pointer; touch-action: pan-x; }
+.vol-val { font-weight: 700; min-width: 44px; text-align: right; color: var(--lamp); }
+.cam-opts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.cam-btn {
+  font-family: var(--body); font-weight: 700; font-size: .9rem; padding: 8px 10px;
+  border: 3px solid #000; border-radius: 6px; background: #292458; color: var(--paper);
+  cursor: pointer; text-align: center; box-shadow: 2px 2px 0 #000; line-height: 1.2;
+}
+.cam-btn small { display: block; font-size: .74rem; opacity: .85; margin-top: 2px; font-weight: 400; }
+.cam-btn.on { background: var(--lamp); color: var(--ink); }
+.lvl-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 6px; }
+.stat-box { background: #242050; border: 2px solid #000; border-radius: 6px; padding: 7px 10px; font-size: .86rem; line-height: 1.25; }
+.stat-box strong { display: block; color: var(--lamp); font-size: .95rem; }
+.map-leg { display: flex; flex-wrap: wrap; gap: 10px; font-size: .78rem; opacity: .92; }
+.map-leg span { display: inline-flex; align-items: center; gap: 5px; }
+.map-leg i { display: inline-block; width: 11px; height: 11px; border: 2px solid #000; border-radius: 3px; }
+.hotel-map { display: grid; grid-template-columns: repeat(auto-fill, minmax(132px, 1fr)); gap: 6px; max-height: 220px; overflow-y: auto; padding-right: 2px; }
+.hfloor {
+  border: 2px solid #000; border-radius: 6px; padding: 6px 8px; background: #231e4d;
+  font-family: var(--body); font-size: .78rem; display: grid; gap: 2px; text-align: left; color: var(--paper); cursor: default;
+}
+.hfloor .hf-top { display: flex; justify-content: space-between; align-items: center; gap: 4px; font-weight: 700; }
+.hfloor .hf-name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; opacity: .92; }
+.hfloor .hf-tag { font-size: .68rem; font-weight: 700; opacity: .9; }
+.hfloor.done { background: #1d4440; }
+.hfloor.now { background: var(--lamp); color: var(--ink); box-shadow: 0 0 0 2px #fff inset; }
+.hfloor.go { cursor: pointer; }
+.hfloor.go:hover { filter: brightness(1.08); }
+.hfloor.future { opacity: .66; }
 @media (prefers-reduced-motion: reduce) { .b.act.glow { animation: none; } .card div { animation-duration: 2.2s; } }
 </style>
 
@@ -234,6 +283,7 @@ body.is-fs .keys { display: none; }
   <div class="head">
     <h1>Super Papita Mansion 4</h1>
     <div class="head-btns">
+      <button class="btn alt mute" id="menuBtn" type="button" aria-label="Abrir menú de opciones y mapa">Menú</button>
       <button class="btn alt mute" id="fsBtn" type="button" aria-label="Activar o salir de pantalla completa" aria-pressed="false">Pantalla completa</button>
       <button class="btn alt mute" id="muteBtn" type="button" aria-label="Silenciar o activar sonido">Sonido: ON</button>
     </div>
@@ -287,8 +337,49 @@ body.is-fs .keys { display: none; }
       <p>Aspira fantasmas, sopla aire, abre cajones y rescata a tus 15 amigos en el hotel de 30 pisos.</p>
       <button class="btn" id="playBtn" type="button">JUGAR</button>
     </div>
+
+    <div class="menu-modal" id="menuModal" hidden role="dialog" aria-modal="true" aria-labelledby="menuTitle">
+      <div class="menu-panel">
+        <div class="menu-head">
+          <h2 id="menuTitle">Opciones y Mapa del Hotel</h2>
+          <button class="btn alt mute" id="menuClose" type="button">Volver</button>
+        </div>
+
+        <div class="menu-sec">
+          <h3>Volumen del juego</h3>
+          <div class="vol-row">
+            <input id="volRange" type="range" min="0" max="100" step="1" value="85" aria-label="Volumen del juego">
+            <span class="vol-val" id="volVal">85%</span>
+            <button class="btn alt mute" id="menuMuteBtn" type="button">Silenciar</button>
+          </div>
+        </div>
+
+        <div class="menu-sec">
+          <h3>Modo de cámara</h3>
+          <div class="cam-opts">
+            <button class="cam-btn" id="camFreeBtn" type="button">Controlable<small>Arrastra para girar la vista</small></button>
+            <button class="cam-btn" id="camBehindBtn" type="button">Detrás de Papita<small>Siempre sigue tu espalda</small></button>
+          </div>
+        </div>
+
+        <div class="menu-sec">
+          <h3>Nivel actual y progreso</h3>
+          <div class="lvl-stats" id="lvlStats"></div>
+        </div>
+
+        <div class="menu-sec">
+          <h3>Mapa de niveles del hotel (30 pisos)</h3>
+          <div class="map-leg">
+            <span><i style="background:#ffd36b"></i>Estás aquí</span>
+            <span><i style="background:#1d4440"></i>Completado / desbloqueado</span>
+            <span><i style="background:#231e4d"></i>Pendiente</span>
+          </div>
+          <div class="hotel-map" id="hotelMap"></div>
+        </div>
+      </div>
+    </div>
   </div>
-  <p class="keys">Mover: WASD o flechas · Cámara: arrastrar · Aspirar: F (mantener) · Soplar: G · Alumbrar: Q · Actuar: E · GOMI: H</p>
+  <p class="keys" id="keysHint">Mover: WASD o flechas · Cámara: arrastrar · Aspirar: F (mantener) · Soplar: G · Alumbrar: Q · Actuar: E · GOMI: H</p>
 </div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
@@ -700,8 +791,12 @@ body.is-fs .keys { display: none; }
   const SFX = (function () {
     let master = null, comp = null, noiseBuf = null;
     let vacLoop = null, windLoop = null, vacTickT = 0, ropeTickT = 0, stepOdd = 0;
-    let muted = false;
-    try { muted = localStorage.getItem('spm4_mute') === '1'; } catch (e) {}
+    let muted = false, vol = 0.85;
+    try {
+      muted = localStorage.getItem('spm4_mute') === '1';
+      const sv = localStorage.getItem('spm4_vol');
+      if (sv !== null && sv !== '') vol = clamp(parseFloat(sv), 0, 1);
+    } catch (e) {}
 
     function init() {
       try {
@@ -713,7 +808,7 @@ body.is-fs .keys { display: none; }
           comp.threshold.value = -16; comp.knee.value = 18; comp.ratio.value = 6;
           comp.attack.value = 0.005; comp.release.value = 0.15;
           master = AC.createGain();
-          master.gain.value = muted ? 0 : 0.85;
+          master.gain.value = muted ? 0 : vol;
           comp.connect(master); master.connect(AC.destination);
           noiseBuf = AC.createBuffer(1, AC.sampleRate * 2, AC.sampleRate);
           const ch = noiseBuf.getChannelData(0);
@@ -725,12 +820,28 @@ body.is-fs .keys { display: none; }
     }
     function syncBtn() {
       const b = $('muteBtn');
-      if (b) b.textContent = muted ? 'Sonido: OFF' : 'Sonido: ON';
+      const pct = Math.round((muted ? 0 : vol) * 100);
+      if (b) b.textContent = muted || vol <= 0 ? 'Sonido: OFF' : 'Sonido: ON';
+      const vr = $('volRange'), vv = $('volVal'), mb = $('menuMuteBtn');
+      if (vr) vr.value = String(pct);
+      if (vv) vv.textContent = pct + '%';
+      if (mb) mb.textContent = muted || vol <= 0 ? 'Activar' : 'Silenciar';
+    }
+    function setVolume(v) {
+      vol = clamp(+v, 0, 1);
+      muted = vol <= 0.001;
+      try { localStorage.setItem('spm4_vol', String(vol)); localStorage.setItem('spm4_mute', muted ? '1' : '0'); } catch (e) {}
+      if (master && AC) master.gain.setTargetAtTime(muted ? 0 : vol, AC.currentTime, 0.02);
+      syncBtn();
     }
     function toggleMute() {
       muted = !muted;
+      if (!muted && vol <= 0.001) {
+        vol = 0.5;
+        try { localStorage.setItem('spm4_vol', String(vol)); } catch (e) {}
+      }
       try { localStorage.setItem('spm4_mute', muted ? '1' : '0'); } catch (e) {}
-      if (master && AC) master.gain.setTargetAtTime(muted ? 0 : 0.85, AC.currentTime, 0.02);
+      if (master && AC) master.gain.setTargetAtTime(muted ? 0 : vol, AC.currentTime, 0.02);
       syncBtn();
       if (!muted) ui();
     }
@@ -1026,7 +1137,8 @@ body.is-fs .keys { display: none; }
 
     syncBtn();
     return {
-      init, toggleMute, tone, ui, step, fallWhistle, land, setVacuum, vacTick, ropeCreak,
+      init, toggleMute, setVolume, getVolume: () => (muted ? 0 : vol), isMuted: () => muted,
+      tone, ui, step, fallWhistle, land, setVacuum, vacTick, ropeCreak,
       blow, blowCart, flash, cooldown, locked, drawer, pickup, hurt, die,
       ghostSpot, ghostKill, ghostTele, ghostDash, bonk, plateThrow, plateBreak,
       fusePlace, powerDown, powerUp, gateOpen, bell, serviceBell, elevator,
@@ -1605,7 +1717,31 @@ body.is-fs .keys { display: none; }
     S.mode = 'card'; setTimeout(() => { if (BUILD[n]) loadFloor(n); else { fade(true, endDemo); S.floor = n; } }, 700);
   }
 
+  let camMode = 'free';
+  try { if (localStorage.getItem('spm4_cam') === 'behind') camMode = 'behind'; } catch (e) {}
+  function syncCamUI() {
+    const f = $('camFreeBtn'), b = $('camBehindBtn'), kh = $('keysHint');
+    if (f) f.classList.toggle('on', camMode === 'free');
+    if (b) b.classList.toggle('on', camMode === 'behind');
+    if (kh) {
+      kh.textContent = camMode === 'behind'
+        ? 'Mover y girar: WASD o flechas · Cámara: detrás de Papita · Aspirar: F (mantener) · Soplar: G · Alumbrar: Q · Actuar: E · GOMI: H'
+        : 'Mover: WASD o flechas · Cámara: arrastrar · Aspirar: F (mantener) · Soplar: G · Alumbrar: Q · Actuar: E · GOMI: H';
+    }
+  }
+  function setCamMode(m) {
+    camMode = m === 'behind' ? 'behind' : 'free';
+    try { localStorage.setItem('spm4_cam', camMode); } catch (e) {}
+    syncCamUI();
+    if (camMode === 'behind' && P && S.mode === 'play') {
+      camYaw = P.face + Math.PI;
+      camPitch = 0.58;
+    }
+  }
+  syncCamUI();
+
   function snapCamera() {
+    if (camMode === 'behind' && P) { camYaw = P.face + Math.PI; camPitch = 0.58; }
     const tx = P.x, tz = P.z, ty = 1.4;
     camera.position.set(tx + Math.sin(camYaw) * Math.cos(camPitch) * camDist, ty + Math.sin(camPitch) * camDist, tz + Math.cos(camYaw) * Math.cos(camPitch) * camDist);
     camera.lookAt(tx, ty, tz);
@@ -1676,12 +1812,23 @@ body.is-fs .keys { display: none; }
     const k = IN.keys; let jx = IN.joy.x, jy = IN.joy.y;
     if (k.arrowleft || k.a) jx -= 1; if (k.arrowright || k.d) jx += 1; if (k.arrowup || k.w) jy -= 1; if (k.arrowdown || k.s) jy += 1;
     const len = Math.hypot(jx, jy); if (len > 1) { jx /= len; jy /= len; }
-    const fwdX = -Math.sin(camYaw), fwdZ = -Math.cos(camYaw), rtX = Math.cos(camYaw), rtZ = -Math.sin(camYaw);
-    const mx = rtX * jx + fwdX * -jy, mz = rtZ * jx + fwdZ * -jy;
-    const ml = Math.hypot(mx, mz); P.moving = ml > 0.12;
     const sp = IN.vac ? 3.4 : 5.6;
-    P.x += mx * sp * dt; P.z += mz * sp * dt;
-    if (P.moving && !IN.vac) P.face += angDiff(Math.atan2(mx, mz), P.face) * Math.min(1, dt * 14);
+    if (camMode === 'behind') {
+      if (Math.abs(jx) > 0.12 && !IN.vac) P.face -= jx * 3.1 * dt;
+      else if (Math.abs(jx) > 0.12 && IN.vac) P.face -= jx * 1.9 * dt;
+      const fx = Math.sin(P.face), fz = Math.cos(P.face);
+      const fwd = Math.abs(jy) > 0.12 ? -jy : 0;
+      const mult = fwd < 0 ? 0.78 : 1;
+      P.x += fx * fwd * sp * mult * dt;
+      P.z += fz * fwd * sp * mult * dt;
+      P.moving = Math.abs(jy) > 0.12 || Math.abs(jx) > 0.12;
+    } else {
+      const fwdX = -Math.sin(camYaw), fwdZ = -Math.cos(camYaw), rtX = Math.cos(camYaw), rtZ = -Math.sin(camYaw);
+      const mx = rtX * jx + fwdX * -jy, mz = rtZ * jx + fwdZ * -jy;
+      const ml = Math.hypot(mx, mz); P.moving = ml > 0.12;
+      P.x += mx * sp * dt; P.z += mz * sp * dt;
+      if (P.moving && !IN.vac) P.face += angDiff(Math.atan2(mx, mz), P.face) * Math.min(1, dt * 14);
+    }
     P.inv = Math.max(0, P.inv - dt); P.blowCd = Math.max(0, P.blowCd - dt); P.lightCd = Math.max(0, P.lightCd - dt); $('bLight').classList.toggle('cd', P.lightCd > 0);
     resolveCirc(P, 0.6);
     P.x = clamp(P.x, W.bounds.x0 + 0.7, W.bounds.x1 - 0.7); P.z = clamp(P.z, W.bounds.z0 + 0.7, W.bounds.z1 - 0.7);
@@ -1809,6 +1956,10 @@ body.is-fs .keys { display: none; }
     if (IN.act) { IN.act = false; if (best && !P.landing) best.fn(); else if (!P.dead && !P.landing) SFX.cooldown(); }
   }
   function updCamera(dt) {
+    if (camMode === 'behind' && P) {
+      camYaw += angDiff(P.face + Math.PI, camYaw) * Math.min(1, dt * 6.5);
+      camPitch += (0.58 - camPitch) * Math.min(1, dt * 5);
+    }
     const tx = P.x, tz = P.z, ty = 1.4 + (P.landing ? Math.max(0, P.y * 0.3) : 0);
     let cx = tx + Math.sin(camYaw) * Math.cos(camPitch) * camDist, cy = ty + Math.sin(camPitch) * camDist, cz = tz + Math.cos(camYaw) * Math.cos(camPitch) * camDist;
     const b = W.bounds; cx = clamp(cx, b.x0 + 0.8, b.x1 - 0.8); cz = clamp(cz, b.z0 + 0.8, b.z1 - 0.8); cy = Math.max(cy, 2.4);
@@ -2102,14 +2253,87 @@ body.is-fs .keys { display: none; }
   });
   if (isStandaloneApp()) { pseudoFs = true; syncFs(); }
 
+  let menuOpen = false;
+  function getFloorLabel(n) {
+    if (n === 0) return 'Lavandería (Sótano)';
+    if (n === 30) return 'Piso 30 · Suite del Rey Blanco';
+    return 'Piso ' + n + ' · ' + (NAMES[n] || 'Zona del hotel');
+  }
+  function renderMenuStatsAndMap() {
+    const sv = S.mode === 'title' ? readSave() : null;
+    const curFloor = S.mode === 'title' ? (sv ? sv.floor : 0) : S.floor;
+    const btns = S.mode === 'title' ? new Set(sv ? sv.buttons : []) : S.buttons;
+    const frs = S.mode === 'title' ? new Set(sv ? sv.friends : []) : S.friends;
+    const remFloors = Math.max(0, 30 - curFloor);
+    const remBtns = Math.max(0, 30 - btns.size);
+    const remFr = Math.max(0, 15 - frs.size);
+    const stats = $('lvlStats');
+    if (stats) {
+      stats.innerHTML =
+        '<div class="stat-box"><strong>Estás en</strong>' + getFloorLabel(curFloor) + '</div>' +
+        '<div class="stat-box"><strong>Pisos restantes</strong>Quedan ' + remFloors + ' de 30 pisos hasta la cima</div>' +
+        '<div class="stat-box"><strong>Botones y amigos</strong>Botones: ' + btns.size + '/30 (faltan ' + remBtns + ')<br>Amigos: ' + frs.size + '/15 (faltan ' + remFr + ')</div>';
+    }
+    const map = $('hotelMap');
+    if (!map) return;
+    map.innerHTML = '';
+    for (let f = 30; f >= 0; f--) {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      const unlocked = f === 0 || btns.has(f) || f <= curFloor;
+      const completed = btns.has(f + 1);
+      const isNow = f === curFloor;
+      const playable = f < BUILD.length;
+      const canJump = S.mode === 'play' && playable && unlocked && !isNow;
+      btn.className = 'hfloor' + (isNow ? ' now' : completed ? ' done' : '') + (canJump ? ' go' : '') + (!playable && !isNow ? ' future' : '');
+      const title = f === 0 ? 'Sótano (L)' : 'Piso ' + f;
+      const name = f === 0 ? 'Lavandería' : (f === 30 ? 'Suite del Rey Blanco' : (NAMES[f] || 'Por explorar'));
+      const tag = isNow ? 'ESTÁS AQUÍ' : completed ? 'Completado' : canJump ? 'Ir aquí' : unlocked ? 'Disponible' : playable ? 'Bloqueado' : 'Próximo piso';
+      btn.innerHTML = '<div class="hf-top"><span>' + title + '</span><span class="hf-tag">' + tag + '</span></div><div class="hf-name">' + name + '</div>';
+      if (canJump) {
+        btn.addEventListener('click', () => {
+          SFX.ui();
+          closeMenu();
+          loadFloor(f);
+        });
+      }
+      map.appendChild(btn);
+    }
+    const curEl = map.querySelector('.hfloor.now');
+    if (curEl) setTimeout(() => { try { curEl.scrollIntoView({ block: 'nearest' }); } catch (e) {} }, 20);
+  }
+  function openMenu() {
+    SFX.init();
+    SFX.ui();
+    SFX.setVacuum(false);
+    IN.vac = false;
+    menuOpen = true;
+    syncCamUI();
+    renderMenuStatsAndMap();
+    $('menuModal').hidden = false;
+  }
+  function closeMenu() {
+    menuOpen = false;
+    $('menuModal').hidden = true;
+  }
+  $('menuBtn').addEventListener('click', () => { if (menuOpen) { SFX.ui(); closeMenu(); } else openMenu(); });
+  $('menuClose').addEventListener('click', () => { SFX.ui(); closeMenu(); });
+  $('menuModal').addEventListener('click', (e) => { if (e.target === $('menuModal')) { SFX.ui(); closeMenu(); } });
+  $('volRange').addEventListener('input', (e) => { SFX.init(); SFX.setVolume((+e.target.value || 0) / 100); });
+  $('menuMuteBtn').addEventListener('click', () => SFX.toggleMute());
+  $('camFreeBtn').addEventListener('click', () => { SFX.ui(); setCamMode('free'); });
+  $('camBehindBtn').addEventListener('click', () => { SFX.ui(); setCamMode('behind'); });
+
   window.addEventListener('keydown', (e) => {
     SFX.init();
     const k = e.key.toLowerCase();
-    if (['arrowup', 'arrowdown', 'arrowleft', 'arrowright', ' '].indexOf(k) >= 0 && S.mode === 'play') e.preventDefault();
+    if (['arrowup', 'arrowdown', 'arrowleft', 'arrowright', ' '].indexOf(k) >= 0 && S.mode === 'play' && !menuOpen) e.preventDefault();
     IN.keys[k] = true;
     if (e.repeat) return;
+    if (k === 'escape' && menuOpen) { SFX.ui(); closeMenu(); return; }
     if (k === 'escape' && pseudoFs && !getFsEl()) { pseudoFs = false; syncFs(); }
     if (k === 'm') SFX.toggleMute();
+    if (menuOpen) return;
     if (k === 'f' || k === 'j') IN.vac = true;
     if (k === 'g' || k === 'k') IN.blow = true;
     if (k === 'q' || k === 'r') IN.light = true;
@@ -2153,7 +2377,7 @@ body.is-fs .keys { display: none; }
   (function drag() {
     let id = null, lx = 0, ly = 0;
     canvas.addEventListener('pointerdown', (e) => { e.preventDefault(); id = e.pointerId; lx = e.clientX; ly = e.clientY; try { canvas.setPointerCapture(id); } catch (err) {} });
-    canvas.addEventListener('pointermove', (e) => { if (e.pointerId !== id || S.mode !== 'play') return; e.preventDefault(); camYaw -= (e.clientX - lx) * 0.008; camPitch = clamp(camPitch + (e.clientY - ly) * 0.004, 0.25, 1.2); lx = e.clientX; ly = e.clientY; });
+    canvas.addEventListener('pointermove', (e) => { if (e.pointerId !== id || S.mode !== 'play' || camMode === 'behind') return; e.preventDefault(); camYaw -= (e.clientX - lx) * 0.008; camPitch = clamp(camPitch + (e.clientY - ly) * 0.004, 0.25, 1.2); lx = e.clientX; ly = e.clientY; });
     const end = (e) => { if (e.pointerId === id) id = null; };
     canvas.addEventListener('pointerup', end); canvas.addEventListener('pointercancel', end);
     canvas.addEventListener('contextmenu', (e) => e.preventDefault());
@@ -2166,11 +2390,14 @@ body.is-fs .keys { display: none; }
   startTitle();
   const clock = new THREE.Clock();
   function frame() {
-    const dt = Math.min(0.05, clock.getDelta()); TT += dt;
-    if (S.mode === 'cine' && cine) cineUpdate(dt);
-    else if (S.mode === 'play') playUpdate(dt);
-    else if (S.mode === 'title' && titleObj) titleUpdate(dt);
-    else if (S.mode === 'dead' || S.mode === 'card') { if (W && P) { W.upd = W.upd.filter((f) => !f(dt)); updGhosts(dt); updCamera(dt); } }
+    const dt = Math.min(0.05, clock.getDelta());
+    if (!menuOpen) {
+      TT += dt;
+      if (S.mode === 'cine' && cine) cineUpdate(dt);
+      else if (S.mode === 'play') playUpdate(dt);
+      else if (S.mode === 'title' && titleObj) titleUpdate(dt);
+      else if (S.mode === 'dead' || S.mode === 'card') { if (W && P) { W.upd = W.upd.filter((f) => !f(dt)); updGhosts(dt); updCamera(dt); } }
+    }
     renderer.render(scene, camera);
     requestAnimationFrame(frame);
   }
