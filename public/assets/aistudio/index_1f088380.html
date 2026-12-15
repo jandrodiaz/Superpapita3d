@@ -1,4 +1,4 @@
-<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px);touch-action:manipulation;-webkit-text-size-adjust:100%}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000;touch-action:manipulation;overscroll-behavior:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><style>:root{color-scheme:dark;box-sizing:border-box}html{height:100%;width:100%;touch-action:manipulation;-webkit-text-size-adjust:100%;background:#10102a}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#10102a;color:#fff;touch-action:manipulation;overscroll-behavior:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
 <title>Super Papita Mansion 4</title>
 <meta name="theme-color" content="#10102a">
 <meta name="mobile-web-app-capable" content="yes">
@@ -42,10 +42,10 @@ h1 {
   font-size: clamp(1.7rem, 6vw, 2.6rem); color: var(--lamp); text-shadow: 3px 3px 0 #000; text-wrap: balance;
 }
 .mute { font-size: 1rem; padding: 5px 12px; line-height: 1.1; }
-body.is-fs { height: 100%; overflow: hidden; padding: 0; background: #000; }
+html.is-fs, body.is-fs { position: fixed; inset: 0; width: 100%; height: 100%; overflow: hidden; margin: 0; padding: 0; background: #000; }
 body.is-fs .wrap {
-  width: 100%; max-width: none; height: 100vh; height: 100dvh;
-  grid-template-rows: minmax(0, 1fr); gap: 0; padding: 0; position: relative;
+  position: fixed; inset: 0; width: 100%; max-width: none; height: 100%;
+  grid-template-rows: minmax(0, 1fr); gap: 0; padding: 0; margin: 0;
 }
 body.is-fs .head {
   position: absolute; top: max(4px, env(safe-area-inset-top, 0px)); left: 50%; transform: translateX(-50%);
@@ -54,7 +54,7 @@ body.is-fs .head {
 body.is-fs .head-btns { pointer-events: auto; gap: 6px; opacity: .86; }
 body.is-fs h1 { display: none; }
 body.is-fs .mute { font-size: .78rem; padding: 3px 9px; }
-body.is-fs .stage { height: 100%; width: 100%; min-height: 0; border: 0; border-radius: 0; box-shadow: none; }
+body.is-fs .stage { position: absolute; inset: 0; height: 100%; width: 100%; min-height: 0; border: 0; border-radius: 0; box-shadow: none; }
 body.is-fs .top {
   top: max(36px, calc(env(safe-area-inset-top, 0px) + 34px));
   left: max(10px, env(safe-area-inset-left, 0px));
@@ -62,6 +62,7 @@ body.is-fs .top {
 }
 body.is-fs .boss { top: max(66px, calc(env(safe-area-inset-top, 0px) + 64px)); }
 body.is-fs .toast { top: max(92px, calc(env(safe-area-inset-top, 0px) + 90px)); }
+body.is-fs .skip { top: max(40px, calc(env(safe-area-inset-top, 0px) + 36px)); }
 body.is-fs .keys { display: none; }
 .stage {
   position: relative; width: 100%; height: clamp(440px, calc(100vh - 150px), 820px);
@@ -136,11 +137,14 @@ body.is-fs .keys { display: none; }
 .btn:focus-visible, .b:focus-visible { outline: 3px solid var(--paper); outline-offset: 2px; }
 .btn.alt { background: var(--paper); font-size: 1.1rem; }
 .cap {
-  position: absolute; left: 0; right: 0; bottom: 0; padding: 36px 16px 16px; text-align: center; font-family: var(--display);
-  letter-spacing: .04em; font-size: clamp(1.2rem, 3.8vw, 2rem); line-height: 1.15; color: var(--paper);
-  background: linear-gradient(transparent, rgba(0, 0, 0, .88)); text-shadow: 2px 2px 0 #000; text-wrap: balance;
+  position: absolute; left: 0; right: 0; bottom: 0;
+  padding: 28px max(18px, env(safe-area-inset-left, 0px)) max(18px, calc(env(safe-area-inset-bottom, 0px) + 12px)) max(18px, env(safe-area-inset-right, 0px));
+  text-align: center; font-family: var(--display);
+  letter-spacing: .04em; font-size: clamp(.98rem, min(3.4vw, 4.4dvh), 1.75rem); line-height: 1.22; color: var(--paper);
+  background: linear-gradient(transparent, rgba(0, 0, 0, .9)); text-shadow: 2px 2px 0 #000; text-wrap: balance;
+  max-height: 48%; overflow-wrap: break-word;
 }
-.skip { position: absolute; right: 10px; top: 10px; pointer-events: auto; font-size: 1rem; padding: 4px 14px; }
+.skip { position: absolute; right: max(10px, env(safe-area-inset-right, 0px)); top: max(8px, env(safe-area-inset-top, 0px)); pointer-events: auto; font-size: 1rem; padding: 4px 14px; }
 .flash, .fade { position: absolute; inset: 0; pointer-events: none; opacity: 0; transition: opacity .25s; }
 .flash { background: #fff; }
 .fade { background: #000; }
@@ -225,7 +229,10 @@ body.is-fs .keys { display: none; }
   .screen h2 { font-size: clamp(1.5rem, 7dvh, 2.4rem); }
   .screen p { font-size: .88rem; }
   .btn { font-size: 1.08rem; padding: 6px 16px; }
-  .cap { padding: 18px 14px 8px; font-size: clamp(1rem, 4.5dvh, 1.45rem); }
+  .cap {
+    padding: 16px max(22px, env(safe-area-inset-left, 0px)) max(14px, calc(env(safe-area-inset-bottom, 0px) + 10px)) max(22px, env(safe-area-inset-right, 0px));
+    font-size: clamp(.92rem, 4.1dvh, 1.3rem); line-height: 1.2;
+  }
 }
 @media (max-width: 600px) {
   .head-btns { gap: 5px; }
@@ -597,16 +604,21 @@ body.is-fs .keys { display: none; }
   const camera = new THREE.PerspectiveCamera(58, 1, 0.1, 300);
   let scene = new THREE.Scene();
   function resize() {
-    const r = stage.getBoundingClientRect(); if (r.width < 2 || r.height < 2) return;
+    const r = stage.getBoundingClientRect();
+    const w = Math.max(stage.clientWidth || 0, Math.round(r.width));
+    const h = Math.max(stage.clientHeight || 0, Math.round(r.height));
+    if (w < 2 || h < 2) return;
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
-    renderer.setSize(r.width, r.height, false); camera.aspect = r.width / r.height;
-    camera.fov = r.width < r.height ? 66 : 58;
+    renderer.setSize(w, h, false); camera.aspect = w / h;
+    camera.fov = w < h ? 66 : 58;
     camera.updateProjectionMatrix();
   }
   new ResizeObserver(resize).observe(stage);
-  const schedResize = () => { resize(); requestAnimationFrame(resize); setTimeout(resize, 140); setTimeout(resize, 320); };
+  new ResizeObserver(resize).observe(document.body);
+  const schedResize = () => { resize(); requestAnimationFrame(resize); setTimeout(resize, 100); setTimeout(resize, 260); setTimeout(resize, 480); };
   window.addEventListener('resize', schedResize, { passive: true });
   window.addEventListener('orientationchange', schedResize, { passive: true });
+  if (screen.orientation && screen.orientation.addEventListener) screen.orientation.addEventListener('change', schedResize);
   if (window.visualViewport) window.visualViewport.addEventListener('resize', schedResize, { passive: true });
   resize();
 
@@ -832,6 +844,7 @@ body.is-fs .keys { display: none; }
       muted = vol <= 0.001;
       try { localStorage.setItem('spm4_vol', String(vol)); localStorage.setItem('spm4_mute', muted ? '1' : '0'); } catch (e) {}
       if (master && AC) master.gain.setTargetAtTime(muted ? 0 : vol, AC.currentTime, 0.02);
+      if (muted && typeof Narrator !== 'undefined') Narrator.stop();
       syncBtn();
     }
     function toggleMute() {
@@ -842,6 +855,7 @@ body.is-fs .keys { display: none; }
       }
       try { localStorage.setItem('spm4_mute', muted ? '1' : '0'); } catch (e) {}
       if (master && AC) master.gain.setTargetAtTime(muted ? 0 : vol, AC.currentTime, 0.02);
+      if (muted && typeof Narrator !== 'undefined') Narrator.stop();
       syncBtn();
       if (!muted) ui();
     }
@@ -2002,6 +2016,51 @@ body.is-fs .keys { display: none; }
     camera.position.set(Math.sin(TT * 0.25) * 2, 3.2, 10); camera.lookAt(0, 1.4, 0);
   }
 
+  const Narrator = (function () {
+    const ss = typeof window !== 'undefined' && 'speechSynthesis' in window ? window.speechSynthesis : null;
+    let voice = null;
+    function pick() {
+      if (!ss) return;
+      try {
+        const list = ss.getVoices() || [];
+        voice = list.find((v) => /^es[-_]ES/i.test(v.lang) && /monica|jorge|paulina|lucia|helena|natural|enhanced|google/i.test(v.name)) ||
+          list.find((v) => /^es[-_]ES/i.test(v.lang)) ||
+          list.find((v) => /^es/i.test(v.lang)) ||
+          null;
+      } catch (e) {}
+    }
+    if (ss) {
+      pick();
+      if (typeof ss.addEventListener === 'function') ss.addEventListener('voiceschanged', pick);
+      else ss.onvoiceschanged = pick;
+    }
+    function clean(t) {
+      return String(t || '')
+        .replace(/Zzz…\s*Zzz…/gi, 'Zzz...')
+        .replace(/¡A+!/gi, '¡Aaaah!')
+        .replace(/¡FA+!/gi, '¡Faaaaaa!');
+    }
+    function speak(t) {
+      if (!ss || SFX.isMuted() || SFX.getVolume() <= 0) return;
+      try {
+        ss.cancel();
+        if (!voice) pick();
+        const u = new SpeechSynthesisUtterance(clean(t));
+        u.lang = (voice && voice.lang) || 'es-ES';
+        if (voice) u.voice = voice;
+        u.volume = clamp(SFX.getVolume(), 0, 1);
+        u.rate = 1.04;
+        u.pitch = 1.02;
+        ss.speak(u);
+      } catch (e) {}
+    }
+    function stop() {
+      if (!ss) return;
+      try { ss.cancel(); } catch (e) {}
+    }
+    return { speak, stop };
+  })();
+
   /* ================= cinematica ================= */
   const CINE = [];
   function groupOfActors(sc, n) { const a = []; for (let i = 0; i < n; i++) { const g = i === 0 ? makePapita() : makeFriend(i - 1); g.scale.setScalar(0.9); g.visible = false; sc.add(g); a.push(g); } return a; }
@@ -2010,7 +2069,7 @@ body.is-fs .keys { display: none; }
     for (let i = 0; i < 5; i++) { const l = part(new THREE.ConeGeometry(0.35, 2.6, 4), 0x2f9e4e, { noHull: true }); const a = i / 5 * 6.283; l.position.set(x + Math.cos(a) * 1.0, 4.1, z + Math.sin(a) * 1.0); l.rotation.set(Math.sin(a) * 1.2, 0, -Math.cos(a) * 1.2); sc.add(l); }
   }
   CINE.push({ // 1 hotel
-    dur: 7, caps: [[0, 'Super Papita y sus 15 amigos escapan del hotel embrujado de Cabo Verde…'], [3.8, '¡Y como están en Cabo Verde, quieren volver a España!']],
+    dur: 7.6, caps: [[0, 'Super Papita y sus 15 amigos escapan del hotel embrujado de Cabo Verde…'], [4.0, '¡Y como están en Cabo Verde, quieren volver a España!']],
     build() {
       const sc = baseScene(0x86d8ff);
       const gr = new THREE.Mesh(new THREE.PlaneGeometry(120, 80), new THREE.MeshLambertMaterial({ color: 0xf2d6a0 })); gr.rotation.x = -Math.PI / 2; sc.add(gr);
@@ -2033,7 +2092,7 @@ body.is-fs .keys { display: none; }
     }
   });
   CINE.push({ // 2 avion
-    dur: 6, caps: [[0, 'Pero cuando llegan al avión…'], [2.6, '¡PUM! ¡Se estropea! Tendrán que volver en crucero.']],
+    dur: 6.5, caps: [[0, 'Pero cuando llegan al avión…'], [2.6, '¡PUM! ¡Se estropea! Tendrán que volver en crucero.']],
     build() {
       const sc = baseScene(0x9fc8ee);
       const gr = new THREE.Mesh(new THREE.PlaneGeometry(120, 80), new THREE.MeshLambertMaterial({ color: 0x8e98a6 })); gr.rotation.x = -Math.PI / 2; sc.add(gr);
@@ -2058,7 +2117,7 @@ body.is-fs .keys { display: none; }
     }
   });
   CINE.push({ // 3 crucero
-    dur: 6, caps: [[0, 'Así que se suben a un crucero…'], [3, 'Y al llegar, Super Papita se va a dormir a su habitación.']],
+    dur: 7.0, caps: [[0, 'Así que se suben a un crucero…'], [2.8, 'Y al llegar, Super Papita se va a dormir a su habitación.']],
     build() {
       const sc = baseScene(0xffb36b);
       const sea = new THREE.Mesh(new THREE.PlaneGeometry(200, 200), new THREE.MeshLambertMaterial({ color: 0x2d7fd6 })); sea.rotation.x = -Math.PI / 2; sc.add(sea);
@@ -2084,7 +2143,7 @@ body.is-fs .keys { display: none; }
     }
   });
   CINE.push({ // 4 camarote y fantasmon
-    dur: 10, caps: [[0, 'Zzz… Zzz… Super Papita duerme a pierna suelta.'], [3.6, '¡AAAAAAAA! Se oye un chillido aterrador.'], [5, '¡Aparece el Fantasmón Rey Blanco!'], [7.2, 'Atrapó a tus 15 amigos en cuadros… y tiene el tuyo reservado para él.']],
+    dur: 12.6, caps: [[0, 'Zzz… Zzz… Super Papita duerme a pierna suelta.'], [3.4, '¡AAAAAAAA! Se oye un chillido aterrador.'], [5.8, '¡Aparece el Fantasmón Rey Blanco!'], [8.0, 'Atrapó a tus 15 amigos en cuadros… y tiene el tuyo reservado para él.']],
     build() {
       const sc = baseScene(0x1b1633); sc.fog = new THREE.Fog(0x1b1633, 20, 50);
       const fl = new THREE.Mesh(new THREE.PlaneGeometry(14, 12), new THREE.MeshLambertMaterial({ color: 0x6a4a34 })); fl.rotation.x = -Math.PI / 2; sc.add(fl);
@@ -2111,19 +2170,19 @@ body.is-fs .keys { display: none; }
       this.shown = false; this.flash = false; this.sn = 0; this.kingSfx = false; this.popped = 0; return sc;
     },
     update(t) {
-      if (t < 3.4 && Math.floor(t / 1.4) > this.sn) { this.sn = Math.floor(t / 1.4); SFX.snore(); }
-      this.z.forEach((s) => { const u = (t * 0.5 + s.userData.o) % 1; s.position.set(-3 + u * 1.2, 2.2 + u * 2, -1); s.material.opacity = 1 - u; s.visible = t < 3.6; });
+      if (t < 3.2 && Math.floor(t / 1.4) > this.sn) { this.sn = Math.floor(t / 1.4); SFX.snore(); }
+      this.z.forEach((s) => { const u = (t * 0.5 + s.userData.o) % 1; s.position.set(-3 + u * 1.2, 2.2 + u * 2, -1); s.material.opacity = 1 - u; s.visible = t < 3.4; });
       this.pa.position.y = 1.5 + Math.sin(t * 2) * 0.03;
-      if (t >= 3.6 && !this.flash) { this.flash = true; SFX.shriek(); const f = $('flash'); f.style.opacity = 1; setTimeout(() => { f.style.opacity = 0; }, 160); this.lamp.color.setHex(0xff5566); this.lamp.intensity = 1.1; this.pa.rotation.z = -0.2; this.pa.position.set(-3, 0.5, 0.5); this.pa.rotation.y = 0.5; }
-      if (t >= 4.8 && !this.kingSfx) { this.kingSfx = true; SFX.kingAppear(); }
-      if (t >= 3.6 && t < 5) { camera.position.set(Math.sin(t * 60) * 0.1, 4.5, 10); } else { camera.position.set(Math.sin(t * 0.3) * 1.5, 4.5, 11 - Math.min(2, Math.max(0, t - 5) * 0.4)); }
-      const k = clamp((t - 4.8) / 1.0, 0, 1); this.king.scale.setScalar(Math.max(0.01, k * 2.3)); this.king.position.set(3.5 - k * 1.0, 0.3 + Math.sin(t * 2) * 0.3 + k * 1.0, -1);
-      if (t > 6.2) this.fr.forEach((f, i) => { const show = t > 6.2 + i * 0.1; if (show && !f.visible) SFX.trapPop(); f.visible = show; });
+      if (t >= 3.4 && !this.flash) { this.flash = true; SFX.shriek(); const f = $('flash'); f.style.opacity = 1; setTimeout(() => { f.style.opacity = 0; }, 160); this.lamp.color.setHex(0xff5566); this.lamp.intensity = 1.1; this.pa.rotation.z = -0.2; this.pa.position.set(-3, 0.5, 0.5); this.pa.rotation.y = 0.5; }
+      if (t >= 5.6 && !this.kingSfx) { this.kingSfx = true; SFX.kingAppear(); }
+      if (t >= 3.4 && t < 5.6) { camera.position.set(Math.sin(t * 60) * 0.1, 4.5, 10); } else { camera.position.set(Math.sin(t * 0.3) * 1.5, 4.5, 11 - Math.min(2, Math.max(0, t - 5.6) * 0.4)); }
+      const k = clamp((t - 5.6) / 1.0, 0, 1); this.king.scale.setScalar(Math.max(0.01, k * 2.3)); this.king.position.set(3.5 - k * 1.0, 0.3 + Math.sin(t * 2) * 0.3 + k * 1.0, -1);
+      if (t > 7.4) this.fr.forEach((f, i) => { const show = t > 7.4 + i * 0.12; if (show && !f.visible) SFX.trapPop(); f.visible = show; });
       camera.lookAt(0, 2.6, -1);
     }
   });
   CINE.push({ // 5 conducto
-    dur: 5.5, caps: [[0, '¡Corre, Super Papita! ¡Tírate por el conducto!'], [2.2, '¡FAAAAAAAAA!']],
+    dur: 6.0, caps: [[0, '¡Corre, Super Papita! ¡Tírate por el conducto!'], [3.0, '¡FAAAAAAAAA!']],
     build() {
       const sc = baseScene(0x2a2a40); sc.fog = new THREE.Fog(0x2a2a40, 6, 30);
       const tube = new THREE.Mesh(new THREE.CylinderGeometry(3.4, 3.4, 80, 16, 1, true), new THREE.MeshLambertMaterial({ color: 0x8a93a3, side: THREE.BackSide })); sc.add(tube);
@@ -2134,13 +2193,13 @@ body.is-fs .keys { display: none; }
       this.flashed = false; this.faaa = false; SFX.setWind(true); return sc;
     },
     update(t, dt) {
-      if (t > 2.2 && !this.faaa) { this.faaa = true; SFX.faaaSlide(); }
+      if (t > 3.0 && !this.faaa) { this.faaa = true; SFX.faaaSlide(); }
       this.rings.forEach((r) => { r.position.y += dt * 22; if (r.position.y > 22) r.position.y -= 48; });
       this.pa.position.set(Math.sin(t * 3) * 0.4, 0, Math.cos(t * 2) * 0.3); this.pa.rotation.set(Math.sin(t * 4) * 0.4, t * 3, Math.cos(t * 3) * 0.4);
       const r = this.pa.userData.rig; r.aL.rotation.z = -2.4; r.aR.rotation.z = 2.4; r.lL.rotation.x = Math.sin(t * 14); r.lR.rotation.x = -Math.sin(t * 14);
-      this.sp.forEach((s, i) => { s.position.y += dt * 12; if (s.position.y > 6) s.position.y = -6; s.visible = t > 2.2; });
+      this.sp.forEach((s, i) => { s.position.y += dt * 12; if (s.position.y > 6) s.position.y = -6; s.visible = t > 3.0; });
       camera.position.set(0, 5.5, 5.5); camera.lookAt(0, 0.8, 0);
-      if (t > 4.9 && !this.flashed) { this.flashed = true; SFX.setWind(false); const f = $('flash'); f.style.opacity = 1; }
+      if (t > 5.4 && !this.flashed) { this.flashed = true; SFX.setWind(false); const f = $('flash'); f.style.opacity = 1; }
     }
   });
 
@@ -2152,19 +2211,22 @@ body.is-fs .keys { display: none; }
   }
   function nextScene() {
     SFX.setWind(false);
+    Narrator.stop();
     cine.i++;
     if (cine.i >= CINE.length) { endCinematic(); return; }
     const def = Object.create(CINE[cine.i]); scene = def.build(); cine.cur = def; cine.t = 0; cine.cap = -1; $('flash').style.opacity = 0;
+    cineUpdate(0);
     resize();
   }
   function endCinematic() {
     SFX.setWind(false);
+    Narrator.stop();
     cine = null; $('cine').hidden = true; $('flash').style.opacity = 0; S.buttons = new Set(); S.friends = new Set(); S.bf = null; S.bfDeaths = {}; loadFloor(0);
   }
   function cineUpdate(dt) {
     cine.t += dt; const c = cine.cur;
     let ci = 0; c.caps.forEach((cp, i) => { if (cine.t >= cp[0]) ci = i; });
-    if (ci !== cine.cap) { cine.cap = ci; $('cap').textContent = c.caps[ci][1]; }
+    if (ci !== cine.cap) { cine.cap = ci; const txt = c.caps[ci][1]; $('cap').textContent = txt; Narrator.speak(txt); }
     c.update(cine.t, dt);
     if (cine.t >= c.dur) nextScene();
   }
@@ -2196,6 +2258,7 @@ body.is-fs .keys { display: none; }
   function getFsEl() { return document.fullscreenElement || document.webkitFullscreenElement || null; }
   function syncFs() {
     const active = !!getFsEl() || pseudoFs;
+    document.documentElement.classList.toggle('is-fs', active);
     document.body.classList.toggle('is-fs', active);
     const fb = $('fsBtn');
     if (fb) {
@@ -2306,6 +2369,7 @@ body.is-fs .keys { display: none; }
     SFX.init();
     SFX.ui();
     SFX.setVacuum(false);
+    Narrator.stop();
     IN.vac = false;
     menuOpen = true;
     syncCamUI();
@@ -2342,8 +2406,8 @@ body.is-fs .keys { display: none; }
     if (S.mode === 'cine' && k === 'enter') { SFX.ui(); nextScene(); }
   });
   window.addEventListener('keyup', (e) => { const k = e.key.toLowerCase(); IN.keys[k] = false; if (k === 'f' || k === 'j') IN.vac = false; });
-  window.addEventListener('blur', () => { IN.keys = {}; IN.vac = false; SFX.stopAll(); });
-  document.addEventListener('visibilitychange', () => { if (document.hidden) SFX.stopAll(); });
+  window.addEventListener('blur', () => { IN.keys = {}; IN.vac = false; SFX.stopAll(); Narrator.stop(); });
+  document.addEventListener('visibilitychange', () => { if (document.hidden) { SFX.stopAll(); Narrator.stop(); } });
   function gomiTap() { if (S.mode !== 'play') return; if (!S.gomi) { SFX.locked(); say('GOMI-PAPITA se activa al recoger el maletín del piso 3.', 4); } }
 
   function hold(el, on, off) {
