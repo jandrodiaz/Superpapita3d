@@ -1,0 +1,6 @@
+{
+  "name": "Super Papita Mansion 4",
+  "description": "Juego 3D de aventura y terror cómico con sonidos procedurales Web Audio: aspira fantasmas, sopla aire, abre cajones y rescata a tus 15 amigos.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
