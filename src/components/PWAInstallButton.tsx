@@ -1,73 +1,28 @@
 import React, {useEffect, useState} from 'react';
-import {Download, Share, Smartphone, X} from 'lucide-react';
+import {Share} from 'lucide-react';
 import {usePWAInstall} from '../hooks/usePWAInstall';
 
 export const PWAInstallButton: React.FC = () => {
-  const {isInstallable, isInstalled, isIOS, install} = usePWAInstall();
+  const {isInstalled} = usePWAInstall();
   const [showIOSGuide, setShowIOSGuide] = useState(false);
-  const [dismissed, setDismissed] = useState(false);
-  const [gameFullscreen, setGameFullscreen] = useState(false);
 
   useEffect(() => {
     const onMessage = (event: MessageEvent) => {
       if (event.origin !== window.location.origin) return;
-      const data = event.data as {type?: string; active?: boolean} | null;
-      if (!data) return;
-      if (data.type === 'papita-ios-fullscreen-hint') {
+      const data = event.data as {type?: string} | null;
+      if (data?.type === 'papita-ios-fullscreen-hint') {
         setShowIOSGuide(true);
-      } else if (data.type === 'papita-fs-state') {
-        setGameFullscreen(!!data.active);
       }
     };
     window.addEventListener('message', onMessage);
     return () => window.removeEventListener('message', onMessage);
   }, []);
 
-  if (isInstalled) {
+  if (isInstalled || !showIOSGuide) {
     return null;
   }
 
   return (
-    <>
-      {!dismissed && !gameFullscreen && (isInstallable || isIOS) && (
-        <div className="fixed bottom-3 left-1/2 z-40 flex -translate-x-1/2 items-center gap-2 rounded-md border-[3px] border-black bg-[#1b1740]/95 px-2.5 py-1.5 text-[#f7f4ea] shadow-[3px_3px_0_#000]">
-          <img
-            src="/pwa-192x192.png"
-            alt="Super Papita"
-            className="h-7 w-7 shrink-0 rounded border-2 border-black object-cover"
-            referrerPolicy="no-referrer"
-          />
-          {isInstallable ? (
-            <button
-              type="button"
-              onClick={install}
-              className="flex cursor-pointer items-center gap-1.5 rounded border-2 border-black bg-[#ffd36b] px-2.5 py-1 text-xs font-bold text-[#10102a] transition hover:brightness-105 active:translate-y-0.5"
-            >
-              <Download className="h-3.5 w-3.5" />
-              <span>Instalar app</span>
-            </button>
-          ) : (
-            <button
-              type="button"
-              onClick={() => setShowIOSGuide(true)}
-              className="flex cursor-pointer items-center gap-1.5 rounded border-2 border-black bg-[#ffd36b] px-2.5 py-1 text-xs font-bold text-[#10102a] transition hover:brightness-105 active:translate-y-0.5"
-            >
-              <Smartphone className="h-3.5 w-3.5" />
-              <span>Pantalla completa iOS</span>
-            </button>
-          )}
-          <button
-            type="button"
-            onClick={() => setDismissed(true)}
-            aria-label="Cerrar aviso de instalación"
-            className="flex h-6 w-6 cursor-pointer items-center justify-center rounded border-2 border-black bg-[#f7f4ea] text-[#10102a] hover:bg-[#ffd36b]"
-          >
-            <X className="h-3.5 w-3.5" />
-          </button>
-        </div>
-      )}
-
-      {showIOSGuide && (
         <div
           className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4"
           role="dialog"
@@ -130,7 +85,5 @@ export const PWAInstallButton: React.FC = () => {
             </button>
           </div>
         </div>
-      )}
-    </>
   );
 };
