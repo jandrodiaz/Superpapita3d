@@ -1145,13 +1145,41 @@ body.is-fs .keys { display: none; }
       tone(220, 220, 0.7, 'triangle', 0.08);
       tone(261, 247, 0.7, 'sine', 0.08);
     }
+    let voiceSrc = null;
+    function stopVoice() {
+      if (voiceSrc) {
+        try { voiceSrc.stop(); } catch (e) {}
+        try { voiceSrc.disconnect(); } catch (e) {}
+        voiceSrc = null;
+      }
+    }
+    async function playVoice(arrayBuf) {
+      const ctx = init();
+      if (!ctx || !master || muted || vol <= 0.001) return false;
+      stopVoice();
+      try {
+        const decoded = await ctx.decodeAudioData(arrayBuf.slice(0));
+        if (muted || vol <= 0.001) return false;
+        const src = ctx.createBufferSource();
+        src.buffer = decoded;
+        const vg = ctx.createGain();
+        vg.gain.value = 1.15;
+        src.connect(vg);
+        vg.connect(master);
+        voiceSrc = src;
+        src.onended = () => { if (voiceSrc === src) voiceSrc = null; };
+        src.start(0);
+        return true;
+      } catch (e) { return false; }
+    }
     function trapPop() { tone(520, 240, 0.08, 'sine', 0.055); }
     function faaaSlide() { tone(580, 240, 1.9, 'triangle', 0.09); }
-    function stopAll() { setVacuum(false); setWind(false); }
+    function stopAll() { setVacuum(false); setWind(false); stopVoice(); }
 
     syncBtn();
     return {
       init, toggleMute, setVolume, getVolume: () => (muted ? 0 : vol), isMuted: () => muted,
+      playVoice, stopVoice,
       tone, ui, step, fallWhistle, land, setVacuum, vacTick, ropeCreak,
       blow, blowCart, flash, cooldown, locked, drawer, pickup, hurt, die,
       ghostSpot, ghostKill, ghostTele, ghostDash, bonk, plateThrow, plateBreak,
@@ -1995,6 +2023,7 @@ body.is-fs .keys { display: none; }
   function startTitle() {
     const sv = readSave();
     SFX.stopAll();
+    Narrator.stop();
     S.mode = 'title'; hideAllUI(); $('flash').style.opacity = 0;
     scene = baseScene(0x1a1238);
     const fl = new THREE.Mesh(new THREE.CircleGeometry(9, 28), new THREE.MeshLambertMaterial({ color: 0x2b2250 })); fl.rotation.x = -Math.PI / 2; scene.add(fl);
@@ -2018,12 +2047,15 @@ body.is-fs .keys { display: none; }
 
   const Narrator = (function () {
     const ss = typeof window !== 'undefined' && 'speechSynthesis' in window ? window.speechSynthesis : null;
-    let voice = null;
+    const rawCache = new Map();
+    const pending = new Map();
+    let voice = null, seq = 0, preloaded = false;
     function pick() {
       if (!ss) return;
       try {
-        const list = ss.getVoices() || [];
-        voice = list.find((v) => /^es[-_]ES/i.test(v.lang) && /monica|jorge|paulina|lucia|helena|natural|enhanced|google/i.test(v.name)) ||
+        const list = (ss.getVoices() || []).filter((v) => !/espeak|eloquence|compact/i.test(v.name));
+        voice = list.find((v) => /^es[-_]ES/i.test(v.lang) && /natural|online|enhanced|premium|siri|google|monica|paulina|lucia|jorge|helena/i.test(v.name)) ||
+          list.find((v) => /^es/i.test(v.lang) && /natural|online|enhanced|premium|siri|google|monica|paulina|lucia|jorge|helena/i.test(v.name)) ||
           list.find((v) => /^es[-_]ES/i.test(v.lang)) ||
           list.find((v) => /^es/i.test(v.lang)) ||
           null;
@@ -2040,7 +2072,41 @@ body.is-fs .keys { display: none; }
         .replace(/¡A+!/gi, '¡Aaaah!')
         .replace(/¡FA+!/gi, '¡Faaaaaa!');
     }
-    function speak(t) {
+    function fetchClip(text) {
+      const c = clean(text);
+      if (rawCache.has(c)) return Promise.resolve(rawCache.get(c));
+      if (pending.has(c)) return pending.get(c);
+      const p = fetch('/api/tts', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ text: c, voice: 'Aoede' }),
+      })
+        .then((res) => (res.ok ? res.arrayBuffer() : null))
+        .then((buf) => {
+          if (buf && buf.byteLength > 44) {
+            rawCache.set(c, buf);
+            return buf;
+          }
+          return null;
+        })
+        .catch(() => null)
+        .finally(() => pending.delete(c));
+      pending.set(c, p);
+      return p;
+    }
+    function preloadAll(scenes) {
+      if (preloaded || !Array.isArray(scenes)) return;
+      preloaded = true;
+      const lines = [];
+      scenes.forEach((sc) => (sc.caps || []).forEach((cp) => { if (cp && cp[1]) lines.push(cp[1]); }));
+      let i = 0;
+      const step = () => {
+        if (i >= lines.length) return;
+        fetchClip(lines[i++]).finally(() => setTimeout(step, 120));
+      };
+      step();
+    }
+    function fallbackSpeak(t) {
       if (!ss || SFX.isMuted() || SFX.getVolume() <= 0) return;
       try {
         ss.cancel();
@@ -2049,16 +2115,32 @@ body.is-fs .keys { display: none; }
         u.lang = (voice && voice.lang) || 'es-ES';
         if (voice) u.voice = voice;
         u.volume = clamp(SFX.getVolume(), 0, 1);
-        u.rate = 1.04;
-        u.pitch = 1.02;
+        u.rate = 0.98;
+        u.pitch = 0.98;
         ss.speak(u);
       } catch (e) {}
     }
+    async function speak(t) {
+      const mySeq = ++seq;
+      SFX.stopVoice();
+      if (ss) { try { ss.cancel(); } catch (e) {} }
+      if (SFX.isMuted() || SFX.getVolume() <= 0) return;
+      const buf = await fetchClip(t);
+      if (mySeq !== seq || S.mode !== 'cine' || menuOpen || SFX.isMuted() || SFX.getVolume() <= 0) return;
+      if (buf) {
+        const ok = await SFX.playVoice(buf);
+        if (ok) return;
+      }
+      if (mySeq !== seq || S.mode !== 'cine' || menuOpen) return;
+      fallbackSpeak(t);
+    }
     function stop() {
+      seq++;
+      SFX.stopVoice();
       if (!ss) return;
       try { ss.cancel(); } catch (e) {}
     }
-    return { speak, stop };
+    return { speak, stop, preloadAll };
   })();
 
   /* ================= cinematica ================= */
@@ -2203,8 +2285,11 @@ body.is-fs .keys { display: none; }
     }
   });
 
+  Narrator.preloadAll(CINE);
+
   let cine = null;
   function startCinematic() {
+    Narrator.preloadAll(CINE);
     S.mode = 'cine'; hideAllUI(); $('cine').hidden = false; $('flash').style.opacity = 0;
     cine = { i: -1, t: 0, cur: null };
     nextScene();
