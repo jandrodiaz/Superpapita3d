@@ -18,6 +18,7 @@ export default defineConfig(() => {
           'pwa-192x192.png',
           'pwa-512x512.png',
           'pwa-maskable-512x512.png',
+          'super-papita-mansion-4-jefe3.html',
           'assets/aistudio/index_1f088380.html',
         ],
         manifest: {
