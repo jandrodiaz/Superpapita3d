@@ -1,0 +1,25 @@
+name: Build
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: bun install --frozen-lockfile
+      - name: Comprobar el script del juego
+        run: |
+          node -e "
+          const s=require('fs').readFileSync('public/super-papita-mansion-4-jefe3.html','utf8');
+          const m=[...s.matchAll(/<script>([\s\S]*?)<\/script>/g)].pop();
+          require('fs').writeFileSync('/tmp/game.js',m[1]);"
+          node --check /tmp/game.js
+      - run: bun run build
