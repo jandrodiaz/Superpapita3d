@@ -4411,7 +4411,7 @@ body.is-fs .keys { display: none; }
     const board = part(new THREE.BoxGeometry(17, 5.4, 0.35), 0x1e4a38, { noHull: true }); board.position.set(0, 3.6, -16.55); W.g.add(board);
     const frame = part(new THREE.BoxGeometry(17.7, 0.45, 0.45), 0x8a6a3a, { noHull: true }); frame.position.set(0, 6.45, -16.5); W.g.add(frame);
     const frame2 = frame.clone(); frame2.position.y = 0.78; W.g.add(frame2);
-    const boardSign = sprite('2 + 2 = 4    7 × 8 = ?', '#ffffff', 1.5, 44); boardSign.position.set(0, 4.6, -16.1); W.g.add(boardSign);
+    const boardSign = sprite('2 + 2 = ?    7 × 8 = ?', '#ffffff', 1.5, 44); boardSign.position.set(0, 4.6, -16.1); W.g.add(boardSign);
     const title = sprite('CLASE DE MATEMÁTICAS', '#ffd36b', 1.35, 36); title.position.set(0, 7.6, -15.8); W.g.add(title);
     /* cartel dinámico de operación / pregunta sobre la pizarra */
     const qCanvas = document.createElement('canvas'); qCanvas.width = 512; qCanvas.height = 128;
@@ -4510,7 +4510,7 @@ body.is-fs .keys { display: none; }
     };
     function openDoor(door) {
       if (B.phase !== 'door') { say('Esta es la puerta ' + door.n + '. Primero aspira una pareja de fantasmas.', 4); return; }
-      if (door.n !== B.result) { SFX.locked(); shake = 0.25; say('¡Esa no! Es la puerta ' + door.n + ' y buscas la ' + B.result + '.', 4); return; }
+      if (door.n !== B.result) { SFX.locked(); shake = 0.25; say('¡Esa no! Es la puerta ' + door.n + '. Revisa la cuenta y prueba otra.', 4); return; }
       B.keys++; B.round++; B.phase = 'between'; door.opening = true;
       keyProps[B.keys - 1].visible = true;
       SFX.pickup('button'); showCard('¡LLAVE ' + B.keys + '/4!', 'Puerta ' + door.n + ' abierta');
@@ -4578,20 +4578,19 @@ body.is-fs .keys { display: none; }
       const g = B.boss;
       drawTile(tile, tile.v, 'good');
       B.sub = 'vuln'; B.t = 5; B.hpMark = g.hp; g.inv = false; stars.visible = true;
-      setQ(B.q.a + ' × ' + B.q.b + ' = ' + B.q.res + '  ¡ASPIRA!', '#9bff9b');
+      setQ(B.q.a + ' × ' + B.q.b + '  ¡CORRECTO! ¡ASPIRA!', '#9bff9b');
       hud('Llaves 4/4 · Aciertos ' + B.hits + '/4 · ¡ASPIRA a Pitagoroncio!');
-      say('¡Correcto! ' + B.q.a + ' por ' + B.q.b + ' son ' + B.q.res + '. ¡ASPIRA a Pitagoroncio durante 5 segundos!', 5.5);
+      say('¡Correcto! ¡ASPIRA a Pitagoroncio durante 5 segundos!', 5.5);
       speakQ('¡Correcto! Aspira a Pitagoroncio.');
       SFX.pickup('heart'); shake = 0.3;
     };
     const answerWrong = (tile, timeout) => {
       const g = B.boss;
       if (tile) drawTile(tile, tile.v, 'bad');
-      tiles.forEach((t) => { if (t.v === B.q.res) drawTile(t, t.v, 'good'); });
       B.sub = 'between'; B.t = 2.2; g.inv = true; stars.visible = false;
-      setQ(B.q.a + ' × ' + B.q.b + ' = ' + B.q.res, '#ff9a9a');
-      say(timeout ? '¡Tiempo! Era el ' + B.q.res + '. Pitagoroncio te tira una tiza y pone otra multiplicación.' : '¡Esa no! ' + B.q.a + ' por ' + B.q.b + ' son ' + B.q.res + '. Tiza va... ¡y otra multiplicación!', 5);
-      speakQ('Era el ' + B.q.res + '. Otra multiplicación.');
+      setQ(B.q.a + ' × ' + B.q.b + ' = ?  ¡OTRA VEZ!', '#ff9a9a');
+      say(timeout ? '¡Tiempo! Pitagoroncio te tira una tiza y pone otra multiplicación.' : '¡Esa no! Tiza va... ¡y otra multiplicación!', 5);
+      speakQ(timeout ? '¡Tiempo! Otra multiplicación.' : '¡Esa no! Otra multiplicación.');
       beep(220, 0.35, 'sawtooth', 0.08);
       hurt(8);
     };
@@ -4634,11 +4633,11 @@ body.is-fs .keys { display: none; }
       } else {
         const res = pairResult(pr);
         B.result = res; B.phase = 'door';
-        const expr = pr.a + ' ' + pr.op + ' ' + pr.b + ' = ' + res;
-        setQ(expr + '  → PUERTA ' + res, '#9bff9b');
-        hud('Llaves ' + B.keys + '/4 · ' + expr + ' · Busca la puerta ' + res);
-        say('¡' + expr + '! Busca la puerta ' + res + ' y ábrela con ACTUAR para conseguir la llave.', 7);
-        speakQ(pr.a + (pr.op === '+' ? ' más ' : ' menos ') + pr.b + ' son ' + res + '. Busca la puerta ' + res + '.');
+        const expr = pr.a + ' ' + pr.op + ' ' + pr.b + ' = ?';
+        setQ(expr, '#9bff9b');
+        hud('Llaves ' + B.keys + '/4 · ' + expr + ' · ¿A qué puerta vas?');
+        say('¡' + pr.a + ' ' + pr.op + ' ' + pr.b + '! Calcula el resultado y abre esa puerta con ACTUAR para conseguir la llave.', 7);
+        speakQ('¿Cuánto es ' + pr.a + (pr.op === '+' ? ' más ' : ' menos ') + pr.b + '? ¿A qué puerta vas?');
         SFX.pickup('heart');
       }
     };
