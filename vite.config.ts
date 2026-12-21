@@ -19,9 +19,7 @@ export default defineConfig(() => {
           'pwa-192x192.png',
           'pwa-512x512.png',
           'pwa-maskable-512x512.png',
-          'super-papita-mansion-4-jefe3.html',
           'super-papita-mansion-4-piso7.html',
-          'assets/aistudio/index_1f088380.html',
         ],
         manifest: {
           id: '.',
@@ -59,6 +57,10 @@ export default defineConfig(() => {
         workbox: {
           navigateFallbackDenylist: [/^\/api\//],
           globPatterns: ['**/*.{js,css,html,ico,png,svg,woff,woff2}'],
+          globIgnores: [
+            '**/super-papita-mansion-4-jefe3.html',
+            '**/assets/aistudio/*.html',
+          ],
           runtimeCaching: [
             {
               urlPattern: /^https:\/\/fonts\.googleapis\.com\/.*/i,
@@ -105,7 +107,7 @@ export default defineConfig(() => {
           ],
         },
         devOptions: {
-          enabled: true,
+          enabled: process.env.DISABLE_HMR !== 'true',
           type: 'module',
         },
       }),

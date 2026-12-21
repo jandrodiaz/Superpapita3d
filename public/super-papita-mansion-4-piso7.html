@@ -5,8 +5,8 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Super Papita">
-<link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
-<link rel="icon" type="image/png" sizes="192x192" href="/pwa-192x192.png">
+<link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png">
+<link rel="icon" type="image/png" sizes="192x192" href="./pwa-192x192.png">
 <meta name="claude:search" content="Juego 3D de aventura y terror cómico para navegador, iPad, móvil y ordenador, inspirado en Luigi's Mansion. Super Papita aspira fantasmas con una mochila, sopla aire para empujarlos, abre cajones, resuelve puzles y rescata amigos de cuadros en un hotel de 30 pisos. Incluye cinematica de introducción, lavandería, vestíbulo y comedor. Estilo dibujo a boli azul.">
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bangers&family=Comic+Neue:wght@400;700&display=swap">
@@ -3175,7 +3175,7 @@ body.is-fs .keys { display: none; }
       W.proj.push({ g: m, x: x, z: z, vx: Math.sin(a) * (sp || 7), vz: Math.cos(a) * (sp || 7), life: 4, broom: true });
     };
     const volley = (g, n, spread) => { const a0 = Math.atan2(P.x - g.x, P.z - g.z); for (let i = 0; i < n; i++) broom(g.x, g.z, a0 + (i - (n - 1) / 2) * spread, 6.2 + B.ph * 0.5); beep(300, 0.12, 'square', 0.05); };
-    const gotCase = () => { if (S.hasCase) return; S.hasCase = true; if (B.outM) B.outM.visible = false; SFX.pickup('button'); tomateCall(1); };
+    const gotCase = () => { if (S.hasCase) return; S.hasCase = true; saveGame(); if (B.outM) B.outM.visible = false; SFX.pickup('button'); tomateCall(1); };
     const eject = () => {
       const g = B.g;
       B.ph = 2; g.hp = g.max = 150; B.lastHp = 150; g.inv = true; B.sub = 'idle'; B.cd = 2.2; stars.visible = false; B.bel.visible = false; B.mouth.scale.y = 0.2;
@@ -3582,12 +3582,13 @@ body.is-fs .keys { display: none; }
     if (!W.hgt || !P || P.dead || P.landing) return;
     const mg = P.gm || P.g;
     const sf = W.hgt(P.x, P.z, P.y);
-    if (P.y > sf + 0.03) {
+    const onGum = !P.fall && W.gumAt && W.gumAt(P.x, P.z, P.y) && P.y - sf < 0.25;
+    if (P.y > sf + 0.03 && !onGum) {
       if (!P.fall) { P.fall = true; P.fy = P.y; P.vy = 0; }
       P.vy -= 30 * dt; P.y += P.vy * dt;
-      if (P.y <= sf) { P.y = sf; P.vy = 0; P.fall = false; if (P.fy - sf > 4 && sf < 3) { P.inv = 0; hurt(10); say('¡Te caíste de la planta! Vuelve a subir por la rampa.', 4); } }
+      if (P.y <= sf) { P.y = sf; P.vy = 0; P.fall = false; if (P.fy - sf > 4 && sf < 3) { P.inv = 0; P.elevSafe = false; hurt(10); say('¡Te caíste de la planta! Vuelve a subir por la rampa.', 4); } }
     } else { P.y = sf; P.vy = 0; P.fall = false; }
-    if (P.y > 3 && !P.fall) P.inv = Math.max(P.inv, 0.1);
+    P.elevSafe = P.y > 3 && !P.fall;
     mg.position.y = P.y; P.shadow.position.y = sf + 0.04;
   }
 
@@ -3621,8 +3622,31 @@ body.is-fs .keys { display: none; }
       else { const dh = h1 - h0, L = Math.hypot(d, dh); m = part(new THREE.BoxGeometry(w, 0.35, L), col, { noHull: true }); m.position.set((x0 + x1) / 2, (h0 + h1) / 2 - 0.18, (z0 + z1) / 2); m.rotation.x = -Math.atan2(dh, d); }
       plantG.add(m); p.m = m; return p;
     };
+    const GUM_COL = 0xff8ac4, GUM_STRETCH = 0xff9ad0;
     const bridge = (x0, x1, z0, z1, h, bx, bz) => {
-      const p = plat(x0, x1, z0, z1, h, h, 'x', LEAF, false); p.m.scale.setScalar(0.01); p.m.visible = false; p.bud = true;
+      const w = x1 - x0, d = z1 - z0, spanZ = d > w;
+      const cx = (x0 + x1) / 2, cz = (z0 + z1) / 2;
+      const halfW = 0.8; // paso estrecho (1.6 m frente a 3.0 m de la rampa)
+      const nx0 = spanZ ? cx - halfW : x0, nx1 = spanZ ? cx + halfW : x1;
+      const nz0 = spanZ ? z0 : cz - halfW, nz1 = spanZ ? z1 : cz + halfW;
+      const p = { x0: nx0, x1: nx1, z0: nz0, z1: nz1, h0: h, h1: h, baseH: h, axis: spanZ ? 'z' : 'x', on: false, bud: true, gum: true, dip: 0, dipV: 0, wasOn: false, segs: [] };
+      W.plat.push(p);
+      const grp = new THREE.Group(); grp.position.set(cx, h, cz); grp.scale.setScalar(0.01); grp.visible = false;
+      const spanLen = spanZ ? d : w, N = 5, segL = spanLen / N;
+      for (let i = 0; i < N; i++) {
+        const u = (i + 0.5) / N;
+        const arc = Math.sin(u * Math.PI);
+        const sagF = 0.35 + 0.65 * arc;
+        const segW = 1.85 - 0.42 * arc; // se estira y estrecha en el centro como chicle masticado
+        const bw = spanZ ? segW : segL + 0.06;
+        const bd = spanZ ? segL + 0.06 : segW;
+        const sm = part(new THREE.BoxGeometry(bw, 0.34, bd), (i === 0 || i === N - 1) ? GUM_COL : GUM_STRETCH, { noHull: true });
+        const off = -spanLen / 2 + (i + 0.5) * segL;
+        sm.position.set(spanZ ? 0 : off, -0.17, spanZ ? off : 0);
+        grp.add(sm);
+        p.segs.push({ m: sm, sagF: sagF });
+      }
+      plantG.add(grp); p.m = grp;
       const bd = new THREE.Group(); bd.position.set(bx, h, bz); plantG.add(bd);
       const bb = part(new THREE.SphereGeometry(0.55, 10, 8), 0xff9ad0); bb.position.y = 0.6; bd.add(bb);
       const st = part(new THREE.CylinderGeometry(0.1, 0.1, 0.4, 6), GR, { noHull: true }); st.position.y = 0.2; bd.add(st);
@@ -3637,11 +3661,25 @@ body.is-fs .keys { display: none; }
     plat(3, 7.5, -6, -3, 14, 12.5, 'x', WOOD, false); plat(-4.5, 3, -6, 4, 14, 14, 'x', GR, false);
     plat(-10, -4.5, -1.5, 1.5, 14, 14, 'x', LEAF, false);
     W.plat.forEach((p) => { if (!p.bud) p.on = false; });
+    W.gumAt = (x, z, py) => {
+      for (let i = 0; i < W.plat.length; i++) {
+        const p = W.plat[i];
+        if (!p.gum || !p.on || x < p.x0 || x > p.x1 || z < p.z0 || z > p.z1) continue;
+        if (Math.abs(py - p.baseH) < 0.95) return true;
+      }
+      return false;
+    };
     W.hgt = (x, z, py) => {
       let best = 0;
       for (let i = 0; i < W.plat.length; i++) {
         const p = W.plat[i]; if (!p.on || x < p.x0 || x > p.x1 || z < p.z0 || z > p.z1) continue;
-        let h = p.h0; if (p.h1 !== p.h0) { const u = p.axis === 'x' ? (x - p.x0) / (p.x1 - p.x0) : (z - p.z0) / (p.z1 - p.z0); h = p.h0 + (p.h1 - p.h0) * u; }
+        let h = p.h0;
+        if (p.gum) {
+          const u = p.axis === 'x' ? (x - p.x0) / (p.x1 - p.x0) : (z - p.z0) / (p.z1 - p.z0);
+          h = p.baseH - p.dip * (0.35 + 0.65 * Math.sin(clamp(u, 0, 1) * Math.PI));
+        } else if (p.h1 !== p.h0) {
+          const u = p.axis === 'x' ? (x - p.x0) / (p.x1 - p.x0) : (z - p.z0) / (p.z1 - p.z0); h = p.h0 + (p.h1 - p.h0) * u;
+        }
         if (h <= py + 1.1 && h > best) best = h;
       }
       return best;
@@ -3750,14 +3788,42 @@ body.is-fs .keys { display: none; }
       B.bud.forEach((b) => {
         if (b.done || !B.grown) return;
         const dx = b.x - P.x, dz = b.z - P.z, d = Math.hypot(dx, dz);
-        if (d < 7.5 && Math.abs(P.y - b.h) < 2.6 && Math.abs(angDiff(Math.atan2(dx, dz), P.face)) < 1.2) { b.done = true; b.k = 0; b.p.m.visible = true; SFX.pickup('heart'); say('¡La yema floreció y extendió una hoja-puente!', 3); }
+        if (d < 7.5 && Math.abs(P.y - b.h) < 2.6 && Math.abs(angDiff(Math.atan2(dx, dz), P.face)) < 1.2) { b.done = true; b.k = 0; b.p.m.visible = true; SFX.pickup('heart'); say('¡La bola de chicle se estiró en un puente estrecho y elástico!', 3); }
       });
     };
     /* ---- bucle general ---- */
     anim((dt) => {
       B.deb = B.deb.filter((d) => { d.t += dt; d.vy -= 18 * dt; d.m.position.x += d.vx * dt; d.m.position.z += d.vz * dt; d.m.position.y = Math.max(0.2, d.m.position.y + d.vy * dt); d.m.rotation.x += dt * 5; if (d.t > 2.5) { W.g.remove(d.m); return false; } return true; });
       B.drops = B.drops.filter((d) => { d.t += dt; d.m.position.y -= 7 * dt; if (d.m.position.y < 0.1 || d.t > 1.5) { W.g.remove(d.m); return false; } return true; });
-      B.bud.forEach((b) => { if (b.done && b.k < 1) { b.k = Math.min(1, b.k + dt / 0.9); b.p.m.scale.setScalar(Math.max(0.01, b.k)); if (b.k >= 1) b.p.on = true; } b.g.rotation.y += dt; b.g.position.y = b.h + (b.done ? 0 : Math.sin(TT * 3) * 0.08); });
+      const sdt = Math.min(dt, 0.05);
+      B.bud.forEach((b) => {
+        const p = b.p;
+        if (b.done && b.k < 1) { b.k = Math.min(1, b.k + dt / 0.9); p.m.scale.setScalar(Math.max(0.01, b.k)); if (b.k >= 1) { p.m.scale.setScalar(1); p.on = true; } }
+        if (p.gum && p.on) {
+          const onTop = P && !P.dead && !P.landing && !P.fall && P.x >= p.x0 && P.x <= p.x1 && P.z >= p.z0 && P.z <= p.z1 && Math.abs(P.y - p.baseH) < 0.95;
+          let target = 0;
+          if (onTop) {
+            const u = p.axis === 'x' ? (P.x - p.x0) / (p.x1 - p.x0) : (P.z - p.z0) / (p.z1 - p.z0);
+            target = 0.42 * (0.45 + 0.55 * Math.sin(clamp(u, 0, 1) * Math.PI));
+            if (!p.wasOn) beep(200, 0.09, 'sine', 0.045);
+          } else if (p.wasOn) {
+            beep(280, 0.08, 'sine', 0.03);
+          }
+          p.wasOn = !!onTop;
+          const acc = (target - p.dip) * 38 - p.dipV * 5.2;
+          p.dipV += acc * sdt;
+          p.dip = clamp(p.dip + p.dipV * sdt, -0.14, 0.55);
+          p.h0 = p.h1 = p.baseH - p.dip;
+          p.segs.forEach((s) => {
+            const dd = p.dip * s.sagF;
+            s.m.position.y = -0.17 - dd;
+            s.m.scale.y = clamp(1 - dd * 0.42, 0.72, 1.1);
+            if (p.axis === 'z') s.m.scale.x = clamp(1 + dd * 0.22, 0.94, 1.14);
+            else s.m.scale.z = clamp(1 + dd * 0.22, 0.94, 1.14);
+          });
+        }
+        b.g.rotation.y += dt; b.g.position.y = b.h + (b.done ? 0 : Math.sin(TT * 3) * 0.08);
+      });
       if (S.mode !== 'play' || !P || P.dead) return false;
       trunkCol.on = B.grown && P.y < 9; gCol.on = P.y > 9; lI.label = (P.y > 12 && !B.L) ? 'Abrir la mandíbula izquierda (GOMI)' : null; rI.label = (P.y > 12 && !B.R) ? 'Abrir la mandíbula derecha' : null;
       if (B.sub === 'steal') {
@@ -3778,7 +3844,7 @@ body.is-fs .keys { display: none; }
         const hx = 0, hy = 17.2, hz = -1, ex = verd.position.x, ez = verd.position.z;
         flyBtn.position.set(ex + (hx - ex) * k, 3 + (hy - 3) * k, ez + (hz - ez) * k); flyBtn.rotation.y += dt * 8;
         verd.position.set(ex + (hx - ex) * Math.min(1, dt * 2), verd.position.y + (hy + 1 - verd.position.y) * Math.min(1, dt * 2), ez + (hz - ez) * Math.min(1, dt * 2));
-        if (k >= 1) { verd.visible = false; flyBtn.visible = false; B.sub = 'climb'; showCard('¡LA PLANTA SE LO COMIÓ!', 'Sube hasta su boca'); shake = 0.5; say('¡La planta se tragó el botón! Sube por las ramas. SOPLAR (G) sobre las yemas rosas crea puentes de hojas.', 9); }
+        if (k >= 1) { verd.visible = false; flyBtn.visible = false; B.sub = 'climb'; showCard('¡LA PLANTA SE LO COMIÓ!', 'Sube hasta su boca'); shake = 0.5; say('¡La planta se tragó el botón! Sube por las ramas. SOPLAR (G) sobre las bolas de chicle estira puentes elásticos.', 9); }
       } else if (B.sub === 'climb') {
         const doneOpen = B.openGo;
         if (doneOpen) { B.open = Math.min(1, B.open + dt / 1.4); setJaws(B.open); B.mt += dt; if (B.mt > 3.2) toArena(); }
@@ -3864,7 +3930,7 @@ body.is-fs .keys { display: none; }
   let resumeHp = null;
   function saveGame() {
     try {
-      localStorage.setItem(SAVE_KEY, JSON.stringify({ v: 1, floor: S.floor, hp: S.hp > 0 ? S.hp : S.maxhp, friends: Array.from(S.friends), buttons: Array.from(S.buttons), bf: S.bf || null, mall: S.mall | 0, gomi: S.gomi ? 1 : 0, plg: S.plg ? 1 : 0 }));
+      localStorage.setItem(SAVE_KEY, JSON.stringify({ v: 1, floor: S.floor, hp: S.hp > 0 ? S.hp : S.maxhp, friends: Array.from(S.friends), buttons: Array.from(S.buttons), bf: S.bf || null, mall: S.mall | 0, gomi: S.gomi ? 1 : 0, plg: S.plg ? 1 : 0, hasCase: S.hasCase ? 1 : 0 }));
     } catch (e) {}
   }
   function readSave() {
@@ -3877,7 +3943,7 @@ body.is-fs .keys { display: none; }
         bf = { phase: clamp(d.bf.phase | 0, 1, 4), keys: clamp(d.bf.keys | 0, 0, 3), fHeld: clamp(d.bf.fHeld | 0, 0, 3), fPlaced: clamp(d.bf.fPlaced | 0, 0, 3) };
         bf.fHeld = Math.min(bf.fHeld, 3 - bf.fPlaced);
       }
-      return { floor: clamp(d.floor | 0, 0, BUILD.length - 1), hp: clamp(+d.hp || S.maxhp, 1, S.maxhp), friends: ints(d.friends, 0, 14), buttons: ints(d.buttons, 1, 30), bf: bf, mall: clamp(d.mall | 0, 0, 63), gomi: d.gomi ? 1 : 0, plg: d.plg ? 1 : 0 };
+      return { floor: clamp(d.floor | 0, 0, BUILD.length - 1), hp: clamp(+d.hp || S.maxhp, 1, S.maxhp), friends: ints(d.friends, 0, 14), buttons: ints(d.buttons, 1, 30), bf: bf, mall: clamp(d.mall | 0, 0, 63), gomi: d.gomi ? 1 : 0, plg: d.plg ? 1 : 0, hasCase: d.hasCase ? 1 : 0 };
     } catch (e) { return null; }
   }
   function hudHP() { $('hpbar').style.width = clamp(S.hp / S.maxhp * 100, 0, 100) + '%'; $('hpl').textContent = 'Papita ' + Math.max(0, Math.ceil(S.hp)) + '/' + S.maxhp; saveGame(); }
@@ -3890,7 +3956,7 @@ body.is-fs .keys { display: none; }
   }
   function hudFuse() { /* los fusibles se muestran en el aviso */ if (P.fuses > 0) say('Llevas ' + P.fuses + ' fusible(s). Ponlos en la caja de la pared.'); }
   function hurt(n) {
-    if (P.inv > 0 || P.dead || P.landing) return;
+    if (P.inv > 0 || P.elevSafe || P.dead || P.landing) return;
     if (P.gm && W.gomiFull) { gomiHit(); return; }
     if (P.gm) { P.inv = 0.8; shake = 0.3; gomiOff(); SFX.hurt(); say('¡GOMI se deshizo! Vuelves a ser Papita.', 3); return; }
     S.hp -= n; P.inv = 0.8; shake = 0.35; hudHP(); SFX.hurt();
@@ -4246,8 +4312,8 @@ body.is-fs .keys { display: none; }
     $('screen').hidden = false;
     $('screen').innerHTML = '<h2>Super Papita Mansion 4</h2><p>Aspira fantasmas, sopla aire, abre cajones y rescata a tus 15 amigos en el hotel de 30 pisos.</p>' + (sv ? '<button class="btn" id="contBtn" type="button">CONTINUAR · ' + (sv.floor ? 'piso ' + sv.floor : 'lavandería') + '</button>' : '') + '<button class="btn' + (sv ? ' alt' : '') + '" id="playBtn" type="button">' + (sv ? 'NUEVA PARTIDA' : 'JUGAR') + '</button><button class="btn alt" id="skipCine" type="button">Saltar la intro</button>';
     $('playBtn').onclick = () => { SFX.ui(); $('screen').hidden = true; startCinematic(); };
-    $('skipCine').onclick = () => { SFX.ui(); $('screen').hidden = true; S.buttons = new Set(); S.friends = new Set(); S.bf = null; S.bfDeaths = {}; S.mall = 0; S.gomi = false; S.plg = false; loadFloor(0); };
-    if (sv) $('contBtn').onclick = () => { SFX.ui(); $('screen').hidden = true; S.buttons = new Set(sv.buttons); S.friends = new Set(sv.friends); S.bf = sv.bf; S.bfDeaths = {}; S.mall = sv.mall | 0; S.gomi = !!sv.gomi; S.plg = !!sv.plg; resumeHp = sv.hp; loadFloor(sv.floor); };
+    $('skipCine').onclick = () => { SFX.ui(); $('screen').hidden = true; S.buttons = new Set(); S.friends = new Set(); S.bf = null; S.bfDeaths = {}; S.mall = 0; S.gomi = false; S.plg = false; S.hasCase = false; loadFloor(0); };
+    if (sv) $('contBtn').onclick = () => { SFX.ui(); $('screen').hidden = true; S.buttons = new Set(sv.buttons); S.friends = new Set(sv.friends); S.bf = sv.bf; S.bfDeaths = {}; S.mall = sv.mall | 0; S.gomi = !!sv.gomi; S.plg = !!sv.plg; S.hasCase = !!sv.hasCase; resumeHp = sv.hp; loadFloor(sv.floor); };
   }
   function titleUpdate(dt) {
     const o = titleObj; o.p.rotation.y = Math.sin(TT * 0.8) * 0.5; runAnim(o.p, TT, 0.0); o.p.userData.body.position.y = Math.abs(Math.sin(TT * 3)) * 0.12;
@@ -4260,7 +4326,7 @@ body.is-fs .keys { display: none; }
     const ss = typeof window !== 'undefined' && 'speechSynthesis' in window ? window.speechSynthesis : null;
     const rawCache = new Map();
     const pending = new Map();
-    let voice = null, seq = 0, preloaded = false;
+    let voice = null, seq = 0, preloaded = false, ttsUnavailable = false;
     function pick() {
       if (!ss) return;
       try {
@@ -4287,6 +4353,7 @@ body.is-fs .keys { display: none; }
       const c = clean(text);
       if (rawCache.has(c)) return Promise.resolve(rawCache.get(c));
       if (pending.has(c)) return pending.get(c);
+      if (ttsUnavailable) return Promise.resolve(null);
       const ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
       const timer = ctrl ? setTimeout(() => { try { ctrl.abort(); } catch (e) {} }, 6000) : null;
       const p = fetch('/api/tts', {
@@ -4295,7 +4362,10 @@ body.is-fs .keys { display: none; }
         body: JSON.stringify({ text: c, voice: 'Aoede' }),
         signal: ctrl ? ctrl.signal : undefined,
       })
-        .then((res) => (res.ok ? res.arrayBuffer() : null))
+        .then((res) => {
+          if (res.status === 404 || res.status === 405) { ttsUnavailable = true; return null; }
+          return res.ok ? res.arrayBuffer() : null;
+        })
         .then((buf) => {
           if (buf && buf.byteLength > 44) {
             rawCache.set(c, buf);
@@ -4523,7 +4593,7 @@ body.is-fs .keys { display: none; }
   function endCinematic() {
     SFX.setWind(false);
     Narrator.stop();
-    cine = null; $('cine').hidden = true; $('flash').style.opacity = 0; S.buttons = new Set(); S.friends = new Set(); S.bf = null; S.bfDeaths = {}; S.mall = 0; S.gomi = false; S.plg = false; loadFloor(0);
+    cine = null; $('cine').hidden = true; $('flash').style.opacity = 0; S.buttons = new Set(); S.friends = new Set(); S.bf = null; S.bfDeaths = {}; S.mall = 0; S.gomi = false; S.plg = false; S.hasCase = false; loadFloor(0);
   }
   function cineUpdate(dt) {
     cine.t += dt; const c = cine.cur;
