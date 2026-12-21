@@ -32,7 +32,7 @@ export const PWAInstallButton: React.FC = () => {
           <div className="w-full max-w-sm rounded-lg border-4 border-black bg-[#1b1740] p-5 text-[#f7f4ea] shadow-[6px_6px_0_#000]">
             <div className="flex items-center gap-3">
               <img
-                src="/apple-touch-icon.png"
+                src={`${import.meta.env.BASE_URL}apple-touch-icon.png`}
                 alt="Icono de Super Papita"
                 className="h-14 w-14 shrink-0 rounded-lg border-[3px] border-black object-cover"
                 referrerPolicy="no-referrer"
