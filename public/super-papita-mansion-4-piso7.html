@@ -1180,6 +1180,7 @@ body.is-fs .keys { display: none; }
         if (muted || vol <= 0.001) return false;
         const src = ctx.createBufferSource();
         src.buffer = decoded;
+        src.playbackRate.value = 1.12;
         const vg = ctx.createGain();
         vg.gain.value = 1.15;
         src.connect(vg);
@@ -4403,7 +4404,7 @@ body.is-fs .keys { display: none; }
         u.lang = (voice && voice.lang) || 'es-ES';
         if (voice) u.voice = voice;
         u.volume = clamp(SFX.getVolume(), 0, 1);
-        u.rate = 0.98;
+        u.rate = 1.18;
         u.pitch = 0.98;
         ss.speak(u);
       } catch (e) {}
