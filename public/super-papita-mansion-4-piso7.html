@@ -1272,6 +1272,7 @@ body.is-fs .keys { display: none; }
       const bx = gh.x + vx * dt, bz = gh.z + vz * dt;
       gh.x = bx; gh.z = bz;
       resolveCirc(gh, gh.r);
+      resolveCirc(gh, gh.r);
       gh.x = clamp(gh.x, bnd.x0 + gh.r, bnd.x1 - gh.r); gh.z = clamp(gh.z, bnd.z0 + gh.r, bnd.z1 - gh.r);
       return Math.hypot(gh.x - bx, gh.z - bz) > 0.03;
     }
@@ -1553,7 +1554,7 @@ body.is-fs .keys { display: none; }
     for (let i = 0; i < 6; i++) { const b = part(new THREE.CylinderGeometry(0.06, 0.06, 3.4, 6), 0xc9a24a, { noHull: true }); b.position.set(4.2 + i * 0.64, 1.7, -6.8); W.g.add(b); }
     gate.material = new THREE.MeshLambertMaterial({ color: 0x2a2a3a, transparent: true, opacity: 0.0 });
     const gateBars = []; W.g.children.slice(-6).forEach((c) => gateBars.push(c));
-    const gcol = { x0: 4, x1: 7.6, z0: -7.4, z1: -6.6, on: true }; W.colliders.push(gcol);
+    const gcol = { x0: 4, x1: 7.6, z0: -7.4, z1: -6.6, on: true, wall: true }; W.colliders.push(gcol);
     for (let i = 0; i < 3; i++) box(8 + i * 2.8, 0, -11, 2, 1.2, 1.4, 0x8a5a2c, true);
     box(13, 0, -9, 1.6, 1.6, 1.6, 0x5a6a8a, true); ball(10, 0.4, -9, 0.45, 0x3b7ab0);
     const fb = box(15.2, 1.2, -3, 0.5, 1.6, 1.4, 0x6e7686, false); const fl = box(15, 2.0, -3, 0.12, 0.3, 0.8, 0xffd36b, false, { noHull: true });
@@ -1569,8 +1570,7 @@ body.is-fs .keys { display: none; }
         W.flags.gate = true; fl.material = new THREE.MeshBasicMaterial({ color: 0x55ff88 }); shake = 0.6;
         SFX.gateOpen(); SFX.ghostSpot();
         say('¡Se abre la reja de la cabina! Una sombra enorme despierta…', 6);
-        let t = 0; anim((dt) => { t += dt; gateBars.forEach((b) => { b.position.y -= dt * 3; }); if (t > 1) { gcol.on = false; gateBars.forEach((b) => { b.visible = false; }); } return t > 1; });
-        if (PBC) PBC.start();
+        let t = 0; anim((dt) => { t += dt; gateBars.forEach((b) => { b.position.y -= dt * 3; }); if (t > 1) { gcol.on = false; gateBars.forEach((b) => { b.visible = false; }); if (PBC) PBC.start(); } return t > 1; });
       }
     });
     elevator(15.5, 8, -Math.PI / 2, 1);
@@ -4142,6 +4142,7 @@ body.is-fs .keys { display: none; }
       if (P.moving && !vacOn) P.face += angDiff(Math.atan2(mx, mz), P.face) * Math.min(1, dt * 14);
     }
     P.inv = Math.max(0, P.inv - dt); P.blowCd = Math.max(0, P.blowCd - dt); P.lightCd = Math.max(0, P.lightCd - dt); $('bLight').classList.toggle('cd', P.lightCd > 0);
+    resolveCirc(P, 0.6);
     resolveCirc(P, 0.6);
     P.x = clamp(P.x, W.bounds.x0 + 0.7, W.bounds.x1 - 0.7); P.z = clamp(P.z, W.bounds.z0 + 0.7, W.bounds.z1 - 0.7);
     P.anim += dt * (P.moving ? 1 : 0);
