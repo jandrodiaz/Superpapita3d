@@ -1665,7 +1665,7 @@ body.is-fs .keys { display: none; }
     W.hint = 'Sopla (SOPLAR) mirando al carrito para empujarlo hasta la placa roja del suelo.';
   }
 
-  const NAMES = ['Lavandería', 'El vestíbulo', 'El comedor', 'El centro comercial', 'El auditorio', 'Las suites VIP', 'El castillo medieval', 'El jardín botánico', 'El cine', 'Las suites egipcias', 'Las suites mágicas', 'La piscina', 'El gym', 'El parque de atracciones', 'La discoteca', 'El museo arqueológico', 'El observatorio', 'La biblioteca eterna', 'La heladería gigante', 'El taller de juguetes', 'El spa', 'El acuario', 'La estación de tren', 'El bosque nevado', 'El barco pirata', 'La estación espacial', 'La cocina suprema', 'La azotea jardín', 'El cuarto del terror', 'La sala del trono'];
+  const NAMES = ['Lavandería', 'El vestíbulo', 'El comedor', 'El centro comercial', 'El auditorio', 'Las suites VIP', 'El castillo medieval', 'El jardín botánico', 'El cine', 'Clase de matemáticas', 'Las suites mágicas', 'La piscina', 'El gym', 'El parque de atracciones', 'La discoteca', 'El museo arqueológico', 'El observatorio', 'La biblioteca eterna', 'La heladería gigante', 'El taller de juguetes', 'El spa', 'El acuario', 'La estación de tren', 'El bosque nevado', 'El barco pirata', 'La estación espacial', 'La cocina suprema', 'La azotea jardín', 'El cuarto del terror', 'La sala del trono'];
   /* ================= Piso 3: El centro comercial (6 tiendas, 6 llaves) ================= */
   const MALL_SHOPS = ['ZAPATERÍA', 'PASTELERÍA', 'TECNOLOGÍA', 'LIBRERÍA', 'JUGUETERÍA', 'FLORISTERÍA'];
   function mallKeys() { let n = 0; for (let i = 0; i < 6; i++) if ((S.mall | 0) & (1 << i)) n++; return n; }
@@ -4397,7 +4397,298 @@ body.is-fs .keys { display: none; }
     });
   }
 
-  const BUILD = [buildLaundry, buildLobby, buildDining, buildMall, buildAuditorium, buildSuites, buildCastle, buildGarden, buildCinema];
+  /* ================= Piso 9: Clase de matemáticas ================= */
+  function buildMaths() {
+    newWorld(0x24382e); shell(46, 34, checkerTex('#d8c9a3', '#c9b78d', 8), 0x4a6a58);
+    W.gomiOK = true;
+    const at = (m, x, y, z) => { m.position.set(x, y, z); return m; };
+    const B = { keys: 0, round: 0, first: null, result: null, phase: 'pair', boss: null, sub: 'none', t: 0, q: null, hits: 0, dwell: 0, dwellTile: null, hpMark: 0, saidSec: -1, done: false };
+    W.flags.maths = B;
+    [[-14, 0], [0, 0], [14, 0]].forEach((q) => { const pl = new THREE.PointLight(0xfff0d0, 0.8, 36); pl.position.set(q[0], 8.5, q[1]); W.g.add(pl); });
+    const hud = (t) => { $('floorname').textContent = 'Piso 9 · Clase de matemáticas · ' + t; };
+    hud('Llaves 0/4');
+    /* pizarra grande al norte */
+    const board = part(new THREE.BoxGeometry(17, 5.4, 0.35), 0x1e4a38, { noHull: true }); board.position.set(0, 3.6, -16.55); W.g.add(board);
+    const frame = part(new THREE.BoxGeometry(17.7, 0.45, 0.45), 0x8a6a3a, { noHull: true }); frame.position.set(0, 6.45, -16.5); W.g.add(frame);
+    const frame2 = frame.clone(); frame2.position.y = 0.78; W.g.add(frame2);
+    const boardSign = sprite('2 + 2 = 4    7 × 8 = ?', '#ffffff', 1.5, 44); boardSign.position.set(0, 4.6, -16.1); W.g.add(boardSign);
+    const title = sprite('CLASE DE MATEMÁTICAS', '#ffd36b', 1.35, 36); title.position.set(0, 7.6, -15.8); W.g.add(title);
+    /* cartel dinámico de operación / pregunta sobre la pizarra */
+    const qCanvas = document.createElement('canvas'); qCanvas.width = 512; qCanvas.height = 128;
+    const qTex = new THREE.CanvasTexture(qCanvas);
+    const qSign = new THREE.Sprite(new THREE.SpriteMaterial({ map: qTex, transparent: true, depthTest: false }));
+    qSign.scale.set(11, 2.75, 1); qSign.position.set(0, 2.2, -15.9); W.g.add(qSign);
+    const setQ = (txt, col) => {
+      const g = qCanvas.getContext('2d'); g.clearRect(0, 0, 512, 128);
+      g.font = 'bold 64px Bangers, Impact, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+      g.lineWidth = 12; g.strokeStyle = '#000'; g.lineJoin = 'round';
+      g.strokeText(txt, 256, 66); g.fillStyle = col || '#ffd36b'; g.fillText(txt, 256, 66);
+      qTex.needsUpdate = true;
+    };
+    setQ('ASPIRA DE DOS EN DOS', '#9be8ff');
+    /* mesa del profesor con las 4 llaves */
+    box(0, 0, -13.6, 6.4, 1.25, 2.0, 0x8a5a2c, true);
+    box(0, 1.25, -13.6, 6.8, 0.22, 2.3, 0xa8743c, false);
+    const keyProps = [];
+    for (let i = 0; i < 4; i++) {
+      const kg = new THREE.Group(); kg.position.set(-2.4 + i * 1.6, 2.1, -13.6); kg.visible = false; W.g.add(kg);
+      const kb = part(new THREE.TorusGeometry(0.3, 0.1, 6, 12), 0xffd36b); kb.position.y = 0.35; kg.add(kb);
+      const ks = part(new THREE.CylinderGeometry(0.08, 0.08, 0.85, 6), 0xffd36b); ks.position.y = -0.25; kg.add(ks);
+      const k1 = part(new THREE.BoxGeometry(0.3, 0.11, 0.11), 0xffd36b); k1.position.set(0.16, -0.6, 0); kg.add(k1);
+      keyProps.push(kg);
+    }
+    /* pupitres a los lados, dejando libre el tablero central */
+    [-17.5, -12.5, 12.5, 17.5].forEach((x) => [-7, -1, 5].forEach((z) => {
+      box(x, 0, z, 3.0, 1.05, 1.7, 0xb98a4a, true);
+      box(x, 1.05, z, 3.3, 0.18, 1.95, 0xd9a648, false);
+      box(x, 0, z + 1.7, 1.5, 0.75, 0.9, 0x7a5a32, true);
+      const book = part(new THREE.BoxGeometry(0.85, 0.14, 0.65), [0xd23b3b, 0x3a8ad0, 0x3fae5f, 0xc49aff][Math.abs(x + z) % 4], { noHull: true });
+      book.position.set(x - 0.6, 1.32, z); book.rotation.y = 0.4; W.g.add(book);
+    }));
+    /* globos terráqueos y reloj */
+    [[-20.5, -13.5], [20.5, -13.5]].forEach((q) => { cyl(q[0], 0, q[1], 0.14, 1.7, 0x6a4a2a, true, 7); ball(q[0], 2.45, q[1], 0.85, 0x5aa9ff); });
+    const clock = part(new THREE.CylinderGeometry(1.05, 1.05, 0.16, 20), 0xf2f2f2, { noHull: true }); clock.rotation.x = Math.PI / 2; clock.position.set(0, 8.6, -16.5); W.g.add(clock);
+    /* puertas numeradas */
+    const DOORS = [
+      { n: 5, x: -19, z: -16.2, ry: 0 }, { n: 9, x: -13.5, z: -16.2, ry: 0 }, { n: 13, x: 13.5, z: -16.2, ry: 0 }, { n: 17, x: 19, z: -16.2, ry: 0 },
+      { n: 7, x: -19, z: 16.2, ry: Math.PI }, { n: 11, x: -13.5, z: 16.2, ry: Math.PI }, { n: 15, x: -8, z: 16.2, ry: Math.PI }, { n: 19, x: -2.5, z: 16.2, ry: Math.PI }
+    ];
+    const doors = DOORS.map((d) => {
+      const g = new THREE.Group(); g.position.set(d.x, 0, d.z); g.rotation.y = d.ry; W.g.add(g);
+      const fr = part(new THREE.BoxGeometry(3.1, 4.7, 0.4), 0x6a4a2a, { noHull: true }); fr.position.y = 2.35; g.add(fr);
+      const leaf = part(new THREE.BoxGeometry(2.5, 4.25, 0.3), 0x9a6a34); leaf.position.set(0, 2.12, 0.18); g.add(leaf);
+      const knob = new THREE.Mesh(new THREE.SphereGeometry(0.17, 8, 6), new THREE.MeshBasicMaterial({ color: 0xffd36b })); knob.position.set(0.9, 2.1, 0.45); g.add(knob);
+      const lab = sprite(String(d.n), '#ffd36b', 1.25, 72); lab.position.set(d.x, 5.7, d.z + (d.ry ? -0.7 : 0.7)); W.g.add(lab);
+      const door = { n: d.n, x: d.x, z: d.z + (d.ry ? -1.9 : 1.9), leaf: leaf, openK: 0, opening: false };
+      door.inter = addInter(door.x, door.z, 2.7, null, () => openDoor(door));
+      return door;
+    });
+    /* tablero de casillas numeradas en el suelo */
+    const tiles = [];
+    for (let r = 0; r < 4; r++) for (let c = 0; c < 4; c++) {
+      const x = -5.55 + c * 3.7, z = -1.55 + r * 3.7;
+      const cv = document.createElement('canvas'); cv.width = cv.height = 160;
+      const tx = new THREE.CanvasTexture(cv);
+      const m = new THREE.Mesh(new THREE.BoxGeometry(3.35, 0.16, 3.35),
+        [mat(0x8a7a5a), mat(0x8a7a5a), new THREE.MeshLambertMaterial({ map: tx }), mat(0x8a7a5a), mat(0x8a7a5a), mat(0x8a7a5a)]);
+      m.position.set(x, 0.08, z); W.g.add(m);
+      tiles.push({ x: x, z: z, v: 0, cv: cv, tx: tx, m: m });
+    }
+    const drawTile = (t, v, state) => {
+      t.v = v;
+      const g = t.cv.getContext('2d');
+      g.fillStyle = state === 'good' ? '#3fae5f' : state === 'bad' ? '#d23b3b' : state === 'on' ? '#3a6ad0' : '#efe3c2';
+      g.fillRect(0, 0, 160, 160);
+      g.lineWidth = 10; g.strokeStyle = '#4a3a1a'; g.strokeRect(5, 5, 150, 150);
+      g.font = 'bold 76px Bangers, Impact, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+      g.lineWidth = 10; g.strokeStyle = '#000'; g.lineJoin = 'round';
+      g.strokeText(String(v), 80, 86); g.fillStyle = '#ffffff'; g.fillText(String(v), 80, 86);
+      t.tx.needsUpdate = true;
+    };
+    [6, 12, 18, 24, 8, 16, 28, 36, 9, 21, 35, 42, 15, 27, 45, 63].forEach((v, i) => drawTile(tiles[i], v, 'off'));
+    const tileAt = (x, z) => tiles.find((t) => Math.abs(x - t.x) < 1.68 && Math.abs(z - t.z) < 1.68) || null;
+    /* ascensor y arranque */
+    elevator(21.3, 12, -Math.PI / 2, 9); W.start = { x: 17, z: 13 };
+    spawnPickup('heart', -20, 10); spawnPickup('heart', 20, -9);
+    W.hint = 'Clase de matemáticas: aspira los fantasmas de dos en dos. Su suma o su resta es el número de una puerta: ábrela y consigue su llave. Junta 4 llaves.';
+    /* ---- fase 1: parejas de fantasmas ---- */
+    const PAIRS = [
+      { a: 6, b: 7, op: '+' }, { a: 15, b: 6, op: '−' }, { a: 8, b: 9, op: '+' }, { a: 18, b: 7, op: '−' }
+    ];
+    const pairResult = (pr) => pr.op === '+' ? pr.a + pr.b : pr.a - pr.b;
+    const spawnPair = () => {
+      const pr = PAIRS[B.round];
+      B.phase = 'pair'; B.first = null; B.result = null;
+      setQ('? ' + pr.op + ' ?', '#9be8ff');
+      hud('Llaves ' + B.keys + '/4 · Aspira dos fantasmas (' + (pr.op === '+' ? 'SUMA' : 'RESTA') + ')');
+      [[pr.a, -7, -8, 0xffd36b], [pr.b, 7, -8, 0x9be8ff]].forEach((q) => {
+        const gh = spawnGhost(Math.random() < 0.5 ? 'hat' : 'blob', q[1], q[2], { acc: q[3], hp: 30, atk: 8, speed: 1.9, aggro: 15 });
+        gh.mathNum = q[0];
+        const lab = sprite(String(q[0]), '#ffd36b', 1.05, 80); lab.position.y = 3.15; gh.g.add(lab);
+      });
+      say('Pareja ' + (B.round + 1) + ' de 4: aspira los dos fantasmas. Esta vez toca ' + (pr.op === '+' ? 'SUMAR' : 'RESTAR') + '.', 6);
+    };
+    function openDoor(door) {
+      if (B.phase !== 'door') { say('Esta es la puerta ' + door.n + '. Primero aspira una pareja de fantasmas.', 4); return; }
+      if (door.n !== B.result) { SFX.locked(); shake = 0.25; say('¡Esa no! Es la puerta ' + door.n + ' y buscas la ' + B.result + '.', 4); return; }
+      B.keys++; B.round++; B.phase = 'between'; door.opening = true;
+      keyProps[B.keys - 1].visible = true;
+      SFX.pickup('button'); showCard('¡LLAVE ' + B.keys + '/4!', 'Puerta ' + door.n + ' abierta');
+      hud('Llaves ' + B.keys + '/4');
+      if (B.keys >= 4) { B.phase = 'bossIntro'; B.t = 2.4; say('¡Cuatro llaves! Pero se oye una tiza chirriando en la pizarra... ¡viene Pitagoroncio!', 7); }
+      else { say('¡Llave ' + B.keys + ' de 4! Ahí viene la siguiente pareja.', 5); setTimeout(() => { if (S.mode === 'play' && B.phase === 'between') spawnPair(); }, 1600); }
+    }
+    /* ---- fase 2: Pitagoroncio ---- */
+    const speakQ = (t) => {
+      try {
+        if (!window.speechSynthesis || SFX.isMuted() || SFX.getVolume() <= 0) return;
+        speechSynthesis.cancel();
+        const u = new SpeechSynthesisUtterance(t);
+        u.lang = 'es-ES'; u.rate = 1.05; u.volume = clamp(SFX.getVolume(), 0, 1);
+        speechSynthesis.speak(u);
+      } catch (e) {}
+    };
+    const mkProfessor = () => {
+      const g = new THREE.Group();
+      const body = part(new THREE.CylinderGeometry(0.62, 1.25, 2.5, 12), mat(0xd8e8ff, { transparent: true, opacity: 0.9 })); body.position.y = 1.45; g.add(body);
+      const head = part(new THREE.SphereGeometry(0.72, 14, 12), mat(0xeaf2ff, { transparent: true, opacity: 0.94 })); head.position.y = 3.25; g.add(head);
+      eyes(g, 3.35, 0.64, 0.3, false);
+      [-0.3, 0.3].forEach((x) => { const ring = new THREE.Mesh(new THREE.TorusGeometry(0.3, 0.045, 6, 18), new THREE.MeshBasicMaterial({ color: 0x222233 })); ring.position.set(x, 3.35, 0.68); g.add(ring); });
+      const bridge = part(new THREE.BoxGeometry(0.34, 0.06, 0.06), 0x222233, { noHull: true }); bridge.position.set(0, 3.42, 0.68); g.add(bridge);
+      const moust = part(new THREE.BoxGeometry(0.85, 0.2, 0.14), 0xf2f2f2, { noHull: true }); moust.position.set(0, 2.92, 0.66); g.add(moust);
+      const bow = part(new THREE.ConeGeometry(0.3, 0.55, 4), 0xd23b3b, { noHull: true }); bow.rotation.z = Math.PI / 2; bow.position.set(-0.28, 2.55, 0.62); g.add(bow);
+      const bow2 = bow.clone(); bow2.rotation.z = -Math.PI / 2; bow2.position.x = 0.28; g.add(bow2);
+      [-1, 1].forEach((s) => { const arm = part(new THREE.CylinderGeometry(0.12, 0.12, 1.5, 6), mat(0xd8e8ff, { transparent: true, opacity: 0.9 }), { noHull: true }); arm.position.set(s * 1.05, 2.1, 0.2); arm.rotation.z = s * 0.95; g.add(arm); });
+      const ruler = part(new THREE.BoxGeometry(0.34, 2.3, 0.09), 0xf2d492); ruler.position.set(1.85, 2.5, 0.35); ruler.rotation.z = -0.5; g.add(ruler);
+      const chalk = part(new THREE.CylinderGeometry(0.09, 0.09, 0.55, 6), 0xffffff, { noHull: true }); chalk.rotation.z = 1.1; chalk.position.set(-1.8, 2.55, 0.35); g.add(chalk);
+      const lab = sprite('PITAGORONCIO', '#c49aff', 1.25, 34); lab.position.y = 4.9; g.add(lab);
+      return g;
+    };
+    const stars = new THREE.Group(); for (let i = 0; i < 3; i++) stars.add(new THREE.Mesh(new THREE.OctahedronGeometry(0.34), new THREE.MeshBasicMaterial({ color: 0xffd36b }))); stars.visible = false; W.g.add(stars);
+    const spawnBoss = () => {
+      const g = spawnGhost('blob', 0, -10.5, { boss: true, name: 'Pitagoroncio', hp: 320, atk: 12, scale: 1.35, speed: 0, aggro: 60 });
+      g.ext = true; g.inv = true; g.pita = true; g.fd = 0; g.max = 320; B.boss = g;
+      g.g.children.forEach((c) => { c.visible = false; });
+      B.pg = mkProfessor(); g.g.add(B.pg);
+      B.phase = 'boss'; B.sub = 'intro'; B.t = 2.6;
+      showCard('¡PITAGORONCIO!', 'El profesor fantasma de matemáticas');
+      shake = 0.6; beep(140, 0.6, 'sawtooth', 0.11);
+      say('Pitagoroncio: «¡Silencio! Te diré una multiplicación. Tienes 10 segundos para ponerte en la casilla del resultado. Si aciertas, podrás aspirarme 5 segundos. ¡Cuatro aciertos y apruebas!»', 10);
+      speakQ('¡Silencio! Soy Pitagoroncio. Te diré una multiplicación y tendrás diez segundos para ponerte en la casilla del resultado.');
+    };
+    const newQuestion = () => {
+      const g = B.boss; if (!g || g.dead) return;
+      let a = 2 + Math.floor(Math.random() * 8), b = 1 + Math.floor(Math.random() * 9);
+      if (B.q && a === B.q.a && b === B.q.b) b = b % 9 + 1;
+      const res = a * b;
+      B.q = { a: a, b: b, res: res }; B.sub = 'ask'; B.t = 10; B.saidSec = -1; B.dwell = 0; B.dwellTile = null;
+      const cand = [res, a * (b + 1), a * (b - 1), (a + 1) * b, (a - 1) * b, res + 1, res - 1, res + 2, res - 2, res + 10, res - 10, a + b, a * b + a, a * b - b, (a + 1) * (b + 1), (a - 1) * (b + 1)];
+      const vals = [];
+      cand.forEach((v) => { if (v > 0 && vals.indexOf(v) < 0 && vals.length < 16) vals.push(v); });
+      let extra = 3; while (vals.length < 16) { if (vals.indexOf(extra) < 0) vals.push(extra); extra++; }
+      for (let i = vals.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); const tmp = vals[i]; vals[i] = vals[j]; vals[j] = tmp; }
+      vals.forEach((v, i) => drawTile(tiles[i], v, 'on'));
+      setQ(a + ' × ' + b + ' = ?   ⏱ 10', '#ffd36b');
+      hud('Llaves 4/4 · Aciertos ' + B.hits + '/4 · ' + a + ' × ' + b + ' = ?');
+      say('Pitagoroncio: «¿Cuánto es ' + a + ' por ' + b + '? ¡10 segundos! Ponte en la casilla del resultado.»', 9);
+      speakQ('¿Cuánto es ' + a + ' por ' + b + '? Tienes diez segundos.');
+      beep(880, 0.12, 'square', 0.06);
+    };
+    const answerRight = (tile) => {
+      const g = B.boss;
+      drawTile(tile, tile.v, 'good');
+      B.sub = 'vuln'; B.t = 5; B.hpMark = g.hp; g.inv = false; stars.visible = true;
+      setQ(B.q.a + ' × ' + B.q.b + ' = ' + B.q.res + '  ¡ASPIRA!', '#9bff9b');
+      hud('Llaves 4/4 · Aciertos ' + B.hits + '/4 · ¡ASPIRA a Pitagoroncio!');
+      say('¡Correcto! ' + B.q.a + ' por ' + B.q.b + ' son ' + B.q.res + '. ¡ASPIRA a Pitagoroncio durante 5 segundos!', 5.5);
+      speakQ('¡Correcto! Aspira a Pitagoroncio.');
+      SFX.pickup('heart'); shake = 0.3;
+    };
+    const answerWrong = (tile, timeout) => {
+      const g = B.boss;
+      if (tile) drawTile(tile, tile.v, 'bad');
+      tiles.forEach((t) => { if (t.v === B.q.res) drawTile(t, t.v, 'good'); });
+      B.sub = 'between'; B.t = 2.2; g.inv = true; stars.visible = false;
+      setQ(B.q.a + ' × ' + B.q.b + ' = ' + B.q.res, '#ff9a9a');
+      say(timeout ? '¡Tiempo! Era el ' + B.q.res + '. Pitagoroncio te tira una tiza y pone otra multiplicación.' : '¡Esa no! ' + B.q.a + ' por ' + B.q.b + ' son ' + B.q.res + '. Tiza va... ¡y otra multiplicación!', 5);
+      speakQ('Era el ' + B.q.res + '. Otra multiplicación.');
+      beep(220, 0.35, 'sawtooth', 0.08);
+      hurt(8);
+    };
+    const endVuln = () => {
+      const g = B.boss;
+      g.inv = true; stars.visible = false;
+      const drained = B.hpMark - g.hp;
+      if (drained > 1) {
+        B.hits++;
+        g.hp = Math.max(0, 320 - B.hits * 80);
+        if (g.hp <= 0) { killGhost(g); return; }
+        B.sub = 'between'; B.t = 1.6;
+        setQ('¡ACIERTO ' + B.hits + ' DE 4!', '#9bff9b');
+        hud('Llaves 4/4 · Aciertos ' + B.hits + '/4');
+        say('¡Pitagoroncio se escapa de la aspiradora! Acierto ' + B.hits + ' de 4. Prepárate para otra multiplicación.', 5);
+        speakQ('Acierto ' + B.hits + ' de 4.');
+      } else {
+        B.sub = 'between'; B.t = 1.6;
+        say('¡No le aspiraste! Pitagoroncio se ríe: «¡Aspirar también es una asignatura!» Otra multiplicación.', 5);
+      }
+    };
+    W.onKill = (gh) => {
+      if (gh.pita) {
+        B.phase = 'done'; B.sub = 'down'; B.hits = 4; stars.visible = false;
+        setQ('¡APROBADO! ★★★', '#9bff9b');
+        hud('Llaves 4/4 · Aciertos 4/4 · ¡Pitagoroncio derrotado!');
+        say('Pitagoroncio: «¡Matrícula de honor!» Suelta el botón 10 del ascensor.', 7);
+        speakQ('¡Matrícula de honor! Has derrotado a Pitagoroncio.');
+        spawnPickup('button', gh.x + 2, gh.z + 2, 10);
+        return;
+      }
+      if (gh.mathNum === undefined || B.phase !== 'pair') return;
+      const pr = PAIRS[B.round];
+      if (B.first === null) {
+        B.first = gh.mathNum;
+        setQ(gh.mathNum + ' ' + pr.op + ' ?', '#ffd36b');
+        hud('Llaves ' + B.keys + '/4 · Llevas el ' + gh.mathNum + ' · ' + (pr.op === '+' ? 'SUMA' : 'RESTA') + ': aspira al otro');
+        say('¡Has aspirado el ' + gh.mathNum + '! Operación: ' + (pr.op === '+' ? 'SUMA' : 'RESTA') + '. Ahora aspira al otro fantasma.', 5);
+        beep(660, 0.12, 'sine', 0.07);
+      } else {
+        const res = pairResult(pr);
+        B.result = res; B.phase = 'door';
+        const expr = pr.a + ' ' + pr.op + ' ' + pr.b + ' = ' + res;
+        setQ(expr + '  → PUERTA ' + res, '#9bff9b');
+        hud('Llaves ' + B.keys + '/4 · ' + expr + ' · Busca la puerta ' + res);
+        say('¡' + expr + '! Busca la puerta ' + res + ' y ábrela con ACTUAR para conseguir la llave.', 7);
+        speakQ(pr.a + (pr.op === '+' ? ' más ' : ' menos ') + pr.b + ' son ' + res + '. Busca la puerta ' + res + '.');
+        SFX.pickup('heart');
+      }
+    };
+    spawnPair();
+    /* ---- bucle del piso ---- */
+    anim((dt) => {
+      doors.forEach((d) => {
+        d.inter.label = B.phase === 'door' ? 'Abrir la puerta ' + d.n : null;
+        if (d.opening && d.openK < 1) { d.openK = Math.min(1, d.openK + dt * 1.4); d.leaf.position.y = 2.12 - d.openK * 4.0; }
+      });
+      keyProps.forEach((k, i) => { if (k.visible) { k.rotation.y += dt * 2.5; k.position.y = 2.1 + Math.sin(TT * 3 + i) * 0.12; } });
+      if (S.mode !== 'play' || !P || P.dead) return false;
+      if (B.phase === 'bossIntro') { B.t -= dt; if (B.t <= 0) spawnBoss(); return false; }
+      const g = B.boss;
+      if (!g || g.dead || g.dying || B.phase !== 'boss') return false;
+      g.fd = Math.atan2(P.x - g.x, P.z - g.z);
+      if (B.pg) { B.pg.position.y = Math.sin(TT * 2.4) * 0.16; B.pg.rotation.z = Math.sin(TT * 1.8) * 0.04; }
+      B.t -= dt;
+      if (B.sub === 'intro') { if (B.t <= 0) newQuestion(); }
+      else if (B.sub === 'ask') {
+        const sec = Math.ceil(B.t);
+        if (sec !== B.saidSec && sec >= 0) {
+          B.saidSec = sec;
+          setQ(B.q.a + ' × ' + B.q.b + ' = ?   ⏱ ' + sec, sec <= 3 ? '#ff9a9a' : '#ffd36b');
+          hud('Llaves 4/4 · Aciertos ' + B.hits + '/4 · ' + B.q.a + ' × ' + B.q.b + ' = ? · ⏱ ' + sec);
+          if (sec <= 3 && sec > 0) beep(990, 0.09, 'square', 0.06);
+        }
+        const tile = tileAt(P.x, P.z);
+        if (tile && tile === B.dwellTile) B.dwell += dt;
+        else { B.dwellTile = tile; B.dwell = 0; }
+        if (tile && B.dwell >= 0.9) {
+          if (tile.v === B.q.res) answerRight(tile); else answerWrong(tile, false);
+        } else if (B.t <= 0) {
+          if (tile && tile.v === B.q.res) answerRight(tile); else answerWrong(tile, true);
+        }
+      } else if (B.sub === 'vuln') {
+        stars.position.set(g.x, 6.2, g.z);
+        stars.children.forEach((c, i) => { const a = TT * 3 + i * 2.094; c.position.set(Math.cos(a) * 1.3, Math.sin(TT * 5 + i) * 0.18, Math.sin(a) * 1.3); c.rotation.y = TT * 4; });
+        const sec = Math.ceil(B.t);
+        if (sec !== B.saidSec) { B.saidSec = sec; hud('Llaves 4/4 · Aciertos ' + B.hits + '/4 · ¡ASPIRA! ⏱ ' + Math.max(0, sec)); }
+        if (g.hp <= 320 - (B.hits + 1) * 80) endVuln();
+        else if (B.t <= 0) endVuln();
+      } else if (B.sub === 'between') {
+        if (B.t <= 0) newQuestion();
+      }
+      return false;
+    });
+  }
+
+  const BUILD = [buildLaundry, buildLobby, buildDining, buildMall, buildAuditorium, buildSuites, buildCastle, buildGarden, buildCinema, buildMaths];
 
   /* ================= jugador y física ================= */
   function resolveCirc(e, r, skipSelf, onlyWalls) {
@@ -4511,7 +4802,7 @@ body.is-fs .keys { display: none; }
   }
   function endDemo() {
     S.mode = 'end'; SFX.endDemo(); hideAllUI(); fade(false);
-    showScreen('¡CONTINUARÁ!', 'Subes al piso ' + S.floor + '... Has conseguido ' + S.buttons.size + ' botones, ' + mallKeys() + '/6 llaves del centro comercial y rescatado a ' + S.friends.size + ' amigo(s). Próximo: el piso 9 (las suites egipcias).', 'Volver al inicio', () => { startTitle(); }, 'Rejugar piso ' + (S.floor - 1), () => { S.floor = S.floor - 1; loadFloor(S.floor); });
+    showScreen('¡CONTINUARÁ!', 'Subes al piso ' + S.floor + '... Has conseguido ' + S.buttons.size + ' botones, ' + mallKeys() + '/6 llaves del centro comercial y rescatado a ' + S.friends.size + ' amigo(s). Próximo: el piso ' + S.floor + ' (' + (NAMES[S.floor] || 'por explorar') + ').', 'Volver al inicio', () => { startTitle(); }, 'Rejugar piso ' + (S.floor - 1), () => { S.floor = S.floor - 1; loadFloor(S.floor); });
   }
   function goFloor(n) {
     S.mode = 'card'; setTimeout(() => { if (BUILD[n]) loadFloor(n); else { fade(true, endDemo); S.floor = n; } }, 700);
