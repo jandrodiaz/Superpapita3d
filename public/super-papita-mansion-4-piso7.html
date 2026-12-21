@@ -3732,7 +3732,51 @@ body.is-fs .keys { display: none; }
     const af = new THREE.Mesh(new THREE.PlaneGeometry(40, 34), new THREE.MeshLambertMaterial({ color: 0x4f8f3f })); af.rotation.x = -Math.PI / 2; af.position.set(AX, 0.02, 0); W.g.add(af);
     const ring = new THREE.Mesh(new THREE.RingGeometry(10, 11, 40), new THREE.MeshLambertMaterial({ color: 0xb48a5a })); ring.rotation.x = -Math.PI / 2; ring.position.set(AX, 0.04, 0); W.g.add(ring);
     [[AX - 20, 0, 0.6, 34], [AX + 20, 0, 0.6, 34], [AX, -17, 40, 0.6], [AX, 17, 40, 0.6]].forEach((q) => { const m = part(new THREE.BoxGeometry(q[2], 5, q[3]), 0x2f6a35, { noHull: true }); m.position.set(q[0], 2.5, q[1]); W.g.add(m); });
-    [[AX - 6, -9], [AX - 6, 9], [AX + 8, -9], [AX + 8, 9], [AX + 1, 0]].forEach((q) => { B.trees = B.trees || []; B.trees.push({ x: q[0], z: q[1], r: 1.4 }); cyl(q[0], 0, q[1], 1.2, 8, BARK, false, 10); W.colliders.push({ x0: q[0] - 1.3, x1: q[0] + 1.3, z0: q[1] - 1.3, z1: q[1] + 1.3, on: true }); [[0, 8.2, 0, 3.3], [1.6, 7.2, 0.5, 2.3], [-1.5, 7.4, -0.6, 2.4]].forEach((c) => { const cn = part(new THREE.SphereGeometry(c[3], 10, 8), GR); cn.position.set(q[0] + c[0], c[1], q[1] + c[2]); W.g.add(cn); }); });
+    /* plantas gigantes azul-moradas (antes árboles): más altas, Verdaccio se estrella contra ellas */
+    const PLANTS = [[AX - 6, -9], [AX - 6, 9], [AX + 8, -9], [AX + 8, 9], [AX + 1, 0]];
+    const BH = 6; /* altura de los puentes de hoja */
+    B.vines = []; B.vine = null; B.vineHint = false;
+    const leafPlat = (x0, x1, z0, z1) => { W.plat.push({ x0: x0, x1: x1, z0: z0, z1: z1, h0: BH, h1: BH, axis: 'x', on: true }); };
+    const leafBridge = (x0, z0, x1, z1) => {
+      leafPlat(Math.min(x0, x1) - (z0 === z1 ? 0 : 1.1), Math.max(x0, x1) + (z0 === z1 ? 0 : 1.1), Math.min(z0, z1) - (x0 === x1 ? 0 : 1.1), Math.max(z0, z1) + (x0 === x1 ? 0 : 1.1));
+      const L = Math.hypot(x1 - x0, z1 - z0), n = Math.max(2, Math.round(L / 1.7));
+      for (let i = 0; i <= n; i++) {
+        const u = i / n, lx = x0 + (x1 - x0) * u, lz = z0 + (z1 - z0) * u;
+        const lf = part(new THREE.SphereGeometry(1.35, 10, 7), [0x4a6ae0, 0x7a4ae0, 0x3a8ad0, 0x9a5ae8][i % 4], { noHull: true });
+        lf.scale.set(1.25, 0.14, 0.95); lf.position.set(lx, BH - 0.16 + Math.sin(u * Math.PI) * 0.12, lz);
+        lf.rotation.y = -Math.atan2(z1 - z0, x1 - x0) + (i % 2 ? 0.35 : -0.35); W.g.add(lf);
+      }
+      const vein = part(new THREE.BoxGeometry(z0 === z1 ? L : 0.22, 0.1, x0 === x1 ? L : 0.22), 0x2a3a9a, { noHull: true });
+      vein.position.set((x0 + x1) / 2, BH - 0.05, (z0 + z1) / 2); W.g.add(vein);
+    };
+    PLANTS.forEach((q, pi) => {
+      B.trees = B.trees || []; B.trees.push({ x: q[0], z: q[1], r: 1.4 });
+      cyl(q[0], 0, q[1], 1.15, 13, 0x5a3fa8, false, 12);
+      W.colliders.push({ x0: q[0] - 1.3, x1: q[0] + 1.3, z0: q[1] - 1.3, z1: q[1] + 1.3, on: true });
+      for (let i = 0; i < 5; i++) { const ring2 = part(new THREE.TorusGeometry(1.22, 0.14, 6, 16), i % 2 ? 0x3a8ad0 : 0x8a5ae8, { noHull: true }); ring2.rotation.x = Math.PI / 2; ring2.position.set(q[0], 1.6 + i * 2.6, q[1]); W.g.add(ring2); }
+      for (let i = 0; i < 8; i++) {
+        const a = i * 2.4 + pi, lf = part(new THREE.SphereGeometry(1.5, 9, 6), [0x4a6ae0, 0x7a4ae0, 0x9a5ae8][i % 3], { noHull: true });
+        lf.scale.set(1.5, 0.16, 0.8); lf.position.set(q[0] + Math.cos(a) * 2.1, 3.2 + i * 1.25, q[1] + Math.sin(a) * 2.1); lf.rotation.y = -a; lf.rotation.z = 0.35; W.g.add(lf);
+      }
+      [[0, 13.6, 0, 3.4, 0x6a4ae0], [1.9, 12.4, 0.6, 2.4, 0x3a6ae0], [-1.8, 12.7, -0.7, 2.5, 0x9a5ae8], [0.4, 11.6, 1.8, 2.0, 0x4a9ae0]].forEach((c) => { const cn = part(new THREE.SphereGeometry(c[3], 11, 8), c[4]); cn.scale.y = 0.78; cn.position.set(q[0] + c[0], c[1], q[1] + c[2]); W.g.add(cn); });
+      for (let i = 0; i < 5; i++) { const a = i * 1.26 + pi; const bud = new THREE.Mesh(new THREE.SphereGeometry(0.34, 8, 6), new THREE.MeshBasicMaterial({ color: 0xc49aff })); bud.position.set(q[0] + Math.cos(a) * 2.6, 12.2 + Math.sin(i * 2.1) * 0.9, q[1] + Math.sin(a) * 2.6); W.g.add(bud); }
+      for (let i = 0; i < 4; i++) { const a = i * 1.57 + 0.4; const root = part(new THREE.ConeGeometry(0.55, 2.2, 7), 0x4a3290, { noHull: true }); root.position.set(q[0] + Math.cos(a) * 1.5, 0.5, q[1] + Math.sin(a) * 1.5); root.rotation.set(Math.sin(a) * 0.9, 0, -Math.cos(a) * 0.9); W.g.add(root); }
+      /* plataforma de hojas alrededor de la planta, a la altura de los puentes */
+      leafPlat(q[0] - 2.8, q[0] + 2.8, q[1] - 2.8, q[1] + 2.8);
+      for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4; const lf = part(new THREE.SphereGeometry(1.6, 9, 6), [0x4a6ae0, 0x7a4ae0][i % 2], { noHull: true }); lf.scale.set(1.3, 0.13, 0.95); lf.position.set(q[0] + Math.cos(a) * 2.0, BH - 0.18, q[1] + Math.sin(a) * 2.0); lf.rotation.y = -a; W.g.add(lf); }
+      /* liana colgando hacia el centro de la arena: aspirar para agarrarse y subir, soplar para soltarse */
+      const vx = q[0] + Math.sign(AX - q[0] || 1) * 2.3, vz = q[1] + Math.sign(0 - q[1] || 1) * 2.3;
+      const vg = new THREE.Group(); vg.position.set(vx, BH + 2.6, vz); W.g.add(vg);
+      const rope = part(new THREE.CylinderGeometry(0.09, 0.09, BH + 2.2, 6), 0x2a7a5a, { noHull: true }); rope.position.y = -(BH + 2.2) / 2; vg.add(rope);
+      for (let i = 0; i < 6; i++) { const lf = part(new THREE.SphereGeometry(0.42, 7, 5), i % 2 ? 0x5ac88a : 0x7a9ae8, { noHull: true }); lf.scale.set(1.2, 0.25, 0.7); lf.position.set((i % 2 ? 0.35 : -0.35), -0.8 - i * 1.25, 0); lf.rotation.z = i % 2 ? -0.6 : 0.6; vg.add(lf); }
+      const knot = part(new THREE.SphereGeometry(0.3, 8, 6), 0x8a5a2a); knot.position.y = -(BH + 1.9); vg.add(knot);
+      const vlab = sprite('ASPIRA', '#9be8ff', 0.85, 52); vlab.position.set(vx, 2.6, vz); W.g.add(vlab);
+      B.vines.push({ x: vx, z: vz, g: vg, lab: vlab, ph: pi * 1.3 });
+    });
+    /* puentes de hoja: anillo entre las 4 plantas de las esquinas y radios a la central */
+    leafBridge(AX - 6, -9, AX + 8, -9); leafBridge(AX - 6, 9, AX + 8, 9);
+    leafBridge(AX - 6, -9, AX - 6, 9); leafBridge(AX + 8, -9, AX + 8, 9);
+    leafBridge(AX - 6, 0, AX + 8, 0); leafBridge(AX + 1, -9, AX + 1, 9);
     [[AX - 14, 0], [AX + 14, 0], [AX, 0]].forEach((q) => { const pl = new THREE.PointLight(0xfff0c0, 0.8, 34); pl.position.set(q[0], 8, q[1]); W.g.add(pl); });
     const ARENA = { x0: AX - 18.5, x1: AX + 18.5, z0: -15.4, z1: 15.4 };
     /* ---- Verdaccio (jefe) ---- */
@@ -3758,7 +3802,7 @@ body.is-fs .keys { display: none; }
       const pg = mkVerd(); g.g.add(pg); V.pg = pg;
       V.sub = 'intro'; V.t = 2.0; V.plant = true; V.cyc = 0; plantHead.visible = true; stem.visible = true;
       showCard('¡VERDACCIO!', 'Es inmune... por ahora'); shake = 0.6; beep(110, 0.6, 'sawtooth', 0.1);
-      say('Verdaccio es inmune y su planta muerde. Cuando embista, ¡colócate detrás de un árbol para que se quede atascado!', 9);
+      say('¡ASPIRA cerca de una liana para subir a los puentes de hoja y SOPLA para soltarte! Verdaccio es inmune y su planta muerde. Cuando embista, ¡colócate detrás de una planta azul-morada para que se quede atascado!', 9);
     };
     W.onPlunger = (p) => { const g = V.g; if (!g || g.dead || g.dying) return null; if (Math.hypot(g.x - p.x, g.z - p.z) > 2.2) return null; beep(900, 0.08, 'square', 0.06); return 'bounce'; };
     const prevKill = W.onKill;
@@ -3787,6 +3831,7 @@ body.is-fs .keys { display: none; }
     };
     /* ---- soplar: despliega los puentes de hojas ---- */
     W.onBlow = () => {
+      if (B.vine) { B.vine = null; P.fall = true; P.fy = Math.min(P.y, 3.5); P.vy = 0; say('¡Te soltaste de la liana!', 2); }
       B.bud.forEach((b) => {
         if (b.done || !B.grown) return;
         const dx = b.x - P.x, dz = b.z - P.z, d = Math.hypot(dx, dz);
@@ -3826,6 +3871,29 @@ body.is-fs .keys { display: none; }
         }
         b.g.rotation.y += dt; b.g.position.y = b.h + (b.done ? 0 : Math.sin(TT * 3) * 0.08);
       });
+      /* lianas de la arena: balanceo suave y agarre/subida aspirando */
+      (B.vines || []).forEach((v) => { const sw = Math.sin(TT * 1.1 + v.ph) * 0.06; v.g.rotation.z = sw; v.g.rotation.x = Math.cos(TT * 0.9 + v.ph) * 0.05; if (v.lab) v.lab.visible = B.sub === 'arena' && !B.vine; });
+      if (S.mode === 'play' && P && !P.dead && B.sub === 'arena') {
+        if (!B.vine && IN.vac && P.y < 1.2) {
+          const v = (B.vines || []).find((q) => Math.hypot(q.x - P.x, q.z - P.z) < 2.3);
+          if (v) { B.vine = { v: v, y: Math.max(0.4, P.y), sw: 0 }; say('¡Agarrado a la liana! Subes aspirando... SOPLA (G) para soltarte.', 3); beep(520, 0.12, 'sine', 0.07); }
+        }
+        if (!B.vine && !B.vineHint) {
+          const v = (B.vines || []).find((q) => Math.hypot(q.x - P.x, q.z - P.z) < 3.2);
+          if (v && P.y < 1.2) { B.vineHint = true; say('Una liana: mantén ASPIRAR (F) junto a ella para subirte a los puentes de hoja.', 4); }
+        }
+        if (B.vine) {
+          const vn = B.vine;
+          if (IN.vac) vn.y = Math.min(BH, vn.y + dt * 2.6);
+          const jx2 = (IN.keys.a || IN.keys.arrowleft ? -1 : 0) + (IN.keys.d || IN.keys.arrowright ? 1 : 0) + IN.joy.x;
+          vn.sw += dt * 2.2;
+          P.x = vn.v.x + Math.sin(vn.sw) * 0.35 + jx2 * 0.5; P.z = vn.v.z + Math.cos(vn.sw * 0.8) * 0.25;
+          P.y = vn.y; P.fall = false; P.vy = 0; P.moving = false;
+          const mg2 = P.gm || P.g; mg2.position.set(P.x, P.y, P.z); mg2.rotation.z = Math.sin(vn.sw) * 0.18;
+          if (P.shadow) P.shadow.position.set(P.x, 0.05, P.z);
+          if (vn.y >= BH) { B.vine = null; mg2.rotation.z = 0; P.y = BH; say('¡Ya estás en el puente de hojas!', 2.5); }
+        }
+      }
       if (S.mode !== 'play' || !P || P.dead) return false;
       trunkCol.on = B.grown && P.y < 9; gCol.on = P.y > 9; lI.label = (P.y > 12 && !B.L) ? 'Abrir la mandíbula izquierda (GOMI)' : null; rI.label = (P.y > 12 && !B.R) ? 'Abrir la mandíbula derecha' : null;
       if (B.sub === 'steal') {
@@ -3876,7 +3944,7 @@ body.is-fs .keys { display: none; }
           const ax = Math.sin(TT * 0.8) * 6, tz2 = AX - 3 + Math.cos(TT * 0.6) * 8; mv(((AX + ax) - g.x) * 0.7 + (-dz) * 0.0, (Math.sin(TT * 1.1) * 8 - g.z) * 0.7);
           if (V.cyc >= 2 && V.cd2 === undefined) V.cd2 = 2;
           if (V.cyc >= 2) { V.cd2 -= dt; if (V.cd2 <= 0) { V.cd2 = 2.4; for (let i = -1; i <= 1; i++) seed(g.x, g.z, toP + i * 0.35); beep(380, 0.1, 'square', 0.05); } }
-          V.hint += dt; if (V.hint > 45) { V.hint = 0; say('Pista: ponte DETRÁS de un árbol cuando te apunte la línea roja, y Verdaccio se estrellará contra él.', 6); }
+          V.hint += dt; if (V.hint > 45) { V.hint = 0; say('Pista: ponte DETRÁS de una planta azul-morada cuando te apunte la línea roja, y Verdaccio se estrellará contra él.', 6); }
           if (V.t <= 0) { V.sub = 'ctele'; V.t = 1.2 / k; V.aim = toP; line.visible = true; }
         } else if (V.sub === 'ctele') {
           V.aim = toP; line.position.set(g.x + Math.sin(V.aim) * 8, 0.1, g.z + Math.cos(V.aim) * 8); line.scale.z = 16; line.rotation.y = V.aim; V.pg.rotation.z = Math.sin(TT * 30) * 0.08;
@@ -3885,12 +3953,12 @@ body.is-fs .keys { display: none; }
           const sp = 15 * k; const sx = Math.sin(V.aim) * sp, sz = Math.cos(V.aim) * sp; mv(sx, sz); V.dist += sp * dt;
           if (!V.hit && d < 1.9) { V.hit = true; hurt(15); }
           let tree = null; (B.trees || []).forEach((t) => { if (!tree && Math.hypot(t.x - g.x, t.z - g.z) < t.r + 1.3) tree = t; });
-          if (tree) { V.sub = 'stuck'; V.t = 8; V.miss = 0; g.x = tree.x - Math.sin(V.aim) * (tree.r + 1.2); g.z = tree.z - Math.cos(V.aim) * (tree.r + 1.2); shake = 0.7; beep(90, 0.4, 'square', 0.12); showCard('¡ATASCADO!', 'Corta la planta (ACTUAR)'); say('¡Verdaccio se enganchó en el árbol! Acércate y CORTA su planta con ACTUAR.', 6); stars.visible = true; cutI.label = 'Cortar la planta con las tijeras'; }
-          else if (V.t <= 0 || V.dist > 22) { V.sub = 'float'; V.t = 2.6; V.miss++; if (V.miss >= 2) { V.miss = 0; say('Falló. Necesita chocar contra un árbol: colócate justo detrás de uno.', 5); } }
+          if (tree) { V.sub = 'stuck'; V.t = 8; V.miss = 0; g.x = tree.x - Math.sin(V.aim) * (tree.r + 1.2); g.z = tree.z - Math.cos(V.aim) * (tree.r + 1.2); shake = 0.7; beep(90, 0.4, 'square', 0.12); showCard('¡ATASCADO!', 'Corta la planta (ACTUAR)'); say('¡Verdaccio se enganchó en la planta azul-morada! Acércate y CORTA su planta con ACTUAR.', 6); stars.visible = true; cutI.label = 'Cortar la planta con las tijeras'; }
+          else if (V.t <= 0 || V.dist > 22) { V.sub = 'float'; V.t = 2.6; V.miss++; if (V.miss >= 2) { V.miss = 0; say('Falló. Necesita chocar contra una planta azul-morada: colócate justo detrás de una.', 5); } }
         } else if (V.sub === 'stuck') {
           cutI.x = g.x; cutI.z = g.z; cutI.label = V.plant ? 'Cortar la planta con las tijeras' : null;
           g.g.position.y = 1.2; V.pg.rotation.z = Math.sin(TT * 14) * 0.1; stars.position.set(g.x, 5, g.z); stars.children.forEach((c, i) => { const a = TT * 3 + i * 2.094; c.position.set(Math.cos(a) * 1.2, Math.sin(TT * 5 + i) * 0.15, Math.sin(a) * 1.2); c.rotation.y = TT * 4; });
-          if (V.t <= 0) { V.sub = 'float'; V.t = 2.6; stars.visible = false; cutI.label = null; V.pg.rotation.z = 0; say('Se soltó del árbol.', 2); }
+          if (V.t <= 0) { V.sub = 'float'; V.t = 2.6; stars.visible = false; cutI.label = null; V.pg.rotation.z = 0; say('Se soltó de la planta.', 2); }
         } else if (V.sub === 'daze') {
           V.pg.rotation.z = Math.sin(TT * 6) * 0.15; stars.position.set(g.x, 5, g.z); stars.children.forEach((c, i) => { const a = TT * 3 + i * 2.094; c.position.set(Math.cos(a) * 1.2, Math.sin(TT * 5 + i) * 0.15, Math.sin(a) * 1.2); c.rotation.y = TT * 4; });
           if (V.t <= 0) { V.sub = 'regrow'; V.t = 3; g.inv = true; stars.visible = false; V.pg.rotation.z = 0; V.cyc++; say(V.cyc >= 2 ? '¡Verdaccio se enfurece! Su planta vuelve a crecer y lanza semillas.' : 'Verdaccio se recupera y su planta vuelve a crecer.', 4); }
@@ -3906,7 +3974,430 @@ body.is-fs .keys { display: none; }
     });
   }
 
-  const BUILD = [buildLaundry, buildLobby, buildDining, buildMall, buildAuditorium, buildSuites, buildCastle, buildGarden];
+  /* ================= Piso 8: El cine (Don Claqueta y el kaiju de cartón) ================= */
+  function buildCinema() {
+    newWorld(0x1a1a2e); shell(68, 32, checkerTex('#3a3a4a', '#2e2e3e', 8), 0x23233a);
+    W.gomiOK = true; W.plat = [];
+    const at = (m, x, y, z) => { m.position.set(x, y, z); return m; };
+    const B = { stage: 0, rec: null, item: null, torchLit: false, plantGrown: false, webBurned: false, mega: false, delivered: false, kaiju: null, ksub: 'none', kt: 0, katk: 0, choice: false, done: false, propsOn: false, hintT: 0 };
+    W.flags.cinema = B;
+    const SETX = [-26, -13, 0, 13, 26];
+    const SETN = ['PLATÓ 1 · CIUDAD', 'PLATÓ 2 · JUNGLA', 'PLATÓ 3 · VOLCÁN', 'PLATÓ 4 · CASTILLO', 'PLATÓ 5 · CIUDAD MINI'];
+    [[-20, 0], [0, 0], [20, 0]].forEach((q) => { const pl = new THREE.PointLight(0xfff0d0, 0.75, 34); pl.position.set(q[0], 8, q[1]); W.g.add(pl); });
+    const sign = sprite('ESTUDIOS PAPITA', '#ffd36b', 1.6, 40); sign.position.set(SETX[0], 6.2, -15.4); W.g.add(sign);
+    /* altura: plataforma de la planta trepable del plató 2 */
+    W.hgt = (x, z, py) => {
+      let best = 0;
+      for (let i = 0; i < W.plat.length; i++) {
+        const p = W.plat[i]; if (!p.on || x < p.x0 || x > p.x1 || z < p.z0 || z > p.z1) continue;
+        let h = p.h0;
+        if (p.h1 !== p.h0) { const u = p.axis === 'x' ? (x - p.x0) / (p.x1 - p.x0) : (z - p.z0) / (p.z1 - p.z0); h = p.h0 + (p.h1 - p.h0) * u; }
+        if (h <= py + 1.1 && h > best) best = h;
+      }
+      return best;
+    };
+    /* tabiques entre platós con puerta y verja que se abre al avanzar */
+    const gates = [];
+    [-19.5, -6.5, 6.5, 19.5].forEach((gx, gi) => {
+      wallSeg(gx, -16, gx, -2.2, 0x2e2e48, 6.5); wallSeg(gx, 2.2, gx, 16, 0x2e2e48, 6.5);
+      const gm = part(new THREE.BoxGeometry(0.35, 4.4, 4.4), 0x8a6a2a, { noHull: true }); gm.position.set(gx, 2.2, 0); W.g.add(gm);
+      const gc = { x0: gx - 0.4, x1: gx + 0.4, z0: -2.2, z1: 2.2, on: true, wall: true }; W.colliders.push(gc);
+      const sg = sprite(SETN[gi + 1], '#9be8ff', 1.05, 34); sg.position.set(gx + 3.4, 5.6, 0); W.g.add(sg);
+      gates.push({ m: gm, c: gc, open: false, k: 0 });
+    });
+    const openGate = (i) => { if (gates[i] && !gates[i].open) { gates[i].open = true; gates[i].c.on = false; beep(660, 0.15, 'sine', 0.07); } };
+    /* decorado común de plató: fondo de cartón piedra, focos, cámara */
+    const backdrop = (cx, col, col2) => {
+      const bg = part(new THREE.BoxGeometry(12.4, 6.4, 0.3), col, { noHull: true }); bg.position.set(cx, 3.2, -13.5); W.g.add(bg);
+      const trim = part(new THREE.BoxGeometry(12.4, 0.5, 0.35), col2, { noHull: true }); trim.position.set(cx, 6.2, -13.5); W.g.add(trim);
+      [-5.6, 5.6].forEach((dx) => { cyl(cx + dx, 0, -12.6, 0.09, 4.6, 0x444455, false, 6, { noHull: true }); const spot = part(new THREE.ConeGeometry(0.55, 0.9, 10, 1, true), 0x333344, { noHull: true }); spot.position.set(cx + dx, 4.9, -12.4); spot.rotation.x = 0.9; W.g.add(spot); const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.22, 8, 6), new THREE.MeshBasicMaterial({ color: 0xfff2b0 })); bulb.position.set(cx + dx, 4.7, -12.1); W.g.add(bulb); });
+    };
+    const cameras = [];
+    const mkCamera = (cx, i) => {
+      const g = new THREE.Group(); g.position.set(cx, 0, 7.5); W.g.add(g);
+      [[-0.6, 0.4], [0.6, 0.4], [0, -0.6]].forEach((q) => { const leg = part(new THREE.CylinderGeometry(0.06, 0.06, 1.7, 6), 0x333344, { noHull: true }); leg.position.set(q[0] * 0.7, 0.85, q[1] * 0.7); leg.rotation.z = q[0] * 0.35; leg.rotation.x = -q[1] * 0.35; g.add(leg); });
+      const body = part(new THREE.BoxGeometry(1.1, 0.8, 1.7), 0x2a2a3a); body.position.y = 1.95; g.add(body);
+      const lens = part(new THREE.CylinderGeometry(0.34, 0.42, 0.8, 12), 0x1a1a28, { noHull: true }); lens.rotation.x = Math.PI / 2; lens.position.set(0, 1.95, -1.2); g.add(lens);
+      const reel = part(new THREE.CylinderGeometry(0.5, 0.5, 0.14, 16), 0xb9bfcc); reel.rotation.z = Math.PI / 2; reel.position.set(0, 2.75, 0.3); g.add(reel);
+      const rec = new THREE.Mesh(new THREE.SphereGeometry(0.16, 8, 6), new THREE.MeshBasicMaterial({ color: 0x551111 })); rec.position.set(0.45, 2.5, -0.7); g.add(rec);
+      const lab = sprite('CÁMARA', '#ffd36b', 0.8, 48); lab.position.set(cx, 3.8, 7.5); W.g.add(lab);
+      cameras.push({ x: cx, z: 9.3, g: g, rec: rec, reel: reel, lab: lab, i: i });
+      return g;
+    };
+    /* plató 1: ciudad de cartón */
+    backdrop(SETX[0], 0x7ab8e0, 0x2a5a8a);
+    [[-4.5, 3.4, 0xe08a6a], [-1.8, 4.6, 0x8ab8d8], [1.2, 3.0, 0xf0d08a], [4.2, 5.0, 0xb48ad8]].forEach((q) => {
+      box(SETX[0] + q[0], 0, -11.8, 2.2, q[1], 0.8, q[2], true);
+      for (let wy = 0; wy < Math.floor(q[1] / 1.1); wy++) for (let wx = -1; wx <= 1; wx += 2) { const w = new THREE.Mesh(new THREE.PlaneGeometry(0.45, 0.55), new THREE.MeshBasicMaterial({ color: 0xfff2b0 })); w.position.set(SETX[0] + q[0] + wx * 0.5, 0.9 + wy * 1.1, -11.35); W.g.add(w); }
+    });
+    box(SETX[0] + 3.4, 0.35, -6, 3.2, 0.9, 1.6, 0xd23b3b, true); box(SETX[0] + 3.2, 1.25, -6, 1.7, 0.8, 1.4, 0x9ad0ff, false);
+    [[-4.8, -4], [5.2, 2]].forEach((q) => { cyl(SETX[0] + q[0], 0, q[1], 0.09, 3.4, 0x333344, true, 6, { noHull: true }); const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.3, 8, 6), new THREE.MeshBasicMaterial({ color: 0xfff2b0 })); bulb.position.set(SETX[0] + q[0], 3.6, q[1]); W.g.add(bulb); });
+    /* plató 2: jungla y planta trepable */
+    backdrop(SETX[1], 0x2f7a4a, 0x1d4f2e);
+    [[-4.6, -8], [4.8, -9], [-5, 3], [5.2, 5]].forEach((q) => {
+      cyl(SETX[1] + q[0], 0, q[1], 0.32, 4.2, 0x6a4a2a, true, 8);
+      for (let i = 0; i < 5; i++) { const a = i * 1.26; const lf = part(new THREE.SphereGeometry(1.15, 8, 6), 0x3fae5f, { noHull: true }); lf.scale.set(1.5, 0.16, 0.7); lf.position.set(SETX[1] + q[0] + Math.cos(a) * 1.1, 4.5, q[1] + Math.sin(a) * 1.1); lf.rotation.y = -a; lf.rotation.z = 0.4; W.g.add(lf); }
+    });
+    const climbG = new THREE.Group(); climbG.position.set(SETX[1], 0, -6); climbG.scale.y = 0.18; W.g.add(climbG);
+    const cstem = part(new THREE.CylinderGeometry(0.55, 0.8, 3.4, 10), 0x3f8f4f, { noHull: true }); cstem.position.y = 1.7; climbG.add(cstem);
+    for (let i = 0; i < 7; i++) { const a = i * 2.2; const lf = part(new THREE.SphereGeometry(0.95, 8, 6), i % 2 ? 0x5fb85a : 0x3fae5f, { noHull: true }); lf.scale.set(1.4, 0.15, 0.75); lf.position.set(Math.cos(a) * 1.2, 0.7 + i * 0.45, Math.sin(a) * 1.2); lf.rotation.y = -a; climbG.add(lf); }
+    const ctop = part(new THREE.SphereGeometry(1.9, 10, 7), 0x5fb85a, { noHull: true }); ctop.scale.y = 0.22; ctop.position.y = 3.45; climbG.add(ctop);
+    const climbCol = { x0: SETX[1] - 0.9, x1: SETX[1] + 0.9, z0: -6.9, z1: -5.1, on: true }; W.colliders.push(climbCol);
+    const rampP = { x0: SETX[1] - 1.3, x1: SETX[1] + 1.3, z0: -3.4, z1: -0.6, h0: 3.2, h1: 0, axis: 'z', on: false }; W.plat.push(rampP);
+    const topP = { x0: SETX[1] - 2.1, x1: SETX[1] + 2.1, z0: -8.1, z1: -3.4, h0: 3.2, h1: 3.2, axis: 'z', on: false }; W.plat.push(topP);
+    const rampM = part(new THREE.BoxGeometry(2.4, 0.3, 3.6), 0x5fb85a, { noHull: true }); rampM.position.set(SETX[1], 1.45, -2.0); rampM.rotation.x = Math.atan2(3.2, 2.8); rampM.visible = false; W.g.add(rampM);
+    /* antorcha sin fuego sobre la planta */
+    const torchProp = new THREE.Group(); torchProp.position.set(SETX[1] + 0.9, 3.6, -6.6); torchProp.visible = false; W.g.add(torchProp);
+    torchProp.add(at(part(new THREE.CylinderGeometry(0.09, 0.13, 1.1, 7), 0x7a5a32), 0, 0.4, 0));
+    torchProp.add(at(part(new THREE.CylinderGeometry(0.2, 0.13, 0.45, 8), 0x5a4a3a), 0, 1.1, 0));
+    /* plató 3: volcán y brasero */
+    backdrop(SETX[2], 0x5a2a2a, 0x8a3a1a);
+    const volc = part(new THREE.ConeGeometry(3.6, 5.6, 14), 0x6a4a42, { noHull: true }); volc.position.set(SETX[2] - 2.5, 2.8, -10.5); W.g.add(volc);
+    const lava = new THREE.Mesh(new THREE.CircleGeometry(1.15, 14), new THREE.MeshBasicMaterial({ color: 0xff6a1a })); lava.rotation.x = -Math.PI / 2; lava.position.set(SETX[2] - 2.5, 5.45, -10.5); W.g.add(lava);
+    [[3.8, -8], [5, -3], [-5.2, 2]].forEach((q) => { const r = part(new THREE.DodecahedronGeometry(0.9), 0x4a3a3a, { noHull: true }); r.position.set(SETX[2] + q[0], 0.6, q[1]); W.g.add(r); });
+    const brazier = new THREE.Group(); brazier.position.set(SETX[2] + 2.8, 0, -5); W.g.add(brazier);
+    brazier.add(at(part(new THREE.CylinderGeometry(0.85, 0.5, 0.7, 10), 0x3a3a44), 0, 0.85, 0));
+    brazier.add(at(part(new THREE.CylinderGeometry(0.16, 0.3, 0.9, 8), 0x2a2a33), 0, 0.3, 0));
+    const bfire = part(new THREE.ConeGeometry(0.62, 1.5, 9), new THREE.MeshBasicMaterial({ color: 0xff8a2a, transparent: true, opacity: 0.9 }), { noHull: true }); bfire.position.y = 1.85; brazier.add(bfire);
+    const bfire2 = part(new THREE.ConeGeometry(0.36, 1.0, 8), new THREE.MeshBasicMaterial({ color: 0xffd36b, transparent: true, opacity: 0.95 }), { noHull: true }); bfire2.position.y = 1.8; brazier.add(bfire2);
+    const fireLab = sprite('FUEGO', '#ffb36b', 0.8, 48); fireLab.position.set(SETX[2] + 2.8, 3.4, -5); W.g.add(fireLab);
+    /* plató 4: castillo y telaraña con el megáfono */
+    backdrop(SETX[3], 0x4a4a6a, 0x2e2e48);
+    [[-4.6, -11.6], [4.6, -11.6]].forEach((q) => { cyl(SETX[3] + q[0], 0, q[1], 1.25, 5.6, 0x6a6a8a, true, 10); const roof = part(new THREE.ConeGeometry(1.6, 1.8, 10), 0x8a3a5a, { noHull: true }); roof.position.set(SETX[3] + q[0], 6.5, q[1]); W.g.add(roof); });
+    box(SETX[3], 0, -11.8, 7.4, 4.2, 0.8, 0x5a5a7a, true);
+    const webG = new THREE.Group(); webG.position.set(SETX[3], 2.6, -7); W.g.add(webG);
+    const webMat = new THREE.MeshBasicMaterial({ color: 0xf2f2ff, transparent: true, opacity: 0.75 });
+    [0.7, 1.3, 1.9].forEach((r) => { const ring = new THREE.Mesh(new THREE.TorusGeometry(r, 0.035, 5, 24), webMat); webG.add(ring); });
+    for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4; const sp = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 4.0, 4), webMat); sp.rotation.z = a + Math.PI / 2; webG.add(sp); }
+    const megaProp = new THREE.Group(); megaProp.position.set(SETX[3], 2.6, -6.7); W.g.add(megaProp);
+    const megaCone = part(new THREE.ConeGeometry(0.62, 1.15, 12, 1, true), 0xd23b3b, { noHull: true }); megaCone.rotation.x = -Math.PI / 2; megaProp.add(megaCone);
+    megaProp.add(at(part(new THREE.CylinderGeometry(0.16, 0.16, 0.5, 8), 0xb9bfcc, { noHull: true }), 0, 0, 0.75));
+    const megaLab = sprite('MEGÁFONO', '#ff9a9a', 0.85, 40); megaLab.position.set(SETX[3], 5.2, -7); W.g.add(megaLab);
+    cyl(SETX[3] - 4.4, 0, -4, 0.12, 2.6, 0x8a6a2a, true, 7, { noHull: true });
+    /* plató 5: ciudad en miniatura */
+    backdrop(SETX[4], 0x8ac8e8, 0x3a6a9a);
+    const miniCols = [0xe08a6a, 0x8ab8d8, 0xf0d08a, 0xb48ad8, 0x8ad8a8];
+    for (let i = 0; i < 14; i++) {
+      const mx = SETX[4] - 5 + (i % 5) * 2.5, mz = -11 + Math.floor(i / 5) * 3.4 + (i % 2);
+      if (Math.abs(mx - SETX[4]) < 1.6 && mz > -8) continue;
+      box(mx, 0, mz, 1.5, 1.1 + (i % 4) * 0.55, 1.5, miniCols[i % 5], true);
+    }
+    box(SETX[4] - 4.8, 0.2, 6.5, 2.2, 0.6, 1.1, 0x3a8ad0, true); box(SETX[4] + 4.6, 0.2, 4.5, 2.2, 0.6, 1.1, 0xd8a83a, true);
+    /* silla del director y claqueta */
+    const chair = new THREE.Group(); chair.position.set(SETX[0] - 4.6, 0, 7.5); W.g.add(chair);
+    chair.add(at(part(new THREE.BoxGeometry(1.3, 0.16, 1.1), 0x2a2a3a), 0, 1.15, 0));
+    chair.add(at(part(new THREE.BoxGeometry(1.3, 1.0, 0.14), 0x2a2a3a), 0, 1.95, 0.5));
+    [[-0.55, -0.45], [0.55, -0.45], [-0.55, 0.45], [0.55, 0.45]].forEach((q) => chair.add(at(part(new THREE.CylinderGeometry(0.05, 0.05, 1.15, 5), 0x8a6a2a, { noHull: true }), q[0], 0.57, q[1])));
+    const clap = new THREE.Group(); clap.position.set(SETX[0] + 4.8, 1.0, 7.5); clap.rotation.y = -0.5; W.g.add(clap);
+    clap.add(part(new THREE.BoxGeometry(1.15, 0.85, 0.09), 0x1a1a28));
+    const clapTop = part(new THREE.BoxGeometry(1.15, 0.22, 0.1), 0xf2f2f2, { noHull: true }); clapTop.position.y = 0.55; clapTop.rotation.z = 0.35; clap.add(clapTop);
+    cyl(SETX[0] + 4.8, 0, 7.5, 0.3, 0.6, 0x6a4a2a, true, 8);
+    for (let i = 0; i < 4; i++) mkCamera(SETX[i], i);
+    /* GOMI actor */
+    const actor = makePapita({ color: 0x6be38a, dark: 0x3fae5f, jelly: true });
+    actor.position.set(SETX[0], 0, -4); W.g.add(actor);
+    const actorLab = sprite('GOMI', '#9bff9b', 0.75, 52); actorLab.position.set(SETX[0], 3.4, -4); W.g.add(actorLab);
+    const MARKS = [
+      [[-3.5, -4], [0, -6.5], [3.4, -4], [0, -3]],
+      [[-3.6, -3], [0, -2.2], [3.6, -3.4], [0, -4.6]],
+      [[-3.8, -4.5], [0.5, -7], [3.8, -4], [0, -3]],
+      [[-3.6, -4], [0, -5.2], [3.6, -4], [0, -2.8]]
+    ];
+    /* Don Claqueta, el director fantasma */
+    const director = new THREE.Group(); W.g.add(director);
+    const dbody = part(new THREE.CylinderGeometry(0.42, 0.95, 1.9, 12), mat(0xd8e8ff, { transparent: true, opacity: 0.88 })); dbody.position.y = 1.15; director.add(dbody);
+    const dhead = part(new THREE.SphereGeometry(0.52, 12, 10), mat(0xeaf2ff, { transparent: true, opacity: 0.92 })); dhead.position.y = 2.5; director.add(dhead);
+    eyes(director, 2.55, 0.46, 0.22, false);
+    const beret = part(new THREE.CylinderGeometry(0.62, 0.66, 0.2, 14), 0x8a2a4a); beret.position.set(0.08, 3.02, 0); beret.rotation.z = 0.18; director.add(beret);
+    const scarf = part(new THREE.TorusGeometry(0.42, 0.14, 7, 14), 0xffd36b, { noHull: true }); scarf.rotation.x = Math.PI / 2; scarf.position.y = 2.05; director.add(scarf);
+    [-1, 1].forEach((s) => { const arm = part(new THREE.CylinderGeometry(0.09, 0.09, 1.0, 6), mat(0xd8e8ff, { transparent: true, opacity: 0.88 }), { noHull: true }); arm.position.set(s * 0.75, 1.7, 0.15); arm.rotation.z = s * 0.9; director.add(arm); });
+    const dirLab = sprite('DON CLAQUETA', '#c49aff', 0.95, 34); dirLab.position.y = 4.0; director.add(dirLab);
+    const dirPos = (i) => { director.position.set(SETX[i] - 4.6, 0.35, 5.2); director.rotation.y = 0.5; };
+    dirPos(0);
+    /* objetos que lleva Papita (se cuelgan al aparecer el jugador) */
+    const props = {};
+    const mkProps = () => {
+      if (B.propsOn || !P) return; B.propsOn = true;
+      const can = new THREE.Group();
+      can.add(at(part(new THREE.CylinderGeometry(0.34, 0.4, 0.62, 10), 0x3a8ad0), 0, 0, 0));
+      const spout = part(new THREE.CylinderGeometry(0.07, 0.11, 0.85, 7), 0x2a6aa8, { noHull: true }); spout.position.set(0.5, 0.18, 0); spout.rotation.z = -0.9; can.add(spout);
+      can.position.set(-0.85, 1.05, 0.25); can.visible = false; P.g.userData.body.add(can); props.can = can;
+      const torch = new THREE.Group();
+      torch.add(at(part(new THREE.CylinderGeometry(0.08, 0.12, 1.0, 7), 0x7a5a32), 0, 0.3, 0));
+      torch.add(at(part(new THREE.CylinderGeometry(0.19, 0.12, 0.42, 8), 0x5a4a3a), 0, 0.95, 0));
+      const flame = part(new THREE.ConeGeometry(0.3, 0.85, 8), new THREE.MeshBasicMaterial({ color: 0xff8a2a, transparent: true, opacity: 0.92 }), { noHull: true }); flame.position.y = 1.5; flame.visible = false; torch.add(flame); props.flame = flame;
+      torch.position.set(0.85, 1.15, 0.25); torch.visible = false; P.g.userData.body.add(torch); props.torch = torch;
+      const mega = new THREE.Group();
+      const mc = part(new THREE.ConeGeometry(0.42, 0.85, 10, 1, true), 0xd23b3b, { noHull: true }); mc.rotation.x = -Math.PI / 2; mega.add(mc);
+      mega.position.set(-0.85, 1.5, 0.3); mega.visible = false; P.g.userData.body.add(mega); props.mega = mega;
+    };
+    /* ascensor al final del plató 5 y arranque */
+    elevator(32.6, 11, -Math.PI / 2, 8); W.start = { x: SETX[0] - 4, z: 11 };
+    spawnPickup('heart', SETX[1] + 5, 11); spawnPickup('heart', SETX[3] - 5, 11);
+    spawnGhost('blob', SETX[2] + 4.5, 6, { acc: 0xff9a5a }); spawnGhost('hat', SETX[3] + 4.5, 5, { acc: 0xc49aff });
+    W.hint = 'Don Claqueta rueda su película: tú grabas con la cámara y GOMI actúa. Acércate a la cámara del plató 1 y pulsa ACTUAR.';
+    const LINES = [
+      '¡Silencio, se rueda! Papita, a la cámara. GOMI, ¡eres una estrella!',
+      '¡Corten! Perfecto. Toma esta regadera, la necesitarás en la jungla.',
+      'Plató 2: la jungla. Graba a GOMI y luego riega la planta trepable.',
+      '¡La planta creció! Sube por ella: arriba hay una antorcha sin fuego.',
+      'Plató 3: el volcán. Graba la escena y enciende la antorcha en el brasero.',
+      'Plató 4: el castillo. Graba... ¡y quema la telaraña que atrapa mi megáfono!',
+      '¡Mi megáfono! Gracias, Papita. Al plató 5: ¡la escena del kaiju!'
+    ];
+    const objective = () => {
+      const o = [
+        'Graba la escena del plató 1: ACTUAR junto a la cámara y quédate grabando.',
+        'Pasa al plató 2 y graba la escena de la jungla.',
+        'Riega la planta trepable con ACTUAR junto a ella.',
+        'Sube por la planta y coge la antorcha de arriba.',
+        'Pasa al plató 3 y graba la escena del volcán.',
+        'Enciende la antorcha en el brasero con ACTUAR.',
+        'Pasa al plató 4 y graba la escena del castillo.',
+        'Quema la telaraña con la antorcha: ACTUAR junto a ella.',
+        'Coge el megáfono y entrégaselo a Don Claqueta.',
+        'Al plató 5: ¡combate contra el kaiju de cartón!'
+      ];
+      return o[Math.min(B.stage, o.length - 1)];
+    };
+    /* ---- grabación de escenas ---- */
+    const startRec = (i) => {
+      if (B.rec) return;
+      if (P.gm) { say('Para grabar tienes que ser Papita: pulsa H para salir de GOMI.', 3.5); return; }
+      B.rec = { i: i, t: 0, dur: 6, mark: 0, said: 0 };
+      cameras[i].rec.material.color.setHex(0xff2222);
+      showCard('¡ACCIÓN!', 'Grabando el plató ' + (i + 1) + ' · quédate junto a la cámara mirando a GOMI');
+      beep(880, 0.1, 'square', 0.06); beep(660, 0.12, 'square', 0.06, 0.12);
+      say(LINES[i === 0 ? 0 : i + 1], 4.5);
+    };
+    const endRec = (i) => {
+      B.rec = null; cameras[i].rec.material.color.setHex(0x551111);
+      showCard('¡CORTEN!', 'Escena del plató ' + (i + 1) + ' grabada');
+      SFX.pickup('button');
+      if (i === 0) { B.stage = 1; B.item = 'can'; if (props.can) props.can.visible = true; openGate(0); dirPos(1); say(LINES[1] + ' ' + objective(), 7); }
+      else if (i === 1) { B.stage = 2; say('¡Corten! Ahora riega la planta trepable con tu regadera (ACTUAR junto a ella).', 6); }
+      else if (i === 2) { B.stage = 5; say('¡Corten! Enciende la antorcha en el brasero del volcán (ACTUAR).', 6); }
+      else if (i === 3) { B.stage = 7; say('¡Corten! Quema la telaraña con la antorcha encendida (ACTUAR junto a ella).', 6); }
+    };
+    cameras.forEach((cam, i) => {
+      cam.inter = addInter(cam.x, cam.z, 2.6, null, () => {
+        const need = [0, 1, 4, 6][i];
+        if (B.stage === need) startRec(i);
+        else say(objective(), 4);
+      });
+    });
+    /* ---- cadena de objetos ---- */
+    const waterI = addInter(SETX[1], -3.6, 2.8, null, () => {
+      if (B.stage !== 2) { say(objective(), 4); return; }
+      B.stage = 3; B.plantGrown = true; rampP.on = true; topP.on = true; rampM.visible = true; torchProp.visible = true;
+      SFX.pickup('heart'); shake = 0.35;
+      say(LINES[3], 6);
+    });
+    const torchI = addInter(SETX[1] + 0.9, -6.6, 2.4, null, () => {
+      if (B.stage !== 3 || P.y < 2) { say(objective(), 4); return; }
+      B.stage = 4; B.item = 'torch'; torchProp.visible = false; if (props.torch) props.torch.visible = true;
+      openGate(1); dirPos(2); SFX.pickup('button');
+      say('¡Antorcha conseguida, pero sin fuego! ' + objective(), 6);
+    });
+    const fireI = addInter(SETX[2] + 2.8, -3.4, 2.8, null, () => {
+      if (B.stage !== 5) { say(objective(), 4); return; }
+      B.stage = 6; B.torchLit = true; if (props.flame) props.flame.visible = true;
+      openGate(2); dirPos(3); SFX.pickup('heart'); beep(220, 0.4, 'sawtooth', 0.06);
+      say('¡Antorcha encendida! ' + objective(), 6);
+    });
+    const webI = addInter(SETX[3], -4.9, 3.0, null, () => {
+      if (B.stage !== 7) { say(objective(), 4); return; }
+      B.stage = 8; B.webBurned = true; webG.visible = false; megaLab.visible = false;
+      shake = 0.3; beep(180, 0.5, 'sawtooth', 0.07);
+      say('¡La telaraña arde y el megáfono queda libre! Cógelo con ACTUAR.', 6);
+    });
+    const megaI = addInter(SETX[3], -5.6, 3.0, null, () => {
+      if (B.stage !== 8) return;
+      B.stage = 9; B.mega = true; megaProp.visible = false; if (props.mega) props.mega.visible = true;
+      SFX.pickup('button');
+      say('¡Megáfono conseguido! Entrégaselo a Don Claqueta (ACTUAR junto a él).', 6);
+    });
+    const dirI = addInter(SETX[3] - 4.6, 5.2, 3.0, null, () => {
+      if (B.stage !== 9 || B.delivered) { say(B.stage < 9 ? objective() : '¡Al plató 5, Papita! La escena final te espera.', 4); return; }
+      B.delivered = true; B.stage = 10; if (props.mega) props.mega.visible = false;
+      openGate(3); SFX.pickup('heart');
+      showCard('¡MEGÁFONO ENTREGADO!', 'Don Claqueta dirige la escena final');
+      say(LINES[6], 7);
+      director.position.set(SETX[4] - 5.2, 3.4, 8.5);
+    });
+    /* ---- el kaiju de cartón ---- */
+    const stars = new THREE.Group(); for (let i = 0; i < 3; i++) stars.add(new THREE.Mesh(new THREE.OctahedronGeometry(0.34), new THREE.MeshBasicMaterial({ color: 0xffd36b }))); stars.visible = false; W.g.add(stars);
+    const ring = new THREE.Mesh(new THREE.RingGeometry(2.2, 2.9, 28), new THREE.MeshBasicMaterial({ color: 0xff3a3a, transparent: true, opacity: 0.55, side: THREE.DoubleSide, depthWrite: false }));
+    ring.rotation.x = -Math.PI / 2; ring.position.y = 0.08; ring.visible = false; W.g.add(ring);
+    const beam = new THREE.Mesh(new THREE.BoxGeometry(2.0, 0.5, 1), new THREE.MeshBasicMaterial({ color: 0x7ae0ff, transparent: true, opacity: 0.5, depthWrite: false }));
+    beam.visible = false; beam.position.y = 2.2; W.g.add(beam);
+    const mkKaiju = () => {
+      const g = new THREE.Group();
+      const SKIN = 0x4a7a5a, BELLY = 0xc8d8a8, SPIKE = 0x9be8ff;
+      const body = part(new THREE.CylinderGeometry(1.5, 2.1, 4.6, 12), SKIN); body.position.y = 3.4; g.add(body);
+      const belly = part(new THREE.SphereGeometry(1.55, 12, 10), BELLY, { noHull: true }); belly.scale.set(0.85, 1.35, 0.6); belly.position.set(0, 3.1, 1.15); g.add(belly);
+      const head = part(new THREE.BoxGeometry(1.9, 1.5, 2.4), SKIN); head.position.set(0, 6.6, 0.5); g.add(head);
+      const snout = part(new THREE.BoxGeometry(1.4, 0.8, 1.2), SKIN); snout.position.set(0, 6.25, 1.9); g.add(snout);
+      [-0.55, 0.55].forEach((x) => {
+        const eye = new THREE.Mesh(new THREE.SphereGeometry(0.24, 8, 6), new THREE.MeshBasicMaterial({ color: 0xffd36b })); eye.position.set(x, 6.95, 1.65); g.add(eye);
+        const pup = new THREE.Mesh(new THREE.SphereGeometry(0.11, 6, 5), new THREE.MeshBasicMaterial({ color: 0x111111 })); pup.position.set(x, 6.95, 1.86); g.add(pup);
+        for (let t = 0; t < 3; t++) { const tooth = new THREE.Mesh(new THREE.ConeGeometry(0.11, 0.42, 4), new THREE.MeshBasicMaterial({ color: 0xffffff })); tooth.position.set(x * 0.8, 5.75, 1.7 + t * 0.45); tooth.rotation.x = Math.PI; g.add(tooth); }
+      });
+      for (let i = 0; i < 6; i++) { const sp = part(new THREE.ConeGeometry(0.55 - i * 0.05, 1.5 - i * 0.12, 5), new THREE.MeshBasicMaterial({ color: SPIKE }), { noHull: true }); sp.position.set(0, 7.2 - i * 0.85, -0.7 - i * 0.55); sp.rotation.x = -0.35; g.add(sp); }
+      [-1, 1].forEach((s) => {
+        const arm = part(new THREE.CylinderGeometry(0.42, 0.55, 2.6, 8), SKIN); arm.position.set(s * 2.1, 4.3, 0.5); arm.rotation.z = s * 0.55; g.add(arm);
+        const leg = part(new THREE.CylinderGeometry(0.85, 1.05, 2.0, 9), SKIN); leg.position.set(s * 1.25, 1.0, 0); g.add(leg);
+        const foot = part(new THREE.BoxGeometry(1.5, 0.55, 2.3), SKIN); foot.position.set(s * 1.25, 0.28, 0.55); g.add(foot);
+      });
+      const tail = part(new THREE.CylinderGeometry(0.28, 1.0, 5.2, 9), SKIN); tail.position.set(0, 1.1, -3.6); tail.rotation.x = Math.PI / 2 - 0.22; g.add(tail);
+      return g;
+    };
+    const spawnKaiju = () => {
+      const g = spawnGhost('blob', SETX[4], -6, { boss: true, name: 'Kaiju de cartón', hp: 220, atk: 16, scale: 1.6, speed: 0, aggro: 60 });
+      g.ext = true; g.inv = true; g.kaiju = true; g.fd = 0; g.max = 220; B.kaiju = g;
+      g.g.children.forEach((c) => { c.visible = false; });
+      const kg = mkKaiju(); g.g.add(kg); B.kg = kg;
+      B.ksub = 'intro'; B.kt = 2.2; B.katk = 0;
+      gates[3].open = false; gates[3].c.on = true;
+      showCard('¡EL KAIJU DE CARTÓN!', 'Don Claqueta dirige: esquiva el pisotón y el rayo');
+      shake = 0.7; beep(90, 0.7, 'sawtooth', 0.12);
+      say('Don Claqueta: «¡Kaiju, a escena!» Es inmune salvo cuando se canse tras atacar: entonces ASPIRA.', 8);
+    };
+    const finishChoice = (aspirar) => {
+      S.mode = 'play';
+      B.done = true;
+      if (aspirar) {
+        say('Don Claqueta: «¡Qué final tan... aspirado!» Gira y desaparece en tu aspiradora. ¡Botón 9 conseguido!', 7);
+        let t = 0; const dx = director.position.x, dz = director.position.z;
+        anim((dt) => { t += dt; director.rotation.y += dt * 16; director.scale.setScalar(Math.max(0.01, 1 - t * 0.9)); director.position.x = dx + (P.x - dx) * Math.min(1, t * 1.6); director.position.z = dz + (P.z - dz) * Math.min(1, t * 1.6); director.position.y = Math.max(0.4, 3.4 - t * 2.4); if (t > 1.15) { director.visible = false; spawnPickup('button', P.x + 1.5, P.z, 9); return true; } return false; });
+      } else {
+        say('Don Claqueta: «¡Gracias, Papita! Esta película será legendaria.» Te regala el botón 9 y se va volando.', 7);
+        spawnPickup('button', director.position.x + 1.5, director.position.z - 1, 9);
+        let t = 0;
+        anim((dt) => { t += dt; director.position.y += dt * 2.2; director.position.x += dt * 1.5; director.rotation.y += dt * 2; if (t > 3.2) { director.visible = false; return true; } return false; });
+      }
+      SFX.pickup('button');
+    };
+    W.onKill = (gh) => {
+      if (!gh.kaiju) return;
+      B.ksub = 'down'; ring.visible = false; beam.visible = false; stars.visible = false;
+      gates[3].c.on = false; gates[3].open = true;
+      director.position.set(P.x + 3, 1.2, P.z + 2); director.rotation.y = Math.atan2(P.x - director.position.x, P.z - director.position.z);
+      setTimeout(() => {
+        if (S.mode !== 'play' || B.choice) return;
+        B.choice = true; S.mode = 'card';
+        showScreen('¡FIN DE LA PELÍCULA!',
+          'Don Claqueta aplaude: «¡Bravo! Toma el botón del ascensor, te lo has ganado.» ¿Qué haces con el director fantasma?',
+          'Aspirarlo', () => finishChoice(true),
+          'Dejarlo libre', () => finishChoice(false));
+      }, 1600);
+    };
+    /* ---- bucle del piso ---- */
+    anim((dt) => {
+      mkProps();
+      gates.forEach((gt) => { gt.k = clamp(gt.k + (gt.open ? dt : -dt) * 1.2, 0, 1); gt.m.position.y = 2.2 - gt.k * 4.3; });
+      bfire.scale.set(1 + Math.sin(TT * 13) * 0.18, 1 + Math.sin(TT * 17) * 0.22, 1);
+      bfire2.scale.set(1 + Math.cos(TT * 15) * 0.2, 1 + Math.cos(TT * 19) * 0.25, 1);
+      if (props.flame && props.flame.visible) props.flame.scale.set(1 + Math.sin(TT * 16) * 0.2, 1 + Math.sin(TT * 21) * 0.28, 1);
+      if (B.plantGrown && climbG.scale.y < 1) climbG.scale.y = Math.min(1, climbG.scale.y + dt * 0.55);
+      director.position.y += Math.sin(TT * 2.2) * 0.0035;
+      if (S.mode !== 'play' || !P || P.dead) return false;
+      /* etiquetas de interacción según la fase */
+      cameras.forEach((cam, i) => { const need = [0, 1, 4, 6][i]; cam.inter.label = (B.stage === need && !B.rec) ? 'Grabar la escena del plató ' + (i + 1) : null; cam.lab.visible = B.stage === need; });
+      waterI.label = B.stage === 2 ? 'Regar la planta trepable' : null;
+      torchI.label = (B.stage === 3 && P.y > 2) ? 'Coger la antorcha sin fuego' : null;
+      fireI.label = B.stage === 5 ? 'Encender la antorcha en el brasero' : null;
+      webI.label = B.stage === 7 ? 'Quemar la telaraña' : null;
+      megaI.label = B.stage === 8 ? 'Coger el megáfono' : null;
+      dirI.label = B.stage === 9 ? 'Entregar el megáfono a Don Claqueta' : null;
+      /* GOMI actor: actúa solo mientras se graba; si no, espera en su marca */
+      const recI = B.rec ? B.rec.i : Math.min(3, [0, 1, 1, 1, 2, 2, 3, 3, 3, 3, 3][B.stage] || 0);
+      const marks = MARKS[recI];
+      if (B.rec) {
+        const cam = cameras[B.rec.i];
+        const dCam = Math.hypot(P.x - cam.x, P.z - cam.z);
+        const toActor = Math.atan2(actor.position.x - P.x, actor.position.z - P.z);
+        const aiming = dCam < 4.2 && Math.abs(angDiff(toActor, P.face)) < 1.15 && !P.gm;
+        if (aiming) {
+          B.rec.t += dt;
+          const u = B.rec.t / B.rec.dur, seg = Math.min(3, Math.floor(u * 4)), su = u * 4 - seg;
+          const a = marks[seg], b = marks[(seg + 1) % 4];
+          actor.position.x = SETX[B.rec.i] + a[0] + (b[0] - a[0]) * su;
+          actor.position.z = a[1] + (b[1] - a[1]) * su;
+          actor.position.y = Math.abs(Math.sin(B.rec.t * 5)) * 0.55;
+          actor.rotation.y = Math.atan2(b[0] - a[0], b[1] - a[1]) + Math.sin(B.rec.t * 3) * 0.5;
+          cam.reel.rotation.x += dt * 7;
+          const pct = Math.floor(u * 100);
+          if (pct >= B.rec.said + 34 && pct < 100) { B.rec.said = pct; say('Grabando... ' + pct + '% · GOMI está bordándolo.', 2.2); }
+          if (B.rec.t >= B.rec.dur) { actor.position.y = 0; endRec(B.rec.i); }
+        } else {
+          B.hintT -= dt;
+          if (B.hintT <= 0) { B.hintT = 3; say('¡La grabación se pausa! Quédate junto a la cámara mirando a GOMI.', 2.6); }
+        }
+      } else {
+        const m0 = marks[0];
+        actor.position.x += (SETX[recI] + m0[0] - actor.position.x) * Math.min(1, dt * 1.6);
+        actor.position.z += (m0[1] - actor.position.z) * Math.min(1, dt * 1.6);
+        actor.position.y = Math.abs(Math.sin(TT * 2.4)) * 0.14;
+        actor.rotation.y = Math.PI + Math.sin(TT * 1.3) * 0.4;
+      }
+      actorLab.position.set(actor.position.x, actor.position.y + 3.3, actor.position.z);
+      /* entrada al plató 5 */
+      if (B.stage >= 10 && !B.kaiju && P.x > SETX[4] - 4.5) spawnKaiju();
+      /* combate del kaiju */
+      const g = B.kaiju;
+      if (g && !g.dead && !g.dying && B.ksub !== 'down') {
+        const dx = P.x - g.x, dz = P.z - g.z, d = Math.max(0.01, Math.hypot(dx, dz)), toP = Math.atan2(dx, dz);
+        g.fd = toP; B.kt -= dt;
+        const k = g.hp < 110 ? 1.35 : 1;
+        g.g.position.set(g.x, 0, g.z); g.g.rotation.y = toP;
+        if (B.kg) { B.kg.position.y = Math.abs(Math.sin(TT * 2.2)) * 0.14; B.kg.rotation.z = Math.sin(TT * 1.7) * 0.03; }
+        if (B.ksub === 'intro') { if (B.kt <= 0) { B.ksub = 'stalk'; B.kt = 2.6 / k; } }
+        else if (B.ksub === 'stalk') {
+          if (d > 5.2) { g.x += Math.sin(toP) * 1.7 * k * dt; g.z += Math.cos(toP) * 1.7 * k * dt; }
+          if (B.kt <= 0) {
+            B.katk++;
+            if (B.katk % 2 === 1) { B.ksub = 'stompTele'; B.kt = 1.05 / k; B.sx = P.x; B.sz = P.z; ring.position.x = B.sx; ring.position.z = B.sz; ring.visible = true; say('¡Pisotón! Sal del círculo rojo.', 2); }
+            else { B.ksub = 'beamTele'; B.kt = 1.0 / k; B.aim = toP; beam.visible = true; beam.material.opacity = 0.22; say('¡Prepara el rayo! Apártate de la línea.', 2); }
+          }
+        } else if (B.ksub === 'stompTele') {
+          ring.scale.setScalar(1 + Math.sin(TT * 18) * 0.07);
+          if (B.kt <= 0) {
+            B.ksub = 'recover'; B.kt = 1.1; ring.visible = false; shake = 0.85; beep(65, 0.55, 'square', 0.14);
+            if (Math.hypot(P.x - B.sx, P.z - B.sz) < 3.1 && P.y < 1) hurt(16);
+            if (B.kg) B.kg.position.y = -0.35;
+          }
+        } else if (B.ksub === 'beamTele' || B.ksub === 'beam') {
+          const L = 17;
+          beam.position.set(g.x + Math.sin(B.aim) * L / 2, 2.4, g.z + Math.cos(B.aim) * L / 2);
+          beam.scale.z = L; beam.rotation.y = B.aim;
+          if (B.ksub === 'beamTele' && B.kt <= 0) { B.ksub = 'beam'; B.kt = 1.15; beam.material.opacity = 0.75; beep(1200, 0.5, 'sawtooth', 0.07); }
+          else if (B.ksub === 'beam') {
+            const px = P.x - g.x, pz = P.z - g.z;
+            const along = px * Math.sin(B.aim) + pz * Math.cos(B.aim);
+            const side = Math.abs(px * Math.cos(B.aim) - pz * Math.sin(B.aim));
+            if (along > 1 && along < L && side < 1.25 && P.y < 2) hurt(14);
+            if (B.kt <= 0) { B.ksub = 'recover'; B.kt = 1.1; beam.visible = false; }
+          }
+        } else if (B.ksub === 'recover') {
+          if (B.kt <= 0) {
+            if (B.katk >= 2) { B.katk = 0; B.ksub = 'tired'; B.kt = 5.5; g.inv = false; stars.visible = true; say('¡El kaiju se cansó! ASPIRA ahora.', 3.5); }
+            else { B.ksub = 'stalk'; B.kt = 1.9 / k; }
+          }
+        } else if (B.ksub === 'tired') {
+          stars.position.set(g.x, 8.6, g.z);
+          stars.children.forEach((c, i) => { const a = TT * 3 + i * 2.094; c.position.set(Math.cos(a) * 1.5, Math.sin(TT * 5 + i) * 0.18, Math.sin(a) * 1.5); c.rotation.y = TT * 4; });
+          if (B.kg) B.kg.rotation.z = Math.sin(TT * 5) * 0.06;
+          if (B.kt <= 0) { B.ksub = 'stalk'; B.kt = 2.2 / k; g.inv = true; stars.visible = false; say('¡Se recupera! Esquiva su siguiente ataque.', 3); }
+        }
+        g.x = clamp(g.x, SETX[4] - 5.4, SETX[4] + 5.6); g.z = clamp(g.z, -13.5, 13.5);
+        resolveCirc(g, 1.9);
+      }
+      return false;
+    });
+  }
+
+  const BUILD = [buildLaundry, buildLobby, buildDining, buildMall, buildAuditorium, buildSuites, buildCastle, buildGarden, buildCinema];
 
   /* ================= jugador y física ================= */
   function resolveCirc(e, r, skipSelf, onlyWalls) {
@@ -4020,7 +4511,7 @@ body.is-fs .keys { display: none; }
   }
   function endDemo() {
     S.mode = 'end'; SFX.endDemo(); hideAllUI(); fade(false);
-    showScreen('¡CONTINUARÁ!', 'Subes al piso ' + S.floor + '... Has conseguido ' + S.buttons.size + ' botones, ' + mallKeys() + '/6 llaves del centro comercial y rescatado a ' + S.friends.size + ' amigo(s). Próximo: el piso 8 (el cine).', 'Volver al inicio', () => { startTitle(); }, 'Rejugar piso ' + (S.floor - 1), () => { S.floor = S.floor - 1; loadFloor(S.floor); });
+    showScreen('¡CONTINUARÁ!', 'Subes al piso ' + S.floor + '... Has conseguido ' + S.buttons.size + ' botones, ' + mallKeys() + '/6 llaves del centro comercial y rescatado a ' + S.friends.size + ' amigo(s). Próximo: el piso 9 (las suites egipcias).', 'Volver al inicio', () => { startTitle(); }, 'Rejugar piso ' + (S.floor - 1), () => { S.floor = S.floor - 1; loadFloor(S.floor); });
   }
   function goFloor(n) {
     S.mode = 'card'; setTimeout(() => { if (BUILD[n]) loadFloor(n); else { fade(true, endDemo); S.floor = n; } }, 700);
