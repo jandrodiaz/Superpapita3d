@@ -541,7 +541,7 @@ body.is-fs .keys { display: none; }
   const FR = [
     { n: 'Taco', k: 'taco', c: 0xf2b441 }, { n: 'Nacho', k: 'chip', c: 0xf6d34f }, { n: 'Sidra Man', k: 'bottle', c: 0x5fbf6a },
     { n: 'Fabio la Faba', k: 'bean', c: 0xd9b98a }, { n: 'MR', k: 'stick', c: 0xffffff }, { n: 'Pepe Pepino', k: 'caps', c: 0x6bcf5a },
-    { n: 'Calabacita Cala', k: 'ball', c: 0xf08a2c }, { n: 'Churro Chu', k: 'caps', c: 0xc98a45 }, { n: 'Sandía Sandi', k: 'ball', c: 0xe2495a },
+    { n: 'Calabacita Cala', k: 'ball', c: 0xf08a2c }, { n: 'Super Banana', k: 'caps', c: 0xffe135 }, { n: 'Sandía Sandi', k: 'ball', c: 0xe2495a },
     { n: 'Pan Pan', k: 'box', c: 0xe3b061 }, { n: 'Huevito Hugo', k: 'ball', c: 0xfff1d6 }, { n: 'Queso Quique', k: 'box', c: 0xffd23f },
     { n: 'Aceituna Ana', k: 'ball', c: 0x8aa83a }, { n: 'Pimiento Pili', k: 'caps', c: 0xe63946 }, { n: 'Croqueta Cro', k: 'caps', c: 0xd9953b }
   ];
@@ -5388,7 +5388,242 @@ body.is-fs .keys { display: none; }
     });
   }
 
-  const BUILD = [buildLaundry, buildLobby, buildDining, buildMall, buildAuditorium, buildSuites, buildCastle, buildGarden, buildCinema, buildMaths, buildMuseum, buildSwim];
+  /* ================= Piso 12: El gym (sacos, cintas de correr y Boxario) ================= */
+  let gymSave = { key1: false, key2: false };
+  function buildGym(retry) {
+    if (!retry) gymSave = { key1: false, key2: false };
+    newWorld(0x1c1420); shell(62, 34, checkerTex('#5a5f6e', '#474c5a', 8), 0x7a2f3a);
+    const B = { phase: gymSave.key2 ? 'weights' : gymSave.key1 ? 'run' : 'sacks', hold: 0, target: null, keyProp: null, reps: 0, btn: -1, left: 0, gap: 0, swallow: 0, boss: null, sub: 'none', t: 0, mark: 0, lifts: [], shots: 0, camSet: false, msg: 0 };
+    W.flags.gym = B;
+    const mesh = (geo, color, x, y, z, parent) => { const m = part(geo, color); m.position.set(x, y, z); (parent || W.g).add(m); return m; };
+    const hud = (t) => { $('floorname').textContent = 'Piso 12 · El gym' + (t ? ' · ' + t : ''); };
+    const hit = (n) => { P.inv = 0; hurt(n); };
+    [[-20, 0], [0, 0], [20, 0]].forEach((q) => { const pl = new THREE.PointLight(0xfff0e0, 0.7, 32); pl.position.set(q[0], 9, q[1]); W.g.add(pl); });
+    const sign = (t, x, y, z, s) => { const sp = sprite(t, '#ffd36b', s || 1.1, 34); sp.position.set(x, y, z); W.g.add(sp); };
+    sign('BOXEO', 20, 6.4, -15.6); sign('CINTAS DE CORRER', 1, 6.4, -15.6); sign('SALA DE PESAS', -20, 6.4, -15.6);
+
+    /* ---- puertas entre salas ---- */
+    const door = (x, open) => {
+      wallSeg(x, -17, x, -2.4, 0x5a232d, 3.2); wallSeg(x, 2.4, x, 17, 0x5a232d, 3.2);
+      const m = mesh(new THREE.BoxGeometry(0.4, 3.2, 4.8), 0x3a3f55, x, 1.6, 0);
+      const c = { x0: x - 0.4, x1: x + 0.4, z0: -2.4, z1: 2.4, on: true, wall: true }; W.colliders.push(c);
+      const o = () => { c.on = false; let t = 0; anim((dt) => { t += dt; m.position.y = 1.6 - Math.min(3.4, t * 3); return t > 1.2; }); };
+      if (open) { c.on = false; m.position.y = -1.8; }
+      return o;
+    };
+    const open1 = door(10, gymSave.key1), open2 = door(-8, gymSave.key2);
+    const dropKey = (x, z, fn) => {
+      const g = new THREE.Group();
+      const kb = part(new THREE.TorusGeometry(0.35, 0.11, 6, 12), 0xffd36b); kb.position.y = 0.5;
+      const ks = part(new THREE.CylinderGeometry(0.09, 0.09, 0.95, 6), 0xffd36b); ks.position.y = -0.05;
+      const k1 = part(new THREE.BoxGeometry(0.34, 0.12, 0.12), 0xffd36b); k1.position.set(0.18, -0.45, 0);
+      g.add(kb, ks, k1); g.position.set(x, 1.3, z); W.g.add(g); B.keyProp = { g: g, x: x, z: z, fn: fn };
+    };
+
+    /* ---- 1. diez sacos de boxeo ---- */
+    const sacks = [];
+    const fake = Math.floor(Math.random() * 10);
+    if (!gymSave.key1) for (let i = 0; i < 10; i++) {
+      const x = i < 5 ? 17 : 23, z = -10 + (i % 5) * 5;
+      const g = new THREE.Group(); g.position.set(x, 4.6, z); W.g.add(g);
+      mesh(new THREE.CylinderGeometry(0.04, 0.04, 1.6, 5), 0xcfd8e8, 0, 0.3, 0, g);
+      mesh(new THREE.CylinderGeometry(0.75, 0.75, 2.6, 14), 0xc23b3b, 0, -1.8, 0, g);
+      mesh(new THREE.TorusGeometry(0.76, 0.08, 6, 18), 0xf2efe2, 0, -1.0, 0, g).rotation.x = Math.PI / 2;
+      const c = { x0: x - 0.6, x1: x + 0.6, z0: z - 0.6, z1: z + 0.6, on: true }; W.colliders.push(c);
+      sacks.push({ g: g, x: x, z: z, c: c, fake: i === fake, swing: 0, gone: false });
+    }
+    W.onBlow = () => {
+      if (B.phase !== 'sacks') return;
+      sacks.forEach((s) => {
+        const dx = s.x - P.x, dz = s.z - P.z;
+        if (s.gone || Math.hypot(dx, dz) > 6 || Math.abs(angDiff(Math.atan2(dx, dz), P.face)) > 0.8) return;
+        s.swing = 1; SFX.bonk(); if (s.fake) setTimeout(() => say('¿Ese saco ha dicho «¡ay!»?', 3), 0);
+      });
+    };
+    const resolveSack = (s) => {
+      s.gone = true; s.c.on = false; s.g.visible = false; B.hold = 0; B.target = null;
+      if (!s.fake) { SFX.locked(); say('¡Era un saco de verdad! Desaparece y te quita 5 de vida.', 3); hit(5); return; }
+      B.phase = 'key1'; SFX.pickup('heart');
+      const gh = spawnGhost('hat', s.x, s.z, { acc: 0xc23b3b }); gh.ext = true; gh.inv = true; gh.cool = 99;
+      say('¡Era el fantasma! Suelta una llave.', 4);
+      let t = 0; anim((dt) => { t += dt; gh.g.scale.setScalar(Math.max(0.01, 1 - t)); gh.g.rotation.y += dt * 14; if (t > 1) { gh.dead = true; W.g.remove(gh.g); return true; } return false; });
+      dropKey(s.x - 2, s.z, () => { gymSave.key1 = true; B.phase = 'run'; open1(); SFX.gateOpen(); say('¡Llave de las cintas! Súbete a una máquina con ACTUAR.', 6); hud(); });
+    };
+
+    /* ---- 2. cintas de correr ---- */
+    const COLORS = [['#e2495a', '1'], ['#3a8ad0', '2'], ['#3fae5f', '3'], ['#ffc83d', '4']];
+    const mills = [-6, 0, 6].map((z) => {
+      const x = 1, mz = z * 1.4;
+      mesh(new THREE.BoxGeometry(3.6, 0.4, 1.9), 0x20222c, x, 0.2, mz);
+      const belt = []; for (let i = 0; i < 6; i++) belt.push(mesh(new THREE.BoxGeometry(0.18, 0.05, 1.7), 0x8a93a8, x - 1.5 + i * 0.6, 0.43, mz));
+      [-0.95, 0.95].forEach((e) => mesh(new THREE.CylinderGeometry(0.09, 0.09, 2.2, 7), 0xcfd8e8, x - 1.6, 1.3, mz + e));
+      mesh(new THREE.BoxGeometry(0.4, 0.9, 2.2), 0x7a5a9a, x - 1.8, 2.4, mz);
+      const mill = { x: x, z: mz, belt: belt };
+      mill.it = addInter(x + 2.4, mz, 2.2, null, () => startRun(mill));
+      return mill;
+    });
+    const old = document.getElementById('gymPad'); if (old) old.remove();
+    const pad = document.createElement('div'); pad.id = 'gymPad'; pad.hidden = true;
+    pad.style.cssText = 'position:absolute;left:0;right:0;bottom:8px;display:flex;justify-content:center;gap:10px;pointer-events:auto;z-index:5;padding:0 8px';
+    const btns = COLORS.map((c, i) => {
+      const b = document.createElement('button'); b.type = 'button'; b.textContent = c[1];
+      b.style.cssText = 'flex:1;max-width:120px;height:96px;border-radius:18px;border:4px solid #000;font:700 34px sans-serif;color:#fff;touch-action:none;background:' + c[0];
+      b.addEventListener('pointerdown', (e) => { e.preventDefault(); press(i); });
+      pad.appendChild(b); return b;
+    });
+    $('ctrl').appendChild(pad);
+    const paint = () => btns.forEach((b, i) => { b.style.opacity = i === B.btn ? '1' : '0.3'; b.style.transform = i === B.btn ? 'scale(1.1)' : 'none'; b.style.borderColor = i === B.btn ? '#fff' : '#000'; });
+    let mill = null;
+    const otherCtrl = (show) => Array.from($('ctrl').children).forEach((c) => { if (c !== pad) c.style.visibility = show ? '' : 'hidden'; });
+    const stopRun = () => { pad.hidden = true; otherCtrl(true); mill = null; B.btn = -1; };
+    function startRun(m) {
+      if (B.phase !== 'run' || mill) return;
+      mill = m; B.reps = 0; B.btn = -1; B.gap = 2; B.swallow = 0; pad.hidden = false; otherCtrl(false); IN.vac = false; paint(); hud('Repeticiones 0/5');
+      say('¡Corre! Toca el botón que se ilumine antes de que se apague. 5 aciertos.', 4);
+    }
+    const fail = () => { if (!mill || B.swallow > 0) return; B.btn = -1; paint(); B.swallow = 1.6; B.reps = 0; SFX.locked(); say('¡La máquina te traga! -7 de vida.', 3); hit(7); hud('Repeticiones 0/5'); };
+    const press = (i) => {
+      if (!mill || B.swallow > 0 || B.btn < 0 || S.mode !== 'play') return;
+      if (i !== B.btn) { fail(); return; }
+      B.reps++; B.btn = -1; B.gap = 0.55; paint(); beep(500 + B.reps * 90, 0.12, 'sine', 0.08); hud('Repeticiones ' + B.reps + '/5');
+      if (B.reps < 5) return;
+      const m = mill; stopRun(); P.x = m.x + 2.4; B.phase = 'key2'; SFX.pickup('heart');
+      say('¡5 repeticiones! La máquina suelta una llave.', 4);
+      dropKey(m.x + 5.4, m.z, () => { gymSave.key2 = true; B.phase = 'weights'; open2(); SFX.gateOpen(); say('¡Llave de la sala de pesas!', 4); hud(); });
+    };
+    const keyHandler = (e) => { if (!pad.isConnected) { window.removeEventListener('keydown', keyHandler); return; } const i = ['1', '2', '3', '4'].indexOf(e.key); if (i >= 0) press(i); };
+    window.addEventListener('keydown', keyHandler);
+
+    /* ---- 3. sala de pesas y Boxario ---- */
+    [[-28, -13], [-21, -13], [-14, -13], [-28, 13], [-21, 13], [-14, 13]].forEach((q) => {
+      box(q[0], 0, q[1], 3.2, 0.9, 1.2, 0x3a3f55, true);
+      mesh(new THREE.CylinderGeometry(0.08, 0.08, 3.6, 6), 0xcfd8e8, q[0], 1.3, q[1]).rotation.z = Math.PI / 2;
+      [-1.6, 1.6].forEach((e) => mesh(new THREE.CylinderGeometry(0.55, 0.55, 0.3, 14), 0x20222c, q[0] + e, 1.3, q[1]).rotation.z = Math.PI / 2);
+    });
+    /* cuadro de Super Banana */
+    const fp = painting(-30.55, 3.4, 0, Math.PI / 2, 3, 2.4, 0x15102a);
+    const fface = new THREE.Mesh(new THREE.CircleGeometry(0.75, 16), new THREE.MeshBasicMaterial({ color: FR[7].c })); fface.position.z = 0.2; fp.frame.add(fface);
+    [-0.25, 0.25].forEach((x) => { const e = new THREE.Mesh(new THREE.CircleGeometry(0.1, 8), new THREE.MeshBasicMaterial({ color: 0 })); e.position.set(x, 0.1, 0.22); fp.frame.add(e); });
+    let rescued = false;
+    const friend = addInter(-28.4, 0, 2.8, null, () => {
+      if (rescued) return; rescued = true; friend.label = null; fface.visible = false; SFX.rescue();
+      S.friends.add(7); hudPips(); say('¡Rescataste a Super Banana! Amigos: ' + S.friends.size + '/15', 6);
+      const fr = makeFriend(7); fr.position.set(-28.4, 0, 0); W.g.add(fr); let t = 0;
+      anim((dt) => { t += dt; fr.position.y = Math.abs(Math.sin(t * 6)) * 0.5; fr.rotation.y = t * 2; return false; });
+    });
+    const mkBoxario = () => {
+      const g = new THREE.Group(), SKIN = 0xbff3ea;
+      mesh(new THREE.CylinderGeometry(1.25, 0.8, 2.4, 12), SKIN, 0, 1.5, 0, g);
+      mesh(new THREE.CylinderGeometry(0.85, 0.9, 0.8, 12), 0x20222c, 0, 0.5, 0, g);
+      mesh(new THREE.SphereGeometry(0.75, 14, 12), SKIN, 0, 3.3, 0, g);
+      mesh(new THREE.TorusGeometry(0.76, 0.12, 6, 18), 0xe2495a, 0, 3.6, 0, g).rotation.x = Math.PI / 2;
+      eyes(g, 3.35, 0.68, 0.3, false);
+      const arms = [-1, 1].map((s) => { const a = new THREE.Group(); a.position.set(s * 1.1, 2.3, 0); g.add(a); mesh(new THREE.CylinderGeometry(0.22, 0.22, 1.5, 8), SKIN, s * 0.55, 0, 0, a).rotation.z = Math.PI / 2; mesh(new THREE.SphereGeometry(0.62, 12, 10), 0xc23b3b, s * 1.5, 0, 0, a); a.rotation.z = -s * 0.7; return a; });
+      g.userData.arms = arms;
+      return g;
+    };
+    const stars = new THREE.Group(); for (let i = 0; i < 3; i++) stars.add(new THREE.Mesh(new THREE.OctahedronGeometry(0.3), new THREE.MeshBasicMaterial({ color: 0xffd36b }))); stars.visible = false; W.g.add(stars);
+    const mkWeight = () => { const m = new THREE.Group(); const bar = part(new THREE.CylinderGeometry(0.1, 0.1, 1.5, 6), 0xcfd8e8); bar.rotation.z = Math.PI / 2; m.add(bar); [-0.7, 0.7].forEach((e) => { const d = part(new THREE.CylinderGeometry(0.48, 0.48, 0.32, 12), 0x20222c); d.rotation.z = Math.PI / 2; d.position.x = e; m.add(d); }); W.g.add(m); return m; };
+    const spawnBoxario = () => {
+      const g = spawnGhost('blob', -22, 0, { boss: true, name: 'Boxario', hp: 240, atk: 0, scale: 1.3, speed: 0, aggro: 60 });
+      g.ext = true; g.inv = true; g.fd = Math.PI / 2; g.r = 1.5; g.max = 240; B.boss = g;
+      g.g.children.forEach((c) => { c.visible = false; }); B.bm = mkBoxario(); g.g.add(B.bm);
+      B.phase = 'boss'; B.sub = 'lift'; B.t = 2.5; B.shots = 0;
+      showCard('¡BOXARIO!', 'El campeón fantasma'); shake = 0.7; beep(80, 0.7, 'sawtooth', 0.12);
+      say('Boxario lanza pesas y gira dando puñetazos. ¡Aspíralo cuando deje de girar!', 7);
+    };
+    const endDizzy = () => { const g = B.boss; g.inv = true; stars.visible = false; B.sub = 'lift'; B.t = 1.2; B.shots = 0; };
+    W.onKill = (gh) => {
+      if (gh !== B.boss) return;
+      B.phase = 'done'; stars.visible = false; friend.label = 'Liberar a Super Banana del cuadro';
+      B.lifts.forEach((w) => { W.g.remove(w.g); W.g.remove(w.mark); }); B.lifts = [];
+      spawnPickup('button', gh.x + 2, gh.z + 2, 13); hud('¡Boxario K.O.!');
+      say('¡Boxario K.O.! Coge el botón 13 y libera a Super Banana del cuadro.', 7);
+    };
+
+    elevator(29.3, 9, -Math.PI / 2, 12);
+    W.start = gymSave.key2 ? { x: -4, z: 0 } : gymSave.key1 ? { x: 7, z: 0 } : { x: 27, z: 9 };
+    spawnPickup('heart', 27, -13); spawnPickup('heart', 7, 13); spawnPickup('heart', -6, -13);
+    W.hint = B.phase === 'sacks' ? 'Un saco es un fantasma disfrazado. Sóplales para golpearlos y aspira solo el bueno.' : null;
+
+    anim((dt) => {
+      if (!P) return false;
+      if (S.mode !== 'play' || P.dead) { if (mill) stopRun(); return false; }
+      if (!B.camSet) { B.camSet = true; camYaw = Math.PI / 2; camPitch = 0.68; hud(); }
+      B.msg -= dt;
+      const k = B.keyProp;
+      if (k) { k.g.rotation.y += dt * 3; if (Math.hypot(P.x - k.x, P.z - k.z) < 1.5) { W.g.remove(k.g); B.keyProp = null; k.fn(); } }
+      mills.forEach((m) => { m.it.label = B.phase === 'run' && !mill ? 'Subir a la cinta' : null; });
+
+      /* sacos */
+      sacks.forEach((s) => { if (s.gone) return; s.swing = Math.max(0, s.swing - dt * 0.8); s.g.rotation.x = Math.sin(TT * 9) * 0.3 * s.swing + (s.fake && Math.sin(TT * 0.9) > 0.93 ? Math.sin(TT * 40) * 0.05 : 0); });
+      if (B.phase === 'sacks') {
+        let best = null, bd = 5.5;
+        if (IN.vac && !P.gm) sacks.forEach((s) => { const dx = s.x - P.x, dz = s.z - P.z, d = Math.hypot(dx, dz); if (!s.gone && d < bd && Math.abs(angDiff(Math.atan2(dx, dz), P.face)) < 0.5) { best = s; bd = d; } });
+        if (best !== B.target) { B.target = best; B.hold = 0; }
+        if (best) { B.hold += dt; best.g.rotation.z = Math.sin(TT * 30) * 0.08; if (B.hold >= 1) resolveSack(best); }
+        sacks.forEach((s) => { if (s !== best) s.g.rotation.z = 0; });
+      }
+
+      /* cinta */
+      if (mill) {
+        P.x = mill.x; P.z = mill.z; P.face = -Math.PI / 2;
+        const mg = P.g; mg.position.set(P.x, 0.45, P.z); mg.rotation.y = P.face; runAnim(mg, TT * 3, 0.9);
+        mill.belt.forEach((b, i) => { b.position.x = mill.x - 1.5 + ((i * 0.6 + TT * 4) % 3.6); });
+        if (B.swallow > 0) {
+          B.swallow -= dt; const u = 1.6 - B.swallow; const sc = u < 0.8 ? Math.max(0.05, 1 - u * 1.3) : Math.min(1, (u - 0.8) * 1.5);
+          mg.scale.setScalar(sc); mg.position.x = mill.x - (u < 0.8 ? u * 2 : (1.6 - u) * 2);
+          if (B.swallow <= 0) { mg.scale.setScalar(1); B.gap = 1; }
+        } else if (B.btn < 0) {
+          B.gap -= dt; if (B.gap <= 0) { B.btn = Math.floor(Math.random() * 4); B.left = Math.max(1.1, 1.8 - B.reps * 0.15); paint(); }
+        } else { B.left -= dt; if (B.left <= 0) fail(); }
+      }
+
+      /* Boxario */
+      if (B.phase === 'weights' && P.x < -11) spawnBoxario();
+      const g = B.boss;
+      /* pesas en el aire */
+      B.lifts = B.lifts.filter((w) => {
+        w.u = Math.min(1, w.u + dt / 1.2);
+        w.g.position.set(w.x0 + (w.tx - w.x0) * w.u, 3.5 * (1 - w.u) + 0.5 * w.u + Math.sin(w.u * Math.PI) * 3, w.z0 + (w.tz - w.z0) * w.u); w.g.rotation.x += dt * 9;
+        if (w.u < 1) return true;
+        W.g.remove(w.g); W.g.remove(w.mark); shake = 0.35; SFX.bonk(); if (Math.hypot(P.x - w.tx, P.z - w.tz) < 1.4) hurt(10); return false;
+      });
+      if (B.phase !== 'boss' || !g || g.dead || g.dying) return false;
+      const dx = P.x - g.x, dz = P.z - g.z, d = Math.max(0.01, Math.hypot(dx, dz)), toP = Math.atan2(dx, dz), arms = B.bm.userData.arms;
+      const fury = g.hp <= 80 ? 2 : g.hp <= 160 ? 1 : 0;
+      B.t -= dt; g.kx = 0; g.kz = 0;
+      if (B.sub === 'lift') {
+        g.fd = toP; B.bm.rotation.y = 0; arms.forEach((a, i) => { a.rotation.z = (i ? -1 : 1) * 0.7; });
+        if (B.t <= 0) {
+          if (B.shots < 3 + fury) {
+            B.shots++; B.t = 0.9 - fury * 0.15;
+            const mark = new THREE.Mesh(new THREE.RingGeometry(1.0, 1.4, 20), new THREE.MeshBasicMaterial({ color: 0xff3a3a, transparent: true, opacity: 0.6, side: THREE.DoubleSide, depthWrite: false }));
+            mark.rotation.x = -Math.PI / 2; mark.position.set(P.x, 0.08, P.z); W.g.add(mark);
+            B.lifts.push({ g: mkWeight(), mark: mark, x0: g.x, z0: g.z, tx: P.x, tz: P.z, u: 0 });
+          } else { B.sub = 'wind'; B.t = 1; arms.forEach((a) => { a.rotation.z = 0; }); say('¡Va a girar! ¡Aléjate!', 1.5); beep(200, 0.5, 'square', 0.07); }
+        }
+      } else if (B.sub === 'wind') {
+        g.fd = toP; B.bm.rotation.y += dt * 5;
+        if (B.t <= 0) { B.sub = 'spin'; B.t = 3.5 + fury * 0.5; }
+      } else if (B.sub === 'spin') {
+        B.bm.rotation.y += dt * 16; arms.forEach((a) => { a.rotation.z = 0; });
+        const sp = 3.6 + fury * 0.5; g.x += Math.sin(toP) * sp * dt; g.z += Math.cos(toP) * sp * dt;
+        if (d < 2.9) hurt(12);
+        if (B.t <= 0) { B.sub = 'dizzy'; B.t = 4.5; B.mark = g.hp; g.inv = false; stars.visible = true; B.bm.rotation.y = 0; say('¡Se ha mareado! ¡ASPÍRALO!', 3); }
+      } else if (B.sub === 'dizzy') {
+        if (d < 2.8) { P.x = clamp(g.x + (d > 0.05 ? dx / d : 1) * 2.8, -30, -9); P.z = clamp(g.z + (d > 0.05 ? dz / d : 0) * 2.8, -16, 16); }
+        g.fd = toP; arms.forEach((a, i) => { a.rotation.z = (i ? 1 : -1) * 0.9; });
+        stars.position.set(g.x, 6, g.z);
+        stars.children.forEach((c, i) => { const a = TT * 3 + i * 2.094; c.position.set(Math.cos(a) * 1.2, Math.sin(TT * 5 + i) * 0.18, Math.sin(a) * 1.2); });
+        if (B.mark - g.hp >= 80 || B.t <= 0) endDizzy();
+      }
+      g.x = clamp(g.x, -28, -10.5); g.z = clamp(g.z, -11, 11);
+      return false;
+    });
+  }
+
+  const BUILD = [buildLaundry, buildLobby, buildDining, buildMall, buildAuditorium, buildSuites, buildCastle, buildGarden, buildCinema, buildMaths, buildMuseum, buildSwim, buildGym];
 
   /* ================= jugador y física ================= */
   function resolveCirc(e, r, skipSelf, onlyWalls) {
