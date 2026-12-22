@@ -1665,7 +1665,7 @@ body.is-fs .keys { display: none; }
     W.hint = 'Sopla (SOPLAR) mirando al carrito para empujarlo hasta la placa roja del suelo.';
   }
 
-  const NAMES = ['Lavandería', 'El vestíbulo', 'El comedor', 'El centro comercial', 'El auditorio', 'Las suites VIP', 'El castillo medieval', 'El jardín botánico', 'El cine', 'Clase de matemáticas', 'Las suites mágicas', 'La piscina', 'El gym', 'El parque de atracciones', 'La discoteca', 'El museo arqueológico', 'El observatorio', 'La biblioteca eterna', 'La heladería gigante', 'El taller de juguetes', 'El spa', 'El acuario', 'La estación de tren', 'El bosque nevado', 'El barco pirata', 'La estación espacial', 'La cocina suprema', 'La azotea jardín', 'El cuarto del terror', 'La sala del trono'];
+  const NAMES = ['Lavandería', 'El vestíbulo', 'El comedor', 'El centro comercial', 'El auditorio', 'Las suites VIP', 'El castillo medieval', 'El jardín botánico', 'El cine', 'Clase de matemáticas', 'El museo arqueológico', 'La piscina', 'El gym', 'El parque de atracciones', 'La discoteca', 'Las suites mágicas', 'El observatorio', 'La biblioteca eterna', 'La heladería gigante', 'El taller de juguetes', 'El spa', 'El acuario', 'La estación de tren', 'El bosque nevado', 'El barco pirata', 'La estación espacial', 'La cocina suprema', 'La azotea jardín', 'El cuarto del terror', 'La sala del trono'];
   /* ================= Piso 3: El centro comercial (6 tiendas, 6 llaves) ================= */
   const MALL_SHOPS = ['ZAPATERÍA', 'PASTELERÍA', 'TECNOLOGÍA', 'LIBRERÍA', 'JUGUETERÍA', 'FLORISTERÍA'];
   function mallKeys() { let n = 0; for (let i = 0; i < 6; i++) if ((S.mall | 0) & (1 << i)) n++; return n; }
@@ -4687,7 +4687,219 @@ body.is-fs .keys { display: none; }
     });
   }
 
-  const BUILD = [buildLaundry, buildLobby, buildDining, buildMall, buildAuditorium, buildSuites, buildCastle, buildGarden, buildCinema, buildMaths];
+  /* ================= Piso 10: El museo arqueológico ================= */
+  let museumSave = { hits: 0, rounds: 0 };
+  function buildMuseum(retry) {
+    if (!retry) museumSave = { hits: 0, rounds: 0 };
+    newWorld(0x2a2118); shell(50, 34, checkerTex('#cdb68a', '#b8a076', 8), 0x6a5236);
+    const B = { hits: museumSave.hits, rounds: museumSave.rounds, phase: 'hall', t: 0, rockCd: 2, rocks: [], held: null, shot: null, boss: null, sub: 'none', mark: 0, bone: null, hint: 0 };
+    W.flags.museum = B;
+    const BONE = 0xefe6cc, ROCK = 0x8a7f72;
+    const hud = (t) => { $('floorname').textContent = 'Piso 10 · Museo arqueológico · ' + t; };
+    const bar = (name, fr) => { $('boss').hidden = false; $('bossname').textContent = name; $('bossbar').style.width = clamp(fr * 100, 0, 100) + '%'; };
+    const mesh = (geo, color, x, y, z, parent) => { const m = part(geo, color); m.position.set(x, y, z); (parent || W.g).add(m); return m; };
+    const boneGeo = (len, r) => new THREE.CylinderGeometry(r, r, len, 7);
+    [[-16, 0], [0, 0], [16, 0]].forEach((q) => { const pl = new THREE.PointLight(0xffe0b0, 0.75, 34); pl.position.set(q[0], 8, q[1]); W.g.add(pl); });
+    /* pared entre el vestíbulo del museo y la sala del T-Rex */
+    wallSeg(9, -17, 9, -3.4, 0x5a442c, 3.4); wallSeg(9, 3.4, 9, 17, 0x5a442c, 3.4);
+    const sRex = sprite('SALA DEL T-REX', '#ffd36b', 1.2, 36); sRex.position.set(9, 5, 0); W.g.add(sRex);
+    const sMus = sprite('MUSEO ARQUEOLÓGICO', '#ffd36b', 1.3, 36); sMus.position.set(17, 6.4, -15.8); W.g.add(sMus);
+    /* vitrinas con fósiles */
+    const vitrine = (x, z, kind) => {
+      box(x, 0, z, 2.6, 1.0, 1.8, 0x6a4a2a, true);
+      if (kind === 0) { const a = mesh(new THREE.TorusGeometry(0.55, 0.18, 7, 18, 5.2), 0xc9a878, x, 1.65, z); mesh(new THREE.TorusGeometry(0.25, 0.12, 7, 14, 5), 0xc9a878, 0, 0, 0, a); }
+      else if (kind === 1) { const s = mesh(new THREE.SphereGeometry(0.5, 12, 10), BONE, x, 1.55, z); s.scale.set(1.1, 0.9, 0.9); [-0.18, 0.18].forEach((e) => mesh(new THREE.SphereGeometry(0.12, 6, 6), 0x2a1d10, e, 0.08, 0.43, s)); }
+      else { const b = mesh(boneGeo(1.5, 0.14), BONE, x, 1.35, z); b.rotation.z = Math.PI / 2; [-0.75, 0.75].forEach((e) => mesh(new THREE.SphereGeometry(0.24, 8, 6), BONE, 0, e, 0, b)); }
+      const glass = new THREE.Mesh(new THREE.BoxGeometry(2.5, 1.5, 1.7), new THREE.MeshBasicMaterial({ color: 0xbfe8ff, transparent: true, opacity: 0.16, depthWrite: false })); glass.position.set(x, 1.75, z); W.g.add(glass);
+    };
+    [[13.5, -11], [19.5, -11], [13.5, 11], [19.5, 11], [16.5, -5]].forEach((q, i) => vitrine(q[0], q[1], i % 3));
+    /* costillar expuesto y huellas fósiles */
+    for (let i = 0; i < 5; i++) { const r = mesh(new THREE.TorusGeometry(1.5 - i * 0.16, 0.13, 6, 16, Math.PI), BONE, 13 + i * 1.1, 0.1, 5.4); r.rotation.y = Math.PI / 2; }
+    [[-22, -10], [-22, 10], [-6, -14], [-14, -14], [4, 14]].forEach((q) => { cyl(q[0], 0, q[1], 0.9, 4.2, 0x9a8260, true, 10); mesh(new THREE.BoxGeometry(2.4, 0.5, 2.4), 0x7a6444, q[0], 4.4, q[1]); });
+    /* cuadro del amigo */
+    const fp = painting(-12, 3.4, -16.55, 0, 3, 2.2, 0x15102a);
+    const fface = new THREE.Mesh(new THREE.CircleGeometry(0.7, 16), new THREE.MeshBasicMaterial({ color: FR[5].c })); fface.position.z = 0.2; fp.frame.add(fface);
+    [-0.25, 0.25].forEach((x) => { const e = new THREE.Mesh(new THREE.CircleGeometry(0.1, 8), new THREE.MeshBasicMaterial({ color: 0 })); e.position.set(x, 0.1, 0.22); fp.frame.add(e); });
+    let rescued = false;
+    const friend = addInter(-12, -14.2, 2.8, null, () => {
+      if (rescued) return; rescued = true; friend.label = null; fface.visible = false; SFX.rescue();
+      S.friends.add(5); hudPips(); say('¡Rescataste a ' + FR[5].n + '! Amigos: ' + S.friends.size + '/15', 6);
+      const fr = makeFriend(5); fr.position.set(-12, 0, -14.2); W.g.add(fr); let t = 0;
+      anim((dt) => { t += dt; fr.position.y = Math.abs(Math.sin(t * 6)) * 0.5; fr.rotation.y = t * 2; return false; });
+    });
+    /* ---- esqueleto del T-Rex: 6 trozos que caen uno a uno ---- */
+    const RX = -9, rex = new THREE.Group(); rex.position.set(RX, 0, 0); W.g.add(rex);
+    box(RX, 0, 0, 6.4, 0.5, 6, 0x5a442c, true);
+    const chunk = () => { const g = new THREE.Group(); rex.add(g); return g; };
+    const bn = (g, len, r, x, y, z, rz, rx) => { const m = mesh(boneGeo(len, r), BONE, x, y, z, g); m.rotation.set(rx || 0, 0, rz || 0); return m; };
+    const tail = chunk(); for (let i = 0; i < 7; i++) mesh(new THREE.SphereGeometry(0.42 - i * 0.045, 8, 6), BONE, -1.8 - i * 0.6, 3.6 - i * 0.3, 0, tail);
+    const arms = chunk(); [-1.1, 1.1].forEach((z) => { bn(arms, 1.2, 0.13, 1.7, 3.3, z, 1.0); bn(arms, 0.8, 0.1, 2.3, 2.75, z, -0.4); });
+    const ribs = chunk(); for (let i = 0; i < 5; i++) { const r = mesh(new THREE.TorusGeometry(1.15 - Math.abs(i - 2) * 0.12, 0.11, 6, 16, Math.PI * 1.5), BONE, -1.3 + i * 0.6, 3.1, 0, ribs); r.rotation.set(0, Math.PI / 2, -Math.PI / 4); }
+    const head = chunk(); mesh(new THREE.BoxGeometry(2.1, 1.1, 1.3), BONE, 3.3, 5.9, 0, head); mesh(new THREE.BoxGeometry(1.8, 0.3, 1.1), BONE, 3.4, 4.95, 0, head);
+    [-0.66, 0.66].forEach((z) => mesh(new THREE.SphereGeometry(0.24, 8, 6), 0x2a1d10, 3.0, 6.1, z, head));
+    for (let i = 0; i < 6; i++) [-0.45, 0.45].forEach((z) => { const t = mesh(new THREE.ConeGeometry(0.1, 0.4, 4), 0xffffff, 2.65 + i * 0.3, 5.22, z, head); t.rotation.x = Math.PI; });
+    const neck = chunk(); for (let i = 0; i < 4; i++) mesh(new THREE.SphereGeometry(0.4, 8, 6), BONE, 1.5 + i * 0.42, 4.2 + i * 0.42, 0, neck);
+    const legs = chunk(); [-1.0, 1.0].forEach((z) => { bn(legs, 1.9, 0.26, -0.8, 2.6, z, 0.6); bn(legs, 1.9, 0.2, -0.8, 1.2, z, -0.5); mesh(new THREE.BoxGeometry(1.5, 0.3, 0.7), BONE, -0.1, 0.55, z, legs); });
+    for (let i = 0; i < 6; i++) mesh(new THREE.SphereGeometry(0.36, 8, 6), BONE, -1.4 + i * 0.6, 4.0, 0, legs);
+    const CHUNKS = [tail, arms, ribs, head, neck, legs];
+    for (let i = 0; i < B.hits; i++) CHUNKS[i].visible = false;
+    /* ---- rocas ---- */
+    const mkRock = () => { const m = part(new THREE.DodecahedronGeometry(0.62), ROCK); W.g.add(m); return m; };
+    const throwRock = () => {
+      if (B.rocks.length >= 5) { const i = B.rocks.findIndex((r) => r.ground); if (i >= 0) { W.g.remove(B.rocks[i].g); B.rocks.splice(i, 1); } }
+      const r = { g: mkRock(), x0: RX + 3.5, z0: 0, x: RX + 3.5, z: 0, y: 5.5, tx: clamp(P.x, -23, 7), tz: clamp(P.z, -15, 15), u: 0, ground: false };
+      r.mark = new THREE.Mesh(new THREE.RingGeometry(0.9, 1.3, 20), new THREE.MeshBasicMaterial({ color: 0xff3a3a, transparent: true, opacity: 0.6, side: THREE.DoubleSide, depthWrite: false }));
+      r.mark.rotation.x = -Math.PI / 2; r.mark.position.set(r.tx, 0.08, r.tz); W.g.add(r.mark);
+      B.rocks.push(r); beep(110, 0.3, 'sawtooth', 0.08);
+    };
+    const dropMark = (r) => { if (r.mark) { W.g.remove(r.mark); r.mark = null; } };
+    W.onBlow = () => {
+      if (!B.held) return;
+      const toRex = Math.atan2(RX - P.x, -P.z), aimed = B.phase === 'rex' && Math.abs(angDiff(toRex, P.face)) < 0.9;
+      const a = aimed ? toRex : P.face;
+      B.shot = { g: B.held, x: P.x + Math.sin(a), z: P.z + Math.cos(a), y: 1.6, vx: Math.sin(a) * 19, vz: Math.cos(a) * 19, life: 1.8, aimed: aimed };
+      B.held = null;
+    };
+    const hitRex = () => {
+      const c = CHUNKS[B.hits]; B.hits++; museumSave.hits = B.hits; shake = 0.8; SFX.bonk();
+      let t = 0, v = 0; anim((dt) => { t += dt; v += 14 * dt; c.position.y -= v * dt; c.rotation.z += dt * 1.6; if (t > 0.8) { c.visible = false; return true; } return false; });
+      if (B.hits < 6) { say('¡CRACK! El esqueleto pierde un trozo (' + B.hits + '/6).', 3); hud('Esqueleto ' + B.hits + '/6'); }
+      else {
+        B.phase = 'intro'; B.t = 2.4; B.rocks.forEach((r) => { dropMark(r); W.g.remove(r.g); }); B.rocks = [];
+        say('¡El T-Rex se derrumba! Algo se mueve entre los huesos...', 5);
+      }
+    };
+    /* ---- fantasma cavernícola ---- */
+    const stars = new THREE.Group(); for (let i = 0; i < 3; i++) stars.add(new THREE.Mesh(new THREE.OctahedronGeometry(0.3), new THREE.MeshBasicMaterial({ color: 0xffd36b }))); stars.visible = false; W.g.add(stars);
+    const mkBone = () => { const g = new THREE.Group(); const s = mesh(boneGeo(1.7, 0.17), BONE, 0, 0, 0, g); s.rotation.z = Math.PI / 2; [-0.85, 0.85].forEach((x) => [-0.17, 0.17].forEach((z) => mesh(new THREE.SphereGeometry(0.23, 8, 6), BONE, x, 0, z, g))); return g; };
+    const mkCave = () => {
+      const g = new THREE.Group();
+      mesh(new THREE.CylinderGeometry(0.75, 1.15, 2.3, 10), 0x9be0c8, 0, 1.4, 0, g);
+      mesh(new THREE.CylinderGeometry(0.98, 1.2, 1.0, 10), 0xb9772f, 0, 1.0, 0, g);
+      mesh(new THREE.SphereGeometry(0.82, 14, 12), 0xc4f0dc, 0, 3.05, 0, g);
+      eyes(g, 3.15, 0.74, 0.32, false);
+      mesh(new THREE.BoxGeometry(1.3, 0.22, 0.3), 0x4a2a14, 0, 3.45, 0.66, g);
+      for (let i = 0; i < 9; i++) { const a = i * 0.7; mesh(new THREE.ConeGeometry(0.28, 0.75, 5), 0x4a2a14, Math.cos(a) * 0.55, 3.75, Math.sin(a) * 0.45 - 0.15, g); }
+      const club = mkBone(); club.position.set(1.35, 2.0, 0.35); club.rotation.z = 1.2; g.add(club);
+      g.userData.club = club;
+      return g;
+    };
+    const spawnCave = () => {
+      const g = spawnGhost('blob', RX + 4, 0, { boss: true, name: 'Cavernícola', hp: 300, atk: 12, scale: 1.3, speed: 0, aggro: 60 });
+      g.ext = true; g.inv = true; g.fd = Math.PI / 2; g.max = 300; g.hp = 300 - B.rounds * 100; B.boss = g;
+      g.g.children.forEach((c) => { c.visible = false; }); B.cm = mkCave(); g.g.add(B.cm);
+      g.onLight = () => {
+        if (B.sub !== 'stalk') return;
+        B.sub = 'block'; B.t = 0.8; g.stun = 0.8; SFX.bonk();
+        setTimeout(() => say('¡El Cavernícola para la luz con su hueso! ¡Cuidado, te lo va a lanzar!', 2.5), 0);
+      };
+      B.phase = 'boss'; B.sub = 'stalk';
+      showCard('¡EL CAVERNÍCOLA!', 'Guarda el cuadro de un amigo'); shake = 0.6; beep(90, 0.7, 'sawtooth', 0.11);
+      say('Es inmune a la aspiradora. ALUMBRA hacia él, esquiva el hueso y aspíralo cuando se canse.', 8);
+      hud('Cazado ' + B.rounds + '/3');
+    };
+    const endTired = () => {
+      const g = B.boss; g.inv = true; g.stun = 0; stars.visible = false;
+      if (B.mark - g.hp >= 30) {
+        B.rounds++; museumSave.rounds = B.rounds;
+        if (B.rounds >= 3) { killGhost(g); return; }
+        g.hp = 300 - B.rounds * 100; say('¡Se escapa de la aspiradora! Llevas ' + B.rounds + '/3.', 4);
+      } else { g.hp = B.mark; say('Se ha recuperado. Alúmbralo otra vez.', 4); }
+      B.sub = 'stalk'; hud('Cazado ' + B.rounds + '/3');
+    };
+    W.onKill = (gh) => {
+      if (gh !== B.boss) return;
+      B.phase = 'done'; stars.visible = false; friend.label = 'Liberar a tu amigo del cuadro';
+      hud('¡Cavernícola cazado!');
+      spawnPickup('button', gh.x + 1.5, gh.z + 1.5, 11);
+      say('¡Cazado! Suelta el botón 11. Y libera a tu amigo del cuadro.', 7);
+    };
+    /* ---- ascensor y arranque ---- */
+    elevator(23.3, 0, -Math.PI / 2, 10); W.start = { x: 19, z: 0 };
+    spawnPickup('heart', 21, -14); spawnPickup('heart', 4, 13); spawnPickup('heart', -8, -12);
+    W.hint = 'Museo arqueológico: busca la sala del T-Rex.';
+    anim((dt) => {
+      if (S.mode !== 'play' || !P || P.dead) return false;
+      const vac = IN.vac && (!P.gm || !!W.gomiFull);
+      if (B.phase === 'hall') {
+        if (P.x < 7.5) {
+          camYaw = Math.PI / 2; camPitch = 0.55; sRex.visible = false; /* la cámara mira hacia el T-Rex */
+          if (B.hits >= 6) { B.phase = 'intro'; B.t = 1.2; }
+          else { B.phase = 'rex'; showCard('¡EL T-REX!', 'Aspira sus rocas y devuélvelas soplando'); say('Atrapa una roca con ASPIRAR y lánzasela al T-Rex con SOPLAR.', 7); hud('Esqueleto ' + B.hits + '/6'); }
+        }
+        return false;
+      }
+      if (B.phase === 'rex') {
+        bar('Esqueleto del T-Rex', 1 - B.hits / 6);
+        rex.rotation.y = -0.75 + Math.sin(TT * 1.3) * 0.05;
+        B.rockCd -= dt;
+        if (B.rockCd <= 0) { B.rockCd = 3; throwRock(); }
+      }
+      /* rocas en el aire y en el suelo */
+      B.rocks = B.rocks.filter((r) => {
+        if (!r.ground) {
+          r.u = Math.min(1, r.u + dt / 1.5);
+          r.x = r.x0 + (r.tx - r.x0) * r.u; r.z = r.z0 + (r.tz - r.z0) * r.u;
+          r.y = 5.5 * (1 - r.u) + 0.6 * r.u + Math.sin(r.u * Math.PI) * 3;
+          if (r.u >= 1) { r.ground = true; r.y = 0.6; dropMark(r); shake = 0.3; SFX.plateBreak(); if (Math.hypot(P.x - r.x, P.z - r.z) < 1.3) hurt(10); }
+        }
+        if (vac && !B.held && !B.shot) {
+          const dx = r.x - P.x, dz = r.z - P.z, d = Math.max(0.01, Math.hypot(dx, dz));
+          if (d < (r.ground ? 7.2 : 4) && Math.abs(angDiff(Math.atan2(dx, dz), P.face)) < 0.75) {
+            if (r.ground) { r.x -= dx / d * 8 * dt; r.z -= dz / d * 8 * dt; }
+            if (d < 1.8 || !r.ground) { dropMark(r); B.held = r.g; SFX.pickup('fuse'); say('¡Roca atrapada! Mira al T-Rex y pulsa SOPLAR.', 3); return false; }
+          }
+        }
+        r.g.position.set(r.x, r.y, r.z); if (!r.ground) { r.g.rotation.x += dt * 6; r.g.rotation.z += dt * 4; }
+        return true;
+      });
+      if (B.held) B.held.position.set(P.x + Math.sin(P.face) * 1.5, 1.5 + Math.sin(TT * 20) * 0.08, P.z + Math.cos(P.face) * 1.5);
+      const s = B.shot;
+      if (s) {
+        s.x += s.vx * dt; s.z += s.vz * dt; s.life -= dt;
+        if (s.aimed) s.y += (3.2 - s.y) * Math.min(1, dt * 3);
+        s.g.position.set(s.x, s.y, s.z); s.g.rotation.x += dt * 12;
+        const hit = B.phase === 'rex' && Math.hypot(s.x - RX, s.z) < 3.8;
+        if (hit || s.life <= 0 || s.x < -24 || s.x > 24 || Math.abs(s.z) > 16) { W.g.remove(s.g); B.shot = null; if (hit) hitRex(); }
+      }
+      if (B.phase === 'intro') { B.t -= dt; if (B.t <= 0) { $('boss').hidden = true; spawnCave(); } return false; }
+      const g = B.boss;
+      if (B.phase !== 'boss' || !g || g.dead || g.dying) return false;
+      const dx = P.x - g.x, dz = P.z - g.z, d = Math.max(0.01, Math.hypot(dx, dz)), toP = Math.atan2(dx, dz);
+      g.fd = toP; B.t -= dt;
+      const club = B.cm.userData.club;
+      B.cm.rotation.z = Math.sin(TT * 2) * 0.05;
+      if (B.sub === 'stalk') {
+        club.position.set(1.35, 2.0, 0.35); club.rotation.z = 1.2; club.visible = true;
+        if (d > 3) { g.x += Math.sin(toP) * (1.9 + B.rounds * 0.4) * dt; g.z += Math.cos(toP) * (1.9 + B.rounds * 0.4) * dt; }
+        B.hint += dt; if (B.hint > 25) { B.hint = 0; say('Pista: acércate, míralo de frente y pulsa ALUMBRAR.', 5); }
+      } else if (B.sub === 'block') {
+        B.hint = 0; club.position.set(0, 2.9, 1.2); club.rotation.z = 0;
+        if (B.t <= 0) {
+          const m = mkBone(); m.position.set(g.x, 1.4, g.z); W.g.add(m);
+          B.bone = { g: m, x: g.x, z: g.z, vx: Math.sin(toP) * 10, vz: Math.cos(toP) * 10, life: 1.6, hit: false };
+          club.visible = false; B.sub = 'throw'; g.stun = 1.6; SFX.plateThrow();
+        }
+      } else if (B.sub === 'throw') {
+        const b = B.bone;
+        b.x += b.vx * dt; b.z += b.vz * dt; b.life -= dt; b.g.position.set(b.x, 1.4, b.z); b.g.rotation.y += dt * 14;
+        if (!b.hit && Math.hypot(b.x - P.x, b.z - P.z) < 1.1) { b.hit = true; hurt(12); }
+        if (b.life <= 0) {
+          W.g.remove(b.g); B.bone = null;
+          B.sub = 'tired'; B.t = 5.5; B.mark = g.hp; g.inv = false; g.stun = 5.6; g.kx = 0; g.kz = 0; stars.visible = true;
+          say('¡Está agotado! ¡ASPÍRALO!', 3);
+        }
+      } else if (B.sub === 'tired') {
+        stars.position.set(g.x, 6, g.z);
+        stars.children.forEach((c, i) => { const a = TT * 3 + i * 2.094; c.position.set(Math.cos(a) * 1.2, Math.sin(TT * 5 + i) * 0.18, Math.sin(a) * 1.2); });
+        if (B.mark - g.hp >= 60 || B.t <= 0) endTired();
+      }
+      g.x = clamp(g.x, -23, 7); g.z = clamp(g.z, -14.5, 14.5);
+      return false;
+    });
+  }
+
+  const BUILD = [buildLaundry, buildLobby, buildDining, buildMall, buildAuditorium, buildSuites, buildCastle, buildGarden, buildCinema, buildMaths, buildMuseum];
 
   /* ================= jugador y física ================= */
   function resolveCirc(e, r, skipSelf, onlyWalls) {
@@ -4777,7 +4989,7 @@ body.is-fs .keys { display: none; }
     SFX.stopAll();
     fade(true, () => {
       S.floor = n; S.mode = 'play';
-      BUILD[n]();
+      BUILD[n](retry);
       P = { g: makePapita(), x: W.start ? W.start.x : 0, z: W.start ? W.start.z : 0, y: 0, vy: 0, face: n === 0 ? 0 : -Math.PI / 2, hp: 0, inv: 0, blowCd: 0, lightCd: 0, fuses: 0, dead: false, landing: false, moving: false, anim: 0, stepBucket: 0, ropePulling: false };
       addGear(P.g); P.g.position.set(P.x, 0, P.z); W.g.add(P.g);
       const sh = new THREE.Mesh(new THREE.CircleGeometry(0.8, 14), new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.3 })); sh.rotation.x = -Math.PI / 2; sh.position.y = 0.04; P.shadow = sh; W.g.add(sh);
