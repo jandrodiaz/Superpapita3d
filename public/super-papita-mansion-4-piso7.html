@@ -4263,9 +4263,22 @@ body.is-fs .keys { display: none; }
       shake = 0.7; beep(90, 0.7, 'sawtooth', 0.12);
       say('Don Claqueta: «¡Kaiju, a escena!» Es inmune salvo cuando se canse tras atacar: entonces ASPIRA.', 8);
     };
+    /* cuadro del amigo atrapado (pared sur del plató 5) */
+    const fp = painting(SETX[4], 3.4, 15.55, Math.PI, 3, 2.2, 0x15102a);
+    const fface = new THREE.Mesh(new THREE.CircleGeometry(0.7, 16), new THREE.MeshBasicMaterial({ color: FR[6].c })); fface.position.z = 0.2; fp.frame.add(fface);
+    [-0.25, 0.25].forEach((x) => { const e = new THREE.Mesh(new THREE.CircleGeometry(0.1, 8), new THREE.MeshBasicMaterial({ color: 0 })); e.position.set(x, 0.1, 0.22); fp.frame.add(e); });
+    let rescued = false;
+    const friend = addInter(SETX[4], 13.4, 2.8, null, () => {
+      if (rescued) return; rescued = true; friend.label = null; fface.visible = false; SFX.rescue();
+      S.friends.add(6); hudPips(); say('¡Rescataste a ' + FR[6].n + '! Amigos: ' + S.friends.size + '/15', 6);
+      const fr = makeFriend(6); fr.position.set(SETX[4], 0, 13.4); W.g.add(fr); let t = 0;
+      anim((dt) => { t += dt; fr.position.y = Math.abs(Math.sin(t * 6)) * 0.5; fr.rotation.y = t * 2; return false; });
+    });
     const finishChoice = (aspirar) => {
       S.mode = 'play';
       B.done = true;
+      friend.label = 'Liberar a tu amigo del cuadro';
+      setTimeout(() => { if (S.mode === 'play' && S.floor === 8 && !rescued) say('¡Hay un amigo atrapado en un cuadro al fondo del plató 5! Libéralo antes de coger el ascensor.', 7); }, 7200);
       if (aspirar) {
         say('Don Claqueta: «¡Qué final tan... aspirado!» Gira y desaparece en tu aspiradora. ¡Botón 9 conseguido!', 7);
         let t = 0; const dx = director.position.x, dz = director.position.z;
