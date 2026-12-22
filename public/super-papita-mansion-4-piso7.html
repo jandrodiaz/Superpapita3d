@@ -4505,9 +4505,13 @@ body.is-fs .keys { display: none; }
     spawnPickup('heart', -20, 10); spawnPickup('heart', 20, -9);
     W.hint = 'Clase de matemáticas: aspira los fantasmas de dos en dos. Su suma o su resta es el número de una puerta: ábrela y consigue su llave. Junta 4 llaves.';
     /* ---- fase 1: parejas de fantasmas ---- */
-    const PAIRS = [
-      { a: 6, b: 7, op: '+' }, { a: 15, b: 6, op: '−' }, { a: 8, b: 9, op: '+' }, { a: 18, b: 7, op: '−' }
-    ];
+    /* parejas al azar: 4 puertas distintas, alternando suma y resta */
+    const targets = DOORS.map((d) => d.n);
+    for (let i = targets.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); const tmp = targets[i]; targets[i] = targets[j]; targets[j] = tmp; }
+    const PAIRS = targets.slice(0, 4).map((res, i) => {
+      if (i % 2 === 0) { const a = 2 + Math.floor(Math.random() * (res - 3)); return { a: a, b: res - a, op: '+' }; }
+      const b = 2 + Math.floor(Math.random() * 8); return { a: res + b, b: b, op: '−' };
+    });
     const pairResult = (pr) => pr.op === '+' ? pr.a + pr.b : pr.a - pr.b;
     const spawnPair = () => {
       const pr = PAIRS[B.round];
