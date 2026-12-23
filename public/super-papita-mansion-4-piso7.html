@@ -289,6 +289,90 @@ body.is-fs .keys { display: none; }
 .hfloor.future { opacity: .66; }
 .hfloor.future.go { opacity: .9; }
 .test-btn { width: 100%; }
+.ms-map {
+  position: absolute; top: 64px; left: max(12px, env(safe-area-inset-left, 0px)); z-index: 12;
+  width: 158px; background: rgba(20, 13, 46, .92); color: var(--paper);
+  border: 3px solid #000; border-radius: 8px; box-shadow: 3px 3px 0 #000;
+  padding: 6px; pointer-events: auto; cursor: pointer; user-select: none;
+  font-family: var(--body); transition: transform .15s ease;
+}
+.ms-map:active { transform: scale(.97); }
+.ms-map-h {
+  display: flex; align-items: center; justify-content: space-between; gap: 4px;
+  font-family: var(--display); font-size: .8rem; letter-spacing: .04em;
+  color: var(--lamp); margin-bottom: 4px; line-height: 1;
+}
+.ms-map-badge {
+  font-family: var(--body); font-size: .58rem; font-weight: 700;
+  background: #c84bff; color: #fff; border: 1.5px solid #000; border-radius: 4px;
+  padding: 1px 4px; letter-spacing: 0;
+}
+.ms-map-badge.alt { background: #3b2a66; color: #ddd; }
+.ms-map-grid {
+  position: relative; display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px;
+}
+.ms-map-svg {
+  position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 0;
+}
+.ms-cell {
+  position: relative; z-index: 1; aspect-ratio: 1.18 / 1;
+  background: #231a42; border: 2px solid #000; border-radius: 5px;
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  font-size: .56rem; font-weight: 700; line-height: 1.05; text-align: center;
+  color: rgba(255, 255, 255, .62); overflow: hidden;
+}
+.ms-cell .ms-ic { font-size: .78rem; line-height: 1; }
+.ms-cell .ms-nm { display: none; font-size: .68rem; margin-top: 2px; }
+.ms-cell.vis { background: #3b2868; color: #fff; }
+.ms-cell.inv { background: #17345a; color: #7cf7ff; border-color: #48e5ff; }
+.ms-cell.ctr { background: #4d1b54; color: #ffd36b; border-color: #ffd36b; }
+.ms-cell.cur {
+  background: #ffd36b; color: #1b1133; border-color: #fff;
+  box-shadow: 0 0 0 2px #000, 0 0 10px rgba(255, 211, 107, .75);
+}
+.ms-dot {
+  position: absolute; width: 7px; height: 7px; border-radius: 50%;
+  background: #ff4265; border: 1.5px solid #000; transform: translate(-50%, -50%);
+  box-shadow: 0 0 4px #fff; pointer-events: none; z-index: 3;
+}
+.ms-gdot {
+  position: absolute; right: 2px; top: 2px; width: 5px; height: 5px; border-radius: 50%;
+  background: #9be8ff; border: 1px solid #000; pointer-events: none; z-index: 2;
+}
+.ms-map-f {
+  margin-top: 4px; font-size: .58rem; font-weight: 700; text-align: center;
+  color: #ffe9ad; line-height: 1.15; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.ms-map.big {
+  top: 50%; left: 50%; transform: translate(-50%, -50%); width: min(92vw, 340px);
+  padding: 12px; z-index: 30; box-shadow: 6px 6px 0 #000; border-width: 4px;
+}
+.ms-map.big:active { transform: translate(-50%, -50%); }
+.ms-map.big .ms-map-h { font-size: 1.15rem; margin-bottom: 8px; }
+.ms-map.big .ms-map-badge { font-size: .7rem; padding: 2px 6px; }
+.ms-map.big .ms-map-grid { gap: 10px; }
+.ms-map.big .ms-cell { font-size: .68rem; border-width: 2.5px; border-radius: 7px; }
+.ms-map.big .ms-cell .ms-ic { font-size: 1.15rem; }
+.ms-map.big .ms-cell .ms-nm { display: block; }
+.ms-map.big .ms-dot { width: 11px; height: 11px; border-width: 2px; }
+.ms-map.big .ms-gdot { width: 8px; height: 8px; }
+.ms-map.big .ms-map-f { margin-top: 8px; font-size: .78rem; white-space: normal; }
+@media (max-width: 600px) and (orientation: portrait) {
+  .ms-map { top: 58px; left: max(8px, env(safe-area-inset-left, 0px)); width: 126px; padding: 4px; }
+  .ms-map-h { font-size: .68rem; margin-bottom: 3px; }
+  .ms-map-badge { font-size: .5rem; }
+  .ms-map-grid { gap: 4px; }
+  .ms-map-f { font-size: .5rem; }
+}
+@media (max-height: 540px) and (orientation: landscape) {
+  .ms-map { top: 44px; left: max(8px, env(safe-area-inset-left, 0px)); width: 118px; padding: 4px; }
+  .ms-map-h { font-size: .66rem; margin-bottom: 2px; }
+  .ms-map-badge { font-size: .48rem; }
+  .ms-map-grid { gap: 4px; }
+  .ms-cell .ms-ic { font-size: .68rem; }
+  .ms-map-f { display: none; }
+  .ms-map.big .ms-map-f { display: block; }
+}
 @media (prefers-reduced-motion: reduce) { .b.act.glow { animation: none; } .card div { animation-duration: 2.2s; } }
 </style>
 
@@ -6094,7 +6178,1589 @@ body.is-fs .keys { display: none; }
     });
   }
 
-  const BUILD = [buildLaundry, buildLobby, buildDining, buildMall, buildAuditorium, buildSuites, buildCastle, buildGarden, buildCinema, buildMaths, buildMuseum, buildSwim, buildGym, buildPark, buildStadium];
+  /* ================= Piso 16: La discoteca (Michaente Yacksente) ================= */
+  function buildDisco(retry) {
+    newWorld(0x120826);
+    W.gomiOK = true;
+    W.bounds = { x0: -24, x1: 30, z0: -15, z1: 15 };
+    if (!S.plg) { S.plg = true; saveGame(); plgUI(); }
+
+    const PINK = 0xff3fa4, CYAN = 0x2de2e6, GOLD = 0xffd36b, VIO = 0x6a2ca0, DARK = 0x160b2e, LIME = 0x6bff9a;
+    const mk = (geo, c, x, y, z, parent, opt) => { const m = part(geo, c, opt); m.position.set(x, y, z); (parent || W.g).add(m); return m; };
+    const addWall = (x0, x1, z0, z1, h, col) => {
+      const m = part(new THREE.BoxGeometry(x1 - x0, h, z1 - z0), col, { noHull: true });
+      m.position.set((x0 + x1) / 2, h / 2, (z0 + z1) / 2); W.g.add(m);
+      const c = { x0: x0, x1: x1, z0: z0, z1: z1, on: true, wall: true }; W.colliders.push(c); return c;
+    };
+    const heeeHeee = () => {
+      SFX.tone(660, 1180, 0.14, 'triangle', 0.11, 0);
+      SFX.tone(1180, 1080, 0.15, 'sine', 0.10, 0.12);
+      SFX.tone(720, 1320, 0.12, 'triangle', 0.11, 0.30);
+      SFX.tone(1320, 1210, 0.20, 'sine', 0.10, 0.40);
+      SFX.tone(140, 60, 0.12, 'square', 0.06, 0.28);
+    };
+
+    /* ----- suelos y paredes ----- */
+    const dFloor = new THREE.Mesh(new THREE.PlaneGeometry(37, 30), new THREE.MeshLambertMaterial({ color: 0x1f113d }));
+    dFloor.rotation.x = -Math.PI / 2; dFloor.position.set(-5.5, 0, 0); W.g.add(dFloor);
+    const fFloor = new THREE.Mesh(new THREE.PlaneGeometry(17, 22), new THREE.MeshLambertMaterial({ color: 0x2b1745 }));
+    fFloor.rotation.x = -Math.PI / 2; fFloor.position.set(21.5, 0, 0); W.g.add(fFloor);
+    const rug = new THREE.Mesh(new THREE.PlaneGeometry(11, 4.4), new THREE.MeshLambertMaterial({ color: 0x9b1840 }));
+    rug.rotation.x = -Math.PI / 2; rug.position.set(22.5, 0.03, 0); W.g.add(rug);
+
+    /* paredes exteriores discoteca y antesala */
+    addWall(-24.8, -24, -15.5, 15.5, 9, DARK);
+    addWall(-24, 13, -15.8, -15, 9, DARK);
+    addWall(-24, 13, 15, 15.8, 9, DARK);
+    addWall(13, 30.5, -11.8, -11, 8, VIO);
+    addWall(13, 30.5, 11, 11.8, 8, VIO);
+    addWall(30, 30.8, -11.5, 11.5, 8, VIO);
+    /* tabique entre antesala y discoteca con hueco para las escaleras */
+    addWall(12.5, 13.5, -15.5, -3.2, 9, 0x26124d);
+    addWall(12.5, 13.5, 3.2, 15.5, 9, 0x26124d);
+    /* barandillas laterales de la escalera */
+    addWall(7, 18, -3.7, -3.2, 1.4, PINK);
+    addWall(7, 18, 3.2, 3.7, 1.4, PINK);
+
+    /* puerta luminosa cerrada hasta conseguir la llave */
+    const doorG = new THREE.Group(); W.g.add(doorG);
+    const dL = part(new THREE.BoxGeometry(0.5, 5.2, 3.1), 0x8a1c64, { noHull: true }); dL.position.set(13, 2.6, -1.6); doorG.add(dL);
+    const dR = part(new THREE.BoxGeometry(0.5, 5.2, 3.1), 0x8a1c64, { noHull: true }); dR.position.set(13, 2.6, 1.6); doorG.add(dR);
+    [-1.6, 1.6].forEach((z) => { const bar = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.2, 2.6), new THREE.MeshBasicMaterial({ color: GOLD })); bar.position.set(13, 2.6, z); doorG.add(bar); });
+    const doorLock = mk(new THREE.BoxGeometry(0.7, 0.9, 0.9), GOLD, 13.4, 2.2, 0, doorG, { noHull: true });
+    const doorCol = { x0: 12.1, x1: 13.9, z0: -3.2, z1: 3.2, on: true, wall: true }; W.colliders.push(doorCol);
+
+    /* escaleras de neón hacia la discoteca */
+    const stepCols = [PINK, CYAN, GOLD, LIME, 0xa86bff, PINK];
+    for (let i = 0; i < 6; i++) {
+      const h = (i + 1) * 0.3;
+      const sx1 = 18 - i * 0.85, sx2 = 8 + i * 0.85;
+      const m1 = new THREE.Mesh(new THREE.BoxGeometry(0.9, h, 6.2), new THREE.MeshLambertMaterial({ color: stepCols[i] }));
+      m1.position.set(sx1 - 0.42, h / 2, 0); W.g.add(m1);
+      const m2 = new THREE.Mesh(new THREE.BoxGeometry(0.9, h, 6.2), new THREE.MeshLambertMaterial({ color: stepCols[i] }));
+      m2.position.set(sx2 + 0.42, h / 2, 0); W.g.add(m2);
+    }
+    const landing = new THREE.Mesh(new THREE.BoxGeometry(2.2, 1.8, 6.2), new THREE.MeshLambertMaterial({ color: 0x3b1f6a }));
+    landing.position.set(13, 0.9, 0); W.g.add(landing);
+    W.hgt = (x, z) => {
+      if (z < -3.2 || z > 3.2) return 0;
+      if (x >= 12 && x <= 14) return 1.8;
+      if (x > 14 && x <= 18.2) return clamp((18.2 - x) / 4.2, 0, 1) * 1.8;
+      if (x >= 7.8 && x < 12) return clamp((x - 7.8) / 4.2, 0, 1) * 1.8;
+      return 0;
+    };
+
+    const sFoyer = sprite('ANTESALA VIP', '#ffd36b', 0.9, 34); sFoyer.position.set(14.6, 6.2, 0); W.g.add(sFoyer);
+    const sDisco = sprite('LA DISCOTECA', '#ff7ee0', 1.35, 38); sDisco.position.set(-1, 6.6, -14.2); W.g.add(sDisco);
+
+    /* ----- luces y pistas de baile LED ----- */
+    const tiles = [];
+    const tileCols = [PINK, CYAN, GOLD, LIME, 0x9b5de5, 0x00bbf9];
+    for (let ix = 0; ix < 9; ix++) {
+      for (let iz = 0; iz < 9; iz++) {
+        const matT = new THREE.MeshBasicMaterial({ color: tileCols[(ix + iz) % tileCols.length], transparent: true, opacity: 0.72 });
+        const t = new THREE.Mesh(new THREE.PlaneGeometry(1.92, 1.92), matT);
+        t.rotation.x = -Math.PI / 2;
+        t.position.set(-12.5 + ix * 2.1, 0.04, -9.4 + iz * 2.1);
+        W.g.add(t);
+        tiles.push({ m: matT, k: ix + iz });
+      }
+    }
+
+    const pL1 = new THREE.PointLight(PINK, 1.0, 32); pL1.position.set(-8, 6.5, -2); W.g.add(pL1);
+    const pL2 = new THREE.PointLight(CYAN, 1.0, 32); pL2.position.set(6, 6.5, 2); W.g.add(pL2);
+    const pL3 = new THREE.PointLight(0xffe0b0, 0.85, 26); pL3.position.set(22, 6, 0); W.g.add(pL3);
+
+    /* ----- bola de discoteca gigante + focos giratorios ----- */
+    const ballG = new THREE.Group(); ballG.position.set(0, 7.6, -1); W.g.add(ballG);
+    const rod = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, 4.5, 6), new THREE.MeshBasicMaterial({ color: 0x8888aa }));
+    rod.position.y = 2.6; ballG.add(rod);
+    const bCore = new THREE.Mesh(new THREE.SphereGeometry(1.7, 16, 12), new THREE.MeshLambertMaterial({ color: 0xeaf6ff, emissive: 0x334466 }));
+    ballG.add(bCore);
+    for (let i = 0; i < 48; i++) {
+      const phi = Math.acos(1 - 2 * (i + 0.5) / 48);
+      const th = Math.PI * (1 + Math.sqrt(5)) * i;
+      const fm = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.32, 0.08), new THREE.MeshBasicMaterial({ color: i % 3 === 0 ? 0xffffff : i % 3 === 1 ? 0x9be8ff : 0xffb3ef }));
+      fm.position.set(Math.sin(phi) * Math.cos(th) * 1.72, Math.cos(phi) * 1.72, Math.sin(phi) * Math.sin(th) * 1.72);
+      fm.lookAt(0, 0, 0); ballG.add(fm);
+    }
+    const beamsG = new THREE.Group(); beamsG.position.set(0, 7.6, -1); W.g.add(beamsG);
+    [PINK, CYAN, GOLD, LIME].forEach((col, i) => {
+      const cn = new THREE.Mesh(new THREE.ConeGeometry(2.6, 11, 10, 1, true), new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: 0.09, side: THREE.DoubleSide, depthWrite: false }));
+      cn.position.set(Math.cos(i * 1.57) * 2.5, -4.5, Math.sin(i * 1.57) * 2.5);
+      cn.rotation.z = Math.cos(i * 1.57) * 0.45; cn.rotation.x = -Math.sin(i * 1.57) * 0.45;
+      beamsG.add(cn);
+    });
+
+    /* cabina DJ + ecualizador + altavoces */
+    const dj = mk(new THREE.BoxGeometry(7.2, 1.5, 2.0), 0x22143d, -4, 0.75, -13.2);
+    W.colliders.push({ x0: -7.6, x1: -0.4, z0: -14.2, z1: -12.2, on: true });
+    [-5.6, -2.4].forEach((x) => { const d = new THREE.Mesh(new THREE.CylinderGeometry(0.75, 0.75, 0.1, 14), new THREE.MeshBasicMaterial({ color: 0x111118 })); d.position.set(x, 1.56, -13.2); W.g.add(d); });
+    const eqBars = [];
+    for (let i = 0; i < 12; i++) {
+      const bar = new THREE.Mesh(new THREE.BoxGeometry(0.42, 1, 0.18), new THREE.MeshBasicMaterial({ color: tileCols[i % tileCols.length] }));
+      bar.position.set(-7.2 + i * 0.62, 2.8, -14.7); W.g.add(bar); eqBars.push(bar);
+    }
+    [-12, 4].forEach((x) => {
+      mk(new THREE.BoxGeometry(2.0, 4.4, 1.6), 0x1a1a2a, x, 2.2, -13.4);
+      W.colliders.push({ x0: x - 1, x1: x + 1, z0: -14.2, z1: -12.6, on: true });
+      [1.4, 3.0].forEach((y) => { const sp = new THREE.Mesh(new THREE.CircleGeometry(0.62, 14), new THREE.MeshBasicMaterial({ color: 0x33334c })); sp.position.set(x, y, -12.56); W.g.add(sp); });
+    });
+
+    /* pedestal y botón 17 libre */
+    const ped = mk(new THREE.CylinderGeometry(0.95, 1.15, 1.1, 14), GOLD, 0, 0.55, -1);
+    const pedCol = { x0: -1.1, x1: 1.1, z0: -2.1, z1: 0.1, on: true }; W.colliders.push(pedCol);
+    const mkBtn17 = () => {
+      const g = new THREE.Group();
+      const b = part(new THREE.CylinderGeometry(0.55, 0.6, 0.25, 14), GOLD); b.position.y = 0.15; g.add(b);
+      const t = part(new THREE.CylinderGeometry(0.4, 0.4, 0.22, 14), 0xff4f7b); t.position.y = 0.36; g.add(t);
+      return g;
+    };
+    const pedBtn = mkBtn17(); pedBtn.position.set(0, 1.15, -1); W.g.add(pedBtn);
+    const dropBtn = mkBtn17(); dropBtn.visible = false; W.g.add(dropBtn);
+
+    /* llave de la antesala */
+    const keyMesh = new THREE.Group();
+    const kh = new THREE.Mesh(new THREE.TorusGeometry(0.32, 0.1, 8, 14), new THREE.MeshBasicMaterial({ color: GOLD })); kh.position.y = 0.5; keyMesh.add(kh);
+    const ks = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.9, 0.16), new THREE.MeshBasicMaterial({ color: GOLD })); ks.position.y = -0.1; keyMesh.add(ks);
+    const kt = new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.16, 0.16), new THREE.MeshBasicMaterial({ color: GOLD })); kt.position.set(0.22, -0.35, 0); keyMesh.add(kt);
+    keyMesh.visible = false; W.g.add(keyMesh);
+
+    /* efectos y sprites */
+    const stars = new THREE.Group();
+    for (let i = 0; i < 4; i++) stars.add(new THREE.Mesh(new THREE.OctahedronGeometry(0.26), new THREE.MeshBasicMaterial({ color: GOLD })));
+    stars.visible = false; W.g.add(stars);
+    const line = new THREE.Mesh(new THREE.BoxGeometry(2.2, 0.05, 1), new THREE.MeshBasicMaterial({ color: 0xff2a6d, transparent: true, opacity: 0.45, depthWrite: false }));
+    line.visible = false; line.position.y = 0.1; W.g.add(line);
+    const heeSpr = sprite('¡HEEE-HEEE!', '#ffe066', 1.15, 38);
+    heeSpr.visible = false; W.g.add(heeSpr);
+
+    /* elevador dentro de la discoteca (pared oeste) */
+    elevator(-23.3, 9, Math.PI / 2, 16);
+    spawnPickup('heart', 27, -8); spawnPickup('heart', -21, -12); spawnPickup('heart', -21, 12);
+
+    /* ----- estado de la planta ----- */
+    const B = {
+      sub: 'foyer', hasKey: false, keyDropped: false, keyX: 22, keyZ: 0, doorOpen: false,
+      foyerGhosts: [], hoods: [], boss: null, hatMesh: null, hatOn: true,
+      cycle: 0, maxHp: 240, roundStartHp: 240, t: 0, cd: 1.5, dashN: 0, aim: 0,
+      heeT: 0, stunT: 0, deb: [], dropPos: { x: 0, z: 2 },
+      startDrop: { x: 0, y: 7.2, z: -1 }, landDrop: { x: 0, z: 0 }, beatT: 0
+    };
+    W.flags.disco = B;
+    const hud = (t) => { $('floorname').textContent = 'Piso 16 · La discoteca' + (t ? ' · ' + t : ''); };
+    const showHee = (x, y, z, dur) => { heeSpr.position.set(x, y, z); heeSpr.visible = true; B.heeT = dur || 1.3; heeeHeee(); };
+
+    const spawnDebris = (mesh, x, y, z, vx, vy, vz, life) => {
+      mesh.position.set(x, y, z); W.g.add(mesh);
+      B.deb.push({ m: mesh, vx: vx, vy: vy, vz: vz, t: 0, life: life || 1.8 });
+    };
+
+    /* ----- fantasmas de la antesala (dan la llave) ----- */
+    [[20, -6], [24, 6], [26.5, -4], [21.5, 3]].forEach((q, i) => {
+      const gh = spawnGhost(i % 2 ? 'hat' : 'blob', q[0], q[1], { hp: 38, atk: 10, speed: 2.3, aggro: 18, acc: [PINK, CYAN, GOLD, LIME][i] });
+      gh.foyerD = true;
+      const glasses = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.24, 0.14), new THREE.MeshBasicMaterial({ color: 0x050510 }));
+      glasses.position.set(0, 1.32, 0.8); gh.g.add(glasses);
+      B.foyerGhosts.push(gh);
+    });
+
+    /* puerta de las escaleras */
+    const doorI = addInter(15.2, 0, 3.6, null, () => {
+      if (B.doorOpen) return;
+      if (!B.hasKey) { SFX.locked(); say('Necesitas la llave de los fantasmas de la antesala.', 3.5); return; }
+      B.doorOpen = true; doorI.label = null; doorCol.on = false; SFX.gateOpen();
+      let dtSum = 0; anim((dt) => { dtSum += dt; doorG.position.y = Math.min(6.2, dtSum * 4.5); return dtSum > 1.5; });
+      B.sub = 'freeBtn'; hud('¡Coge el botón 17!');
+      say('¡Puerta abierta! Sube las escaleras de neón hacia la discoteca.', 5);
+    });
+
+    /* ----- modelo de Michaente Yacksente ----- */
+    const mkHat = () => {
+      const h = new THREE.Group();
+      const brim = part(new THREE.CylinderGeometry(1.18, 1.24, 0.1, 18), 0x101018); brim.position.y = 0; h.add(brim);
+      const crown = part(new THREE.CylinderGeometry(0.62, 0.72, 0.76, 16), 0x101018); crown.position.y = 0.4; h.add(crown);
+      const band = new THREE.Mesh(new THREE.CylinderGeometry(0.73, 0.73, 0.16, 16), new THREE.MeshBasicMaterial({ color: 0xffffff })); band.position.y = 0.14; h.add(band);
+      return h;
+    };
+    const spawnMichaente = () => {
+      const g = spawnGhost('hat', 0, -1, { boss: true, name: 'Michaente Yacksente', hp: B.maxHp, atk: 15, scale: 1.3, speed: 0, aggro: 60 });
+      g.ext = true; g.inv = true; g.michaente = true; g.fd = 0; g.face = 0; g.max = B.maxHp; g.r = 1.35;
+      g.g.children.forEach((c) => { c.visible = false; });
+      const mg = new THREE.Group(); g.g.add(mg);
+      /* pantalón negro + zapatos con calcetín blanco */
+      const legs = [];
+      [-0.28, 0.28].forEach((lx) => {
+        const lg = new THREE.Group(); lg.position.set(lx, 0.9, 0); mg.add(lg);
+        const pant = part(new THREE.CylinderGeometry(0.16, 0.14, 0.85, 8), 0x11111a); pant.position.y = -0.35; lg.add(pant);
+        const sock = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.12, 0.18, 8), new THREE.MeshBasicMaterial({ color: 0xffffff })); sock.position.y = -0.78; lg.add(sock);
+        const shoe = part(new THREE.BoxGeometry(0.26, 0.16, 0.48), 0x0b0b12); shoe.position.set(0, -0.88, 0.12); lg.add(shoe);
+        legs.push(lg);
+      });
+      /* chaqueta brillante negra/plateada */
+      const torso = part(new THREE.BoxGeometry(1.05, 1.15, 0.65), 0x181826); torso.position.y = 1.48; mg.add(torso);
+      const shirt = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.85, 0.68), new THREE.MeshBasicMaterial({ color: 0xf4f4ff })); shirt.position.set(0, 1.5, 0.02); mg.add(shirt);
+      const stripe = new THREE.Mesh(new THREE.BoxGeometry(1.08, 0.16, 0.68), new THREE.MeshBasicMaterial({ color: 0xffd36b })); stripe.position.set(0, 1.75, 0); mg.add(stripe);
+      /* brazo derecho con guante blanco brillante */
+      const aL = part(new THREE.CylinderGeometry(0.11, 0.11, 0.85, 8), 0x181826); aL.position.set(-0.68, 1.55, 0.12); aL.rotation.z = 0.45; mg.add(aL);
+      const aR = part(new THREE.CylinderGeometry(0.11, 0.11, 0.85, 8), 0x181826); aR.position.set(0.68, 1.65, 0.25); aR.rotation.z = -0.55; aR.rotation.x = -0.5; mg.add(aR);
+      const glove = new THREE.Mesh(new THREE.SphereGeometry(0.18, 8, 6), new THREE.MeshBasicMaterial({ color: 0xffffff })); glove.position.set(0.95, 1.98, 0.55); mg.add(glove);
+      /* cabeza y rizos */
+      const head = part(new THREE.SphereGeometry(0.56, 14, 10), 0xebf2ff); head.position.y = 2.45; mg.add(head);
+      for (let i = -2; i <= 2; i++) {
+        const curl = part(new THREE.SphereGeometry(0.18, 7, 6), 0x12121e, { noHull: true });
+        curl.position.set(i * 0.2, 2.32, -0.45); mg.add(curl);
+      }
+      eyes(mg, 2.44, 0.52, 0.22, false);
+      const smile = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.08, 0.06), new THREE.MeshBasicMaterial({ color: 0x1a1026 })); smile.position.set(0, 2.24, 0.52); mg.add(smile);
+      /* gran sombrero que le tapa los ojos */
+      const hat = mkHat(); hat.position.set(0, 2.58, 0.16); hat.rotation.x = 0.28; mg.add(hat);
+      B.hatMesh = hat; B.hatOn = true; B.boss = g; B.mg = mg; B.legs = legs;
+      g.onLight = () => {
+        if (B.hatOn) { showHee(g.x, 4.8, g.z, 1.1); say('Michaente: ¡Mi sombrero me tapa los ojos! ¡Quítamelo con el CHUPÓN (C)!', 3.5); }
+      };
+      return g;
+    };
+
+    /* ----- objetivo del chupón sobre el sombrero ----- */
+    const hatT = plgTarget(0, 0, 2.35, () => { if (B.sub === 'fight' && B.hatOn) knockHatOff(); }, { on: false, follow: true, hold: 0.35 });
+    W.onPlunger = (p) => {
+      if (B.sub === 'fight' && B.hatOn && B.boss && !B.boss.dead && !B.boss.dying && Math.hypot(B.boss.x - p.x, B.boss.z - p.z) < 2.4) {
+        knockHatOff(); return 'stick';
+      }
+      return null;
+    };
+
+    /* ----- 10 fantasmas con capucha (1 lleva el botón) ----- */
+    const mkHood = () => {
+      const h = new THREE.Group();
+      const cone = part(new THREE.ConeGeometry(0.95, 1.65, 12), 0x2c1248); cone.position.y = 1.85; h.add(cone);
+      const rim = new THREE.Mesh(new THREE.TorusGeometry(0.84, 0.12, 6, 14), new THREE.MeshBasicMaterial({ color: PINK })); rim.rotation.x = Math.PI / 2; rim.position.y = 1.12; h.add(rim);
+      return h;
+    };
+    const spawnHoods = () => {
+      B.hoods = [];
+      const holder = Math.floor(Math.random() * 10);
+      for (let i = 0; i < 10; i++) {
+        const a = (i / 10) * Math.PI * 2;
+        const rx = -5 + Math.cos(a) * (7.5 + (i % 2) * 3.2);
+        const rz = -1 + Math.sin(a) * (6.2 + (i % 2) * 2.5);
+        const gh = spawnGhost('blob', clamp(rx, -20, 8), clamp(rz, -11, 11), { hp: 34, atk: 10, speed: 2.1 + B.cycle * 0.25, aggro: 16, acc: tileCols[i % tileCols.length] });
+        gh.discoHood = true; gh.hooded = true; gh.inv = true; gh.hasBtn = (i === holder);
+        const hd = mkHood(); gh.g.add(hd); gh.hoodMesh = hd;
+        if (gh.hasBtn) {
+          const glint = new THREE.Mesh(new THREE.OctahedronGeometry(0.22), new THREE.MeshBasicMaterial({ color: GOLD }));
+          glint.position.set(0, 2.95, 0); gh.g.add(glint); gh.glint = glint;
+        }
+        B.hoods.push(gh);
+      }
+      hud('Capuchas 10/10');
+    };
+
+    const throwDisc = (x, z, a, sp) => {
+      const d = new THREE.Group();
+      const vinyl = new THREE.Mesh(new THREE.CylinderGeometry(0.62, 0.62, 0.08, 16), new THREE.MeshBasicMaterial({ color: 0x0f0f1a }));
+      const label = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.24, 0.1, 12), new THREE.MeshBasicMaterial({ color: Math.random() < 0.5 ? PINK : CYAN }));
+      const hole = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 0.12, 8), new THREE.MeshBasicMaterial({ color: 0xffffff }));
+      d.add(vinyl, label, hole); d.position.set(x, 1.4, z); W.g.add(d);
+      W.proj.push({ g: d, x: x, z: z, vx: Math.sin(a) * sp, vz: Math.cos(a) * sp, life: 4, onBlow: () => beep(320, 0.08, 'square', 0.05) });
+    };
+
+    const startHoodCycle = (first) => {
+      B.cycle++;
+      B.sub = 'rise'; B.t = 0; B.hatOn = true; B.dashState = null;
+      if (B.hatMesh) B.hatMesh.visible = true;
+      if (B.boss) { B.boss.inv = true; B.boss.dormant = true; B.boss.stun = 0; B.boss.startPos = { x: B.boss.x, y: B.boss.g.position.y, z: B.boss.z }; }
+      stars.visible = false; line.visible = false; dropBtn.visible = false;
+      showCard(first ? '¡MICHAENTE YACKSENTE!' : '¡OTRA VEZ!', first ? '¡Te quita el botón y sube a la bola!' : '¡Vuelve a esconder el botón!');
+      shake = 0.6;
+      if (first) SFX.kingAppear();
+      else heeeHeee();
+    };
+
+    const knockHatOff = () => {
+      if (!B.hatOn || !B.boss) return;
+      B.hatOn = false;
+      if (B.hatMesh) B.hatMesh.visible = false;
+      const flying = mkHat();
+      spawnDebris(flying, B.boss.x, 3.6, B.boss.z, (Math.random() - 0.5) * 4, 9, (Math.random() - 0.5) * 4, 2.2);
+      B.boss.inv = false; B.boss.stun = 5.6; B.stunT = 5.6; B.roundStartHp = B.boss.hp;
+      B.sub = 'stun'; line.visible = false; stars.visible = true;
+      shake = 0.5; beep(780, 0.2, 'triangle', 0.09);
+      showCard('¡SOMBRERO FUERA!', '¡ASPÍRALO AHORA!');
+      hud('¡ASPÍRALO!');
+      say('¡Le quitaste el sombrero con el chupón! ¡ASPÍRALO antes de que recupere el ritmo!', 4);
+    };
+
+    /* botón libre en el pedestal */
+    const pedI = addInter(0, 1.3, 3.0, 'Coger el botón 17', () => {
+      if (B.sub !== 'freeBtn') return;
+      pedI.label = null; pedBtn.visible = false;
+      spawnMichaente();
+      startHoodCycle(true);
+      say('¡Michaente Yacksente se llevó el botón 17 y se subió a la bola! Sopla (G) para quitar la capucha a los 10 fantasmas y aspíralos.', 8);
+    });
+
+    /* soplar quita las capuchas */
+    W.onBlow = () => {
+      if (B.sub !== 'hoods') return;
+      const fx = Math.sin(P.face), fz = Math.cos(P.face);
+      let blew = 0;
+      B.hoods.forEach((gh) => {
+        if (gh.dead || gh.dying || !gh.hooded) return;
+        const dx = gh.x - P.x, dz = gh.z - P.z, d = Math.hypot(dx, dz);
+        if (d < 8.5 && Math.abs(angDiff(Math.atan2(dx, dz), P.face)) < 1.15) {
+          gh.hooded = false; gh.inv = false; gh.stun = 1.6; gh.flash = 1;
+          if (gh.hoodMesh) gh.hoodMesh.visible = false;
+          spawnDebris(mkHood(), gh.x, 1.8, gh.z, fx * 5 + (Math.random() - 0.5) * 2, 7, fz * 5 + (Math.random() - 0.5) * 2, 1.6);
+          blew++;
+        }
+      });
+      if (blew) { beep(640, 0.14, 'triangle', 0.08); say(blew > 1 ? '¡' + blew + ' capuchas quitadas! ¡Aspíralos!' : '¡Capucha fuera! ¡Ahora aspíralo!', 2.5); }
+    };
+
+    /* muertes de fantasmas y jefe */
+    W.onKill = (gh) => {
+      if (gh.foyerD) {
+        const left = B.foyerGhosts.filter((o) => !o.dead && !o.dying).length;
+        hud('Fantasmas ' + (4 - left) + '/4');
+        if (left === 0 && !B.keyDropped) {
+          B.keyDropped = true; B.keyX = gh.x; B.keyZ = gh.z;
+          keyMesh.position.set(gh.x, 1.0, gh.z); keyMesh.visible = true;
+          SFX.pickup('fuse');
+          say('¡Soltaron la llave de la discoteca! Cógela y ve a las escaleras.', 5);
+        }
+      } else if (gh.discoHood) {
+        if (B.sub !== 'hoods') return;
+        if (gh.hasBtn) {
+          B.hoods.forEach((o) => { if (o !== gh && !o.dead && !o.dying) { o.dying = true; o.dtime = 0; o.inv = true; } });
+          B.dropPos = { x: clamp(gh.x, -18, 6), z: clamp(gh.z, -10, 9) };
+          dropBtn.position.set(B.dropPos.x, 1.0, B.dropPos.z); dropBtn.visible = true;
+          B.sub = 'drop'; B.t = 0;
+          if (B.boss) {
+            const ang = Math.atan2(P.x - B.dropPos.x, P.z - B.dropPos.z);
+            B.landDrop = { x: clamp(B.dropPos.x - Math.sin(ang) * 5.5, -20, 8), z: clamp(B.dropPos.z - Math.cos(ang) * 5.5, -11, 10) };
+          }
+          showCard('¡AQUÍ ESTÁ EL BOTÓN!', '¡Michaente baja de la bola!');
+          shake = 0.5;
+          say('¡Ese fantasma tenía el botón 17! ¡Cuidado, Michaente baja haciendo moonwalk!', 5);
+        } else {
+          const left = B.hoods.filter((o) => !o.dead && !o.dying).length;
+          hud('Capuchas ' + left + '/10');
+          say('Este no tenía el botón... ¡Sigue buscando!', 2);
+        }
+      } else if (gh.michaente) {
+        B.sub = 'done'; stars.visible = false; line.visible = false; hatT.on = false; dropBtn.visible = false;
+        spawnPickup('button', gh.x, gh.z, 17);
+        for (let i = 0; i < 16; i++) {
+          const c = new THREE.Mesh(new THREE.OctahedronGeometry(0.28), new THREE.MeshBasicMaterial({ color: tileCols[i % tileCols.length] }));
+          spawnDebris(c, 0, 7.2, -1, (Math.random() - 0.5) * 14, 4 + Math.random() * 8, (Math.random() - 0.5) * 14, 3.0);
+        }
+        showCard('¡FIN DEL SHOW!', '¡Botón 17 conseguido!');
+        hud('¡Victoria!');
+        heeeHeee();
+        say('¡Derrotaste a Michaente Yacksente! Coge el botón 17 y ve al ascensor.', 7);
+      }
+    };
+
+    W.start = { x: 25, z: 0 };
+    W.hint = '¡Bienvenido a la discoteca! Aspira a los fantasmas de la antesala para conseguir la llave de las escaleras.';
+    hud('Antesala');
+
+    /* ----- bucle principal de la discoteca ----- */
+    anim((dt) => {
+      /* animaciones ambientales */
+      ballG.rotation.y += dt * 0.9; beamsG.rotation.y -= dt * 0.7;
+      B.beatT += dt;
+      tiles.forEach((o) => { o.m.color.setHex(tileCols[(o.k + Math.floor(TT * 2.2)) % tileCols.length]); });
+      eqBars.forEach((bar, i) => { const s = 0.6 + Math.abs(Math.sin(TT * 5 + i * 0.7)) * 2.8; bar.scale.y = s; bar.position.y = 2.0 + s / 2; });
+      if (pedBtn.visible) pedBtn.rotation.y += dt * 2.2;
+      if (dropBtn.visible) { dropBtn.rotation.y += dt * 3; dropBtn.position.y = 1.0 + Math.sin(TT * 5) * 0.14; }
+      if (B.heeT > 0) { B.heeT -= dt; heeSpr.position.y += dt * 0.6; if (B.heeT <= 0) heeSpr.visible = false; }
+      B.deb = B.deb.filter((d) => {
+        d.t += dt; d.vy -= 18 * dt; d.m.position.x += d.vx * dt; d.m.position.z += d.vz * dt;
+        d.m.position.y = Math.max(0.25, d.m.position.y + d.vy * dt); d.m.rotation.x += dt * 6; d.m.rotation.z += dt * 4;
+        if (d.t > d.life) { W.g.remove(d.m); return false; } return true;
+      });
+      if (S.mode !== 'play' || !P || P.dead) return false;
+
+      /* mantener fantasmas dentro de su sala */
+      W.ghosts.forEach((o) => {
+        if (o.dead || o.dying) return;
+        if (o.foyerD) { o.x = clamp(o.x, 15.2, 28.8); o.z = clamp(o.z, -9.8, 9.8); }
+        else if (o.discoHood) {
+          o.x = clamp(o.x, -22.2, 10.6); o.z = clamp(o.z, -13.2, 13.2);
+          if (o.glint) { o.glint.rotation.y += dt * 4; o.glint.visible = Math.sin(TT * 5) > 0.72; }
+        }
+      });
+
+      /* recoger llave de la antesala */
+      if (B.keyDropped && !B.hasKey) {
+        keyMesh.rotation.y += dt * 2.5; keyMesh.position.y = 1.0 + Math.sin(TT * 4) * 0.12;
+        if (Math.hypot(B.keyX - P.x, B.keyZ - P.z) < 1.6) {
+          B.hasKey = true; keyMesh.visible = false; SFX.pickup('key');
+          doorI.label = 'Abrir escaleras a la discoteca'; hud('¡Sube las escaleras!');
+          say('¡Llave conseguida! Ve a la puerta de las escaleras y pulsa ACTUAR.', 5);
+        }
+      }
+      if (B.sub === 'foyer' && B.hasKey && !B.doorOpen) doorI.label = 'Abrir escaleras a la discoteca';
+
+      const g = B.boss;
+      hatT.on = !!(g && !g.dead && !g.dying && B.sub === 'fight' && B.hatOn);
+      if (g) { hatT.x = g.x; hatT.z = g.z; }
+      if (!g || g.dead || g.dying) return false;
+
+      /* animación piernas moonwalk */
+      const animLegs = (sp, moon) => {
+        if (!B.legs) return;
+        B.legs[0].rotation.x = Math.sin(TT * sp) * (moon ? -0.55 : 0.4);
+        B.legs[1].rotation.x = -Math.sin(TT * sp) * (moon ? -0.55 : 0.4);
+      };
+
+      if (B.sub === 'rise') {
+        B.t += dt; const k = Math.min(1, B.t / 1.1);
+        const s = g.startPos || { x: 0, y: 1, z: -1 };
+        g.x = s.x + (0 - s.x) * k; g.z = s.z + (-1 - s.z) * k;
+        g.g.position.set(g.x, s.y + (7.0 - s.y) * k + Math.sin(k * Math.PI) * 2.2, g.z);
+        if (k >= 1) { B.sub = 'hoods'; spawnHoods(); }
+      } else if (B.sub === 'hoods') {
+        g.x = 0; g.z = -1; g.dormant = true; g.inv = true;
+        g.g.position.set(0, 7.2 + Math.sin(TT * 3) * 0.16, -1);
+        g.g.rotation.y += dt * 1.4;
+        animLegs(4, false);
+      } else if (B.sub === 'drop') {
+        B.t += dt; const k = Math.min(1, B.t / 0.9);
+        g.x = B.landDrop.x * k; g.z = -1 + (B.landDrop.z + 1) * k;
+        g.g.position.set(g.x, 7.2 * (1 - k) + 1.0 * k, g.z);
+        if (k >= 1) {
+          B.sub = 'snatch'; B.t = 0; g.dormant = false; g.inv = true;
+          showHee(g.x, 4.9, g.z, 1.5);
+          showCard('¡HEEE-HEEE!', 'Michaente hace el moonwalk');
+          say('Michaente Yacksente: ¡HEEE-HEEE! ¡Me lo llevo! Esquiva sus discos y moonwalk, y quítale el sombrero con el CHUPÓN (C).', 7);
+        }
+      } else if (B.sub === 'snatch') {
+        /* desliza hacia atrás haciendo moonwalk hasta el botón caído */
+        const dx = B.dropPos.x - g.x, dz = B.dropPos.z - g.z, d = Math.hypot(dx, dz);
+        g.fd = Math.atan2(-dx, -dz); /* mira en dirección contraria al avance -> ¡MOONWALK! */
+        animLegs(14, true);
+        if (d > 0.6) {
+          const sp = Math.min(d, 7.5 * dt);
+          g.x += dx / d * sp; g.z += dz / d * sp;
+          if (Math.random() < dt * 18) {
+            const gl = new THREE.Mesh(new THREE.OctahedronGeometry(0.14), new THREE.MeshBasicMaterial({ color: GOLD }));
+            spawnDebris(gl, g.x, 0.4, g.z, (Math.random() - 0.5) * 1.5, 1.8, (Math.random() - 0.5) * 1.5, 0.5);
+          }
+        } else {
+          dropBtn.visible = false; B.sub = 'fight'; B.cd = 1.2; B.dashN = 0;
+          hud('¡Quítale el sombrero!');
+        }
+      } else if (B.sub === 'fight') {
+        g.dormant = false; g.inv = B.hatOn;
+        g.x = clamp(g.x, -22, 10); g.z = clamp(g.z, -12.8, 12.8);
+        const dx = P.x - g.x, dz = P.z - g.z, d = Math.max(0.01, Math.hypot(dx, dz)), toP = Math.atan2(dx, dz);
+        const lvl = Math.min(3, B.cycle);
+        B.cd -= dt;
+        if (B.dashState === 'tele') {
+          g.fd = B.aim + Math.PI; animLegs(10, true);
+          line.visible = true; line.position.set(g.x + Math.sin(B.aim) * 9, 0.1, g.z + Math.cos(B.aim) * 9);
+          line.scale.z = 18; line.rotation.y = B.aim;
+          if (B.cd <= 0) {
+            B.dashState = 'go'; B.cd = 0.85; B.hitDash = false; line.visible = false;
+            showHee(g.x, 4.9, g.z, 0.9);
+          }
+        } else if (B.dashState === 'go') {
+          const sp = 14.5 + lvl * 1.8;
+          g.fd = B.aim + Math.PI; animLegs(22, true);
+          g.x = clamp(g.x + Math.sin(B.aim) * sp * dt, -22, 10);
+          g.z = clamp(g.z + Math.cos(B.aim) * sp * dt, -12.8, 12.8);
+          if (Math.random() < dt * 26) {
+            const gl = new THREE.Mesh(new THREE.OctahedronGeometry(0.16), new THREE.MeshBasicMaterial({ color: Math.random() < 0.5 ? GOLD : CYAN }));
+            spawnDebris(gl, g.x, 0.35, g.z, (Math.random() - 0.5) * 2, 2.2, (Math.random() - 0.5) * 2, 0.55);
+          }
+          if (!B.hitDash && d < 2.0) { B.hitDash = true; hurt(15); }
+          if (B.cd <= 0) { B.dashState = null; B.cd = 1.6 - lvl * 0.18; }
+        } else {
+          g.fd = toP; animLegs(5, false);
+          if (B.cd <= 0) {
+            B.dashN++;
+            if (B.dashN % 2 === 1) {
+              const cnt = lvl >= 2 ? 5 : 3;
+              for (let i = 0; i < cnt; i++) throwDisc(g.x, g.z, toP + (i - (cnt - 1) / 2) * 0.32, 7.2 + lvl * 0.8);
+              beep(260, 0.14, 'sawtooth', 0.06);
+              B.cd = 1.9 - lvl * 0.15;
+            } else {
+              B.dashState = 'tele'; B.aim = toP; B.cd = 0.85;
+              beep(480, 0.12, 'triangle', 0.06);
+            }
+          }
+        }
+      } else if (B.sub === 'stun') {
+        B.stunT -= dt; g.stun = Math.max(g.stun, 0.2);
+        stars.visible = true; stars.position.set(g.x, 4.9, g.z);
+        stars.children.forEach((c, i) => { const a = TT * 4 + i * 1.57; c.position.set(Math.cos(a) * 1.3, Math.sin(TT * 5 + i) * 0.16, Math.sin(a) * 1.3); c.rotation.y = TT * 4; });
+        const dealt = B.roundStartHp - g.hp;
+        if (B.stunT <= 0 || dealt >= 88) {
+          startHoodCycle(false);
+          say('Michaente: ¡HEEE-HEEE! ¡Volvamos a empezar el espectáculo!', 4);
+        }
+      }
+      return false;
+    });
+  }
+
+  /* ================= Piso 15: Las suites mágicas (Fantasma Mago) ================= */
+  function buildMagicSuites(retry) {
+    newWorld(0x180e30);
+    W.gomiOK = true;
+    if (!S.plg) { S.plg = true; saveGame(); plgUI(); }
+
+    const GOLD = 0xffd36b, MAG = 0xc84bff, CYAN = 0x48e5ff, RED = 0xe8486a, VIO = 0x5c2d91;
+    const RW = 22, RD = 18, SX = 46, SZ = 40;
+    const ROOM_INFO = [
+      { n: 'Vestíbulo Mágico', f: '#3d245e', f2: '#2e1a4a', w: 0x4d2d73, l: 0xffd9a0 },
+      { n: 'Suite de las Camas Voladoras', f: '#283268', f2: '#1f2854', w: 0x344180, l: 0xaad4ff },
+      { n: 'Suite de los Espejos', f: '#1e4a5a', f2: '#163845', w: 0x2a6175, l: 0x9ef7ff },
+      { n: 'Suite del Reloj Loco', f: '#5a3228', f2: '#46261d', w: 0x6e3d30, l: 0xffcf8f },
+      { n: 'Salón Central', f: '#4a1b4f', f2: '#36133b', w: 0x632568, l: 0xffb3ff },
+      { n: 'Suite de la Biblioteca Flotante', f: '#3d2f24', f2: '#2e231a', w: 0x523e2f, l: 0xffe0a8 },
+      { n: 'Suite de las Tazas Bailarinas', f: '#5a2248', f2: '#451936', w: 0x702a59, l: 0xffa8e2 },
+      { n: 'Suite de los Cuadros Vivos', f: '#284a36', f2: '#1e3829', w: 0x336045, l: 0xaaffc8 },
+      { n: '¡Habitación del Revés!', f: '#162040', f2: '#231048', w: 0x25144e, l: 0x7cf7ff }
+    ];
+    const rc = (i) => ({ cx: (i % 3 - 1) * SX, cz: (Math.floor(i / 3) - 1) * SZ });
+    const mk = (geo, c, x, y, z, parent, opt) => { const m = part(geo, c, opt); m.position.set(x, y, z); (parent || W.g).add(m); return m; };
+    const mkBed = (x, y, z, col, inv) => {
+      const b = new THREE.Group(); b.position.set(x, y, z); if (inv) b.rotation.z = Math.PI;
+      /* marco de madera con postes y colcha detallada */
+      mk(new THREE.BoxGeometry(2.7, 0.48, 3.7), 0x5c3318, 0, 0.46, 0, b, { noHull: true });
+      mk(new THREE.BoxGeometry(2.4, 0.36, 3.35), col || 0xd63a66, 0, 0.82, 0, b, { noHull: true });
+      mk(new THREE.BoxGeometry(2.46, 0.14, 1.35), GOLD, 0, 0.96, 0.78, b, { noHull: true });
+      mk(new THREE.BoxGeometry(1.95, 0.28, 0.78), 0xf7f4ff, 0, 1.12, -1.08, b, { noHull: true });
+      mk(new THREE.BoxGeometry(2.7, 1.55, 0.26), 0x45240e, 0, 1.0, -1.78, b, { noHull: true });
+      mk(new THREE.BoxGeometry(2.7, 0.92, 0.22), 0x45240e, 0, 0.7, 1.78, b, { noHull: true });
+      [[-1.25, -1.75], [1.25, -1.75], [-1.25, 1.75], [1.25, 1.75]].forEach(([px, pz]) => {
+        mk(new THREE.SphereGeometry(0.18, 8, 6), GOLD, px, pz < 0 ? 1.85 : 1.24, pz, b, { noHull: true });
+      });
+      W.g.add(b); return b;
+    };
+
+    /* texturas procedurales para mejores gráficos sin recursos externos */
+    const mkRugTex = (bg, border, starCol) => {
+      const cv = document.createElement('canvas'); cv.width = 256; cv.height = 256;
+      const ctx = cv.getContext('2d');
+      ctx.fillStyle = bg; ctx.fillRect(0, 0, 256, 256);
+      ctx.strokeStyle = border; ctx.lineWidth = 14; ctx.strokeRect(10, 10, 236, 236);
+      ctx.lineWidth = 4; ctx.strokeRect(28, 28, 200, 200);
+      ctx.strokeStyle = starCol; ctx.lineWidth = 5;
+      ctx.beginPath(); ctx.arc(128, 128, 68, 0, Math.PI * 2); ctx.stroke();
+      ctx.beginPath(); ctx.arc(128, 128, 48, 0, Math.PI * 2); ctx.stroke();
+      for (let k = 0; k < 8; k++) {
+        const a = k * Math.PI / 4;
+        ctx.beginPath(); ctx.moveTo(128 + Math.cos(a) * 48, 128 + Math.sin(a) * 48);
+        ctx.lineTo(128 + Math.cos(a) * 68, 128 + Math.sin(a) * 68); ctx.stroke();
+      }
+      ctx.fillStyle = starCol;
+      ctx.beginPath();
+      for (let k = 0; k < 10; k++) {
+        const a = k * Math.PI / 5 - Math.PI / 2, r = k % 2 === 0 ? 32 : 14;
+        ctx[k === 0 ? 'moveTo' : 'lineTo'](128 + Math.cos(a) * r, 128 + Math.sin(a) * r);
+      }
+      ctx.closePath(); ctx.fill();
+      return new THREE.CanvasTexture(cv);
+    };
+    const mkClockTex = () => {
+      const cv = document.createElement('canvas'); cv.width = 512; cv.height = 512;
+      const ctx = cv.getContext('2d');
+      ctx.fillStyle = '#fff1cf'; ctx.beginPath(); ctx.arc(256, 256, 248, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = '#6e4515'; ctx.lineWidth = 18; ctx.stroke();
+      ctx.strokeStyle = '#b37a24'; ctx.lineWidth = 6; ctx.beginPath(); ctx.arc(256, 256, 214, 0, Math.PI * 2); ctx.stroke();
+      const nums = ['XII', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI'];
+      ctx.fillStyle = '#2a1238'; ctx.font = 'bold 38px Georgia, serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      for (let k = 0; k < 12; k++) {
+        const a = k * Math.PI / 6 - Math.PI / 2;
+        ctx.fillText(nums[k], 256 + Math.cos(a) * 176, 256 + Math.sin(a) * 176);
+        ctx.strokeStyle = '#2a1238'; ctx.lineWidth = 5;
+        ctx.beginPath(); ctx.moveTo(256 + Math.cos(a) * 204, 256 + Math.sin(a) * 204);
+        ctx.lineTo(256 + Math.cos(a) * 218, 256 + Math.sin(a) * 218); ctx.stroke();
+      }
+      ctx.fillStyle = '#7030a0'; ctx.beginPath(); ctx.arc(256, 256, 18, 0, Math.PI * 2); ctx.fill();
+      return new THREE.CanvasTexture(cv);
+    };
+    const mkPortalTex = (c1, c2) => {
+      const cv = document.createElement('canvas'); cv.width = 128; cv.height = 192;
+      const ctx = cv.getContext('2d');
+      const gr = ctx.createRadialGradient(64, 96, 8, 64, 96, 98);
+      gr.addColorStop(0, '#ffffff'); gr.addColorStop(0.35, c1); gr.addColorStop(1, c2);
+      ctx.fillStyle = gr; ctx.fillRect(0, 0, 128, 192);
+      ctx.strokeStyle = 'rgba(255,255,255,0.5)'; ctx.lineWidth = 4;
+      for (let r = 18; r < 82; r += 16) {
+        ctx.beginPath(); ctx.ellipse(64, 96, r * 0.72, r * 1.15, 0, 0, Math.PI * 2); ctx.stroke();
+      }
+      return new THREE.CanvasTexture(cv);
+    };
+    const mkArtTex = (kind) => {
+      const cv = document.createElement('canvas'); cv.width = 128; cv.height = 160;
+      const ctx = cv.getContext('2d');
+      ctx.fillStyle = ['#1a1640', '#2b1038', '#0e2d3b', '#381e12'][kind % 4]; ctx.fillRect(0, 0, 128, 160);
+      if (kind % 4 === 0) {
+        ctx.fillStyle = '#ffe588'; ctx.beginPath(); ctx.arc(64, 68, 34, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#1a1640'; ctx.beginPath(); ctx.arc(78, 58, 28, 0, Math.PI * 2); ctx.fill();
+      } else if (kind % 4 === 1) {
+        ctx.fillStyle = '#f8f5ff'; ctx.beginPath(); ctx.ellipse(64, 80, 44, 24, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#c84bff'; ctx.beginPath(); ctx.arc(64, 80, 18, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#000'; ctx.beginPath(); ctx.arc(64, 80, 8, 0, Math.PI * 2); ctx.fill();
+      } else if (kind % 4 === 2) {
+        ctx.strokeStyle = '#7cf7ff'; ctx.lineWidth = 6;
+        for (let r = 10; r < 52; r += 12) { ctx.beginPath(); ctx.arc(64, 80, r, 0, Math.PI * 1.5 + r * 0.1); ctx.stroke(); }
+      } else {
+        ctx.fillStyle = '#ffd36b'; ctx.beginPath();
+        for (let k = 0; k < 10; k++) {
+          const a = k * Math.PI / 5 - Math.PI / 2, r = k % 2 ? 16 : 42;
+          ctx[k === 0 ? 'moveTo' : 'lineTo'](64 + Math.cos(a) * r, 80 + Math.sin(a) * r);
+        }
+        ctx.closePath(); ctx.fill();
+      }
+      return new THREE.CanvasTexture(cv);
+    };
+    const mkChandelier = (x, y, z, inv, col) => {
+      const ch = new THREE.Group(); ch.position.set(x, y, z); if (inv) ch.rotation.z = Math.PI;
+      mk(new THREE.CylinderGeometry(0.08, 0.08, 1.3, 6), GOLD, 0, 0.65, 0, ch, { noHull: true });
+      const hoop = new THREE.Mesh(new THREE.TorusGeometry(1.5, 0.11, 8, 20), new THREE.MeshBasicMaterial({ color: GOLD }));
+      hoop.rotation.x = Math.PI / 2; ch.add(hoop);
+      for (let k = 0; k < 6; k++) {
+        const a = k * Math.PI / 3;
+        mk(new THREE.CylinderGeometry(0.09, 0.1, 0.42, 6), 0xfff8e6, Math.cos(a) * 1.5, 0.25, Math.sin(a) * 1.5, ch, { noHull: true });
+        const flm = new THREE.Mesh(new THREE.OctahedronGeometry(0.14), new THREE.MeshBasicMaterial({ color: col || 0xffe066 }));
+        flm.position.set(Math.cos(a) * 1.5, 0.56, Math.sin(a) * 1.5); ch.add(flm);
+      }
+      const gem = new THREE.Mesh(new THREE.OctahedronGeometry(0.32), new THREE.MeshBasicMaterial({ color: col || MAG }));
+      gem.position.y = -0.35; ch.add(gem);
+      W.g.add(ch); return ch;
+    };
+    const mkTeacup = (x, y, z, col) => {
+      const cg = new THREE.Group(); cg.position.set(x, y, z);
+      const saucer = part(new THREE.CylinderGeometry(1.65, 1.35, 0.18, 18), 0xf6f2ff, { noHull: true }); saucer.position.y = 0.09; cg.add(saucer);
+      const body = part(new THREE.CylinderGeometry(1.18, 0.78, 1.3, 18), col, { noHull: true }); body.position.y = 0.82; cg.add(body);
+      const rim = new THREE.Mesh(new THREE.TorusGeometry(1.18, 0.08, 8, 18), new THREE.MeshBasicMaterial({ color: GOLD }));
+      rim.rotation.x = Math.PI / 2; rim.position.y = 1.46; cg.add(rim);
+      const handle = new THREE.Mesh(new THREE.TorusGeometry(0.45, 0.1, 8, 14, Math.PI * 1.4), new THREE.MeshBasicMaterial({ color: GOLD }));
+      handle.position.set(1.1, 0.88, 0); handle.rotation.z = -Math.PI * 0.7; cg.add(handle);
+      const tea = new THREE.Mesh(new THREE.CircleGeometry(1.05, 16), new THREE.MeshBasicMaterial({ color: 0x6b2f1a }));
+      tea.rotation.x = -Math.PI / 2; tea.position.y = 1.35; cg.add(tea);
+      W.g.add(cg); return cg;
+    };
+
+    const B = {
+      room: 0, scrambled: false, metWizard: false, scrambleCount: 0, roomGrace: 0.9,
+      gravK: 0, ringActive: false, sub: 'explore', t: 0, cd: 1.5,
+      boss: null, maxHp: 340, roundStartHp: 340, cycle: 0,
+      hats: [], hatTargets: [], hatRevealed: [false, false, false], realHat: 1,
+      swaps: [], swapIdx: 0, swapT: 0, swapDur: 0.26, reshuffleT: 0,
+      bombs: [], bolts: [], boltCd: 2.0, deb: [], floaters: [], vanishers: [],
+      portals: [], hazards: [], spinRings: [], flames: [],
+      doors: [], roomGhosts: [], stunT: 0, won: false, rescued: false, wasInv: false,
+      visited: new Set([0])
+    };
+    W.flags.magic = B;
+
+    const magicBurst = (x, y, z, col, n) => {
+      for (let i = 0; i < (n || 10); i++) {
+        const m = new THREE.Mesh(new THREE.OctahedronGeometry(0.22), new THREE.MeshBasicMaterial({ color: col }));
+        m.position.set(x, y, z); W.g.add(m);
+        B.deb.push({ m: m, vx: (Math.random() - 0.5) * 9, vy: 2 + Math.random() * 6, vz: (Math.random() - 0.5) * 9, t: 0, life: 0.9 + Math.random() * 0.5 });
+      }
+    };
+    const makeCountdownSprite = () => {
+      const cv = document.createElement('canvas'); cv.width = 128; cv.height = 96;
+      const ctx = cv.getContext('2d');
+      const tex = new THREE.CanvasTexture(cv);
+      const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true }));
+      sp.scale.set(1.7, 1.3, 1);
+      let last = -1;
+      const setNum = (n) => {
+        if (n === last) return; last = n;
+        ctx.clearRect(0, 0, 128, 96);
+        ctx.fillStyle = n <= 3 ? '#ff2a4b' : '#241046';
+        ctx.strokeStyle = '#ffd36b'; ctx.lineWidth = 8;
+        ctx.fillRect(16, 12, 96, 72); ctx.strokeRect(16, 12, 96, 72);
+        ctx.fillStyle = n <= 3 ? '#fff' : '#ffe066';
+        ctx.font = 'bold 52px Arial, sans-serif';
+        ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.fillText(String(n), 64, 50);
+        tex.needsUpdate = true;
+      };
+      setNum(10);
+      return { sp: sp, setNum: setNum };
+    };
+
+    /* ----- construir las 9 habitaciones ----- */
+    const roomLights = [], ringGroup = new THREE.Group(), centerDecor = new THREE.Group();
+    const room4 = rc(4);
+    ringGroup.position.set(room4.cx, 0, room4.cz); ringGroup.visible = false; W.g.add(ringGroup);
+    centerDecor.position.set(room4.cx, 0, room4.cz); W.g.add(centerDecor);
+
+    const rugTexMain = mkRugTex('#4c1c6e', '#ffd36b', '#ff8af0');
+    const rugTexInv = mkRugTex('#16325c', '#48e5ff', '#c84bff');
+    const clockTex = mkClockTex();
+    const portalTexMag = mkPortalTex('#ff94f6', '#3d1066');
+    const portalTexCyan = mkPortalTex('#8ff7ff', '#103466');
+
+    for (let i = 0; i < 9; i++) {
+      const info = ROOM_INFO[i], { cx, cz } = rc(i);
+      const fl = new THREE.Mesh(new THREE.PlaneGeometry(RW, RD), new THREE.MeshLambertMaterial({ map: checkerTex(info.f, info.f2, 8) }));
+      fl.rotation.x = -Math.PI / 2; fl.position.set(cx, 0, cz); W.g.add(fl);
+      /* alfombra mágica central en la mayoría de suites */
+      if (i !== 3 && i !== 4) {
+        const rug = new THREE.Mesh(new THREE.PlaneGeometry(9.6, 7.2), new THREE.MeshBasicMaterial({ map: i === 8 ? rugTexInv : rugTexMain, transparent: true, opacity: 0.9 }));
+        rug.rotation.x = -Math.PI / 2; rug.position.set(cx, 0.03, cz); W.g.add(rug);
+      }
+      /* paredes perimetrales con zócalo y cornisa dorada */
+      [[0, -RD / 2, RW, 0.5], [0, RD / 2, RW, 0.5], [-RW / 2, 0, 0.5, RD], [RW / 2, 0, 0.5, RD]].forEach((q) => {
+        const wm = new THREE.Mesh(new THREE.BoxGeometry(q[2], 7.4, q[3]), new THREE.MeshLambertMaterial({ color: info.w }));
+        wm.position.set(cx + q[0], 3.7, cz + q[1]); W.g.add(wm);
+        const base = new THREE.Mesh(new THREE.BoxGeometry(q[2] + 0.05, 0.45, q[3] + 0.05), new THREE.MeshBasicMaterial({ color: 0x241438 }));
+        base.position.set(cx + q[0], 0.22, cz + q[1]); W.g.add(base);
+        const crown = new THREE.Mesh(new THREE.BoxGeometry(q[2] + 0.06, 0.28, q[3] + 0.06), new THREE.MeshBasicMaterial({ color: i === 8 ? CYAN : GOLD }));
+        crown.position.set(cx + q[0], 7.05, cz + q[1]); W.g.add(crown);
+      });
+      /* columnas doradas en las 4 esquinas con orbe brillante */
+      [[-RW / 2 + 0.9, -RD / 2 + 0.9], [RW / 2 - 0.9, -RD / 2 + 0.9], [-RW / 2 + 0.9, RD / 2 - 0.9], [RW / 2 - 0.9, RD / 2 - 0.9]].forEach(([ox, oz]) => {
+        mk(new THREE.CylinderGeometry(0.45, 0.55, 6.8, 10), i === 8 ? 0x2e4c7a : 0x613880, cx + ox, 3.4, cz + oz, W.g, { noHull: true });
+        mk(new THREE.CylinderGeometry(0.62, 0.62, 0.28, 10), GOLD, cx + ox, 6.65, cz + oz, W.g, { noHull: true });
+        const orb = new THREE.Mesh(new THREE.OctahedronGeometry(0.32), new THREE.MeshBasicMaterial({ color: i === 8 ? CYAN : info.l }));
+        orb.position.set(cx + ox, 5.2, cz + oz); W.g.add(orb);
+        B.floaters.push({ m: orb, baseY: 5.2, amp: 0.25, sp: 2.2, ph: ox + oz, spin: 1.8 });
+      });
+      /* lámpara mágica colgante (invertida en Revés) */
+      if (i !== 8) {
+        const ch = mkChandelier(cx, 5.95, cz, false, i === 4 ? GOLD : info.l);
+        B.floaters.push({ m: ch, baseY: 5.95, amp: 0.14, sp: 1.1, ph: i, spin: 0.22 });
+      }
+      /* motas mágicas flotando por toda la suite */
+      for (let m = 0; m < 8; m++) {
+        const sp = new THREE.Mesh(new THREE.OctahedronGeometry(0.11), new THREE.MeshBasicMaterial({ color: i === 8 ? CYAN : (m % 2 ? GOLD : MAG) }));
+        sp.position.set(cx + (Math.random() - 0.5) * 18, 0.9 + Math.random() * 5.2, cz + (Math.random() - 0.5) * 14);
+        W.g.add(sp);
+        B.floaters.push({ m: sp, baseY: sp.position.y, amp: i === 8 ? 0 : 0.45, up: i === 8, sp: 1.1 + Math.random() * 1.1, ph: m + i });
+      }
+      const pl = new THREE.PointLight(info.l, 1.05, 30); pl.position.set(cx, 5.8, cz); W.g.add(pl); roomLights.push(pl);
+      const sign = sprite(info.n, i === 8 ? '#7cf7ff' : '#ffd36b', 0.85, 32);
+      sign.position.set(cx, 5.85, cz - RD / 2 + 0.85); W.g.add(sign);
+
+      /* contenido y desafío único de cada habitación */
+      if (i === 0) {
+        const t1 = mk(new THREE.BoxGeometry(1.4, 1.0, 1.0), 0xa86bff, cx - 5.5, 2.0, cz - 4.2);
+        B.floaters.push({ m: t1, baseY: 2.2, amp: 0.6, sp: 2.0, ph: 0, spin: 0.6 });
+        const v1 = mk(new THREE.CylinderGeometry(0.45, 0.35, 1.2, 10), CYAN, cx + 6, 0.6, cz - 3.5);
+        B.vanishers.push({ m: v1, sp: 1.4, ph: 0 });
+        const ch = mk(new THREE.BoxGeometry(1.2, 1.2, 1.2), GOLD, cx + 5, 0.6, cz + 4.5);
+        B.vanishers.push({ m: ch, sp: 1.1, ph: 2.1 });
+        spawnPickup('heart', cx - 6.5, cz + 4.5);
+        /* desafío Sala 0: 2 sigilos arcanos que parpadean y empujan */
+        [[-4.4, -2.2, 0], [4.4, -2.2, Math.PI]].forEach(([ox, oz, ph]) => {
+          const disc = new THREE.Mesh(new THREE.RingGeometry(0.4, 2.2, 24), new THREE.MeshBasicMaterial({ color: MAG, side: THREE.DoubleSide, transparent: true, opacity: 0.3 }));
+          disc.rotation.x = -Math.PI / 2; disc.position.set(cx + ox, 0.08, cz + oz); W.g.add(disc);
+          const core = new THREE.Mesh(new THREE.CircleGeometry(1.85, 20), new THREE.MeshBasicMaterial({ color: 0xff3b80, transparent: true, opacity: 0 }));
+          core.rotation.x = -Math.PI / 2; core.position.set(cx + ox, 0.06, cz + oz); W.g.add(core);
+          B.hazards.push({ room: 0, kind: 'sigil', disc: disc, core: core, x: cx + ox, z: cz + oz, r: 2.0, ph: ph });
+        });
+      } else if (i === 1) {
+        [[-5.5, 2.8, -3.5, RED], [5.5, 3.2, 2.0, 0x6bff9a], [0, 3.1, -5.0, 0x5aa9ff]].forEach((q, k) => {
+          const bed = mkBed(cx + q[0], q[1], cz + q[2], q[3], false);
+          B.floaters.push({ m: bed, baseY: q[1], amp: 0.75, sp: 1.5 + k * 0.35, ph: k * 2, spin: 0.14 });
+        });
+        const ns = mk(new THREE.BoxGeometry(1.0, 1.0, 1.0), GOLD, cx - 2, 0.5, cz + 4.8);
+        B.vanishers.push({ m: ns, sp: 1.7, ph: 0.8 });
+        /* desafío Sala 1: 2 camas voladoras rasantes con banda de sombra */
+        [[-2.8, 1.4, 0], [2.8, -1.6, Math.PI]].forEach(([oz, dir, ph]) => {
+          const bed = mkBed(cx, 0.55, cz + oz, oz > 0 ? 0xff4c7b : 0x5a8bff, false);
+          const band = new THREE.Mesh(new THREE.PlaneGeometry(18.5, 2.6), new THREE.MeshBasicMaterial({ color: 0xff3b70, transparent: true, opacity: 0.14 }));
+          band.rotation.x = -Math.PI / 2; band.position.set(cx, 0.05, cz + oz); W.g.add(band);
+          bed.rotation.y = Math.PI / 2;
+          B.hazards.push({ room: 1, kind: 'sweepBed', m: bed, z: cz + oz, sp: Math.abs(dir) * 0.9, ph: ph });
+        });
+      } else if (i === 2) {
+        [-7, -3.5, 0, 3.5, 7].forEach((ox, k) => {
+          const fr = mk(new THREE.BoxGeometry(2.3, 3.8, 0.22), GOLD, cx + ox, 3.0, cz - RD / 2 + 0.6);
+          const gl = new THREE.Mesh(new THREE.PlaneGeometry(1.9, 3.3), new THREE.MeshBasicMaterial({ color: 0xc2faff, transparent: true, opacity: 0.78 }));
+          gl.position.set(cx + ox, 3.0, cz - RD / 2 + 0.75); W.g.add(gl);
+          B.vanishers.push({ m: gl, sp: 1.5 + k * 0.28, ph: k });
+        });
+        const prism = mk(new THREE.OctahedronGeometry(0.95), CYAN, cx, 1.4, cz);
+        B.floaters.push({ m: prism, baseY: 1.5, amp: 0.4, sp: 2.3, ph: 0, spin: 1.6 });
+        /* desafío Sala 2: 2 haces láser de espejo que barren la sala */
+        [0, 1].forEach((k) => {
+          const beam = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.26, RD - 2.4), new THREE.MeshBasicMaterial({ color: 0x52f7ff }));
+          beam.position.set(cx, 1.15, cz); W.g.add(beam);
+          const glow = new THREE.Mesh(new THREE.PlaneGeometry(0.95, RD - 2.4), new THREE.MeshBasicMaterial({ color: CYAN, transparent: true, opacity: 0.28 }));
+          glow.rotation.x = -Math.PI / 2; glow.position.set(cx, 0.06, cz); W.g.add(glow);
+          B.hazards.push({ room: 2, kind: 'laser', m: beam, g: glow, ph: k * Math.PI, sp: 0.85 + k * 0.25 });
+        });
+      } else if (i === 3) {
+        const dial = new THREE.Mesh(new THREE.CircleGeometry(5.6, 36), new THREE.MeshBasicMaterial({ map: clockTex }));
+        dial.rotation.x = -Math.PI / 2; dial.position.set(cx, 0.05, cz); W.g.add(dial);
+        /* engranajes dorados flotando junto a las paredes */
+        [[-8, 3.8, -5], [8, 4.2, 4]].forEach(([ox, oy, oz], k) => {
+          const gr = new THREE.Mesh(new THREE.TorusGeometry(1.3, 0.24, 6, 12), new THREE.MeshBasicMaterial({ color: GOLD }));
+          gr.position.set(cx + ox, oy, cz + oz); W.g.add(gr);
+          B.floaters.push({ m: gr, baseY: oy, amp: 0.35, sp: 1.4, ph: k, spin: 1.8 * (k ? -1 : 1) });
+        });
+        const bed = mkBed(cx - 5.5, 2.7, cz + 2.8, GOLD, false);
+        B.floaters.push({ m: bed, baseY: 2.7, amp: 0.65, sp: 2.1, ph: 1, spin: -0.22 });
+        /* desafío Sala 3: 2 manecillas gigantes del reloj que barren y dañan */
+        const h1 = new THREE.Group(); h1.position.set(cx, 0.85, cz);
+        const h1b = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.26, 6.2), new THREE.MeshBasicMaterial({ color: 0xff4c55 }));
+        h1b.position.z = -3.1; h1.add(h1b); W.g.add(h1);
+        const h2 = new THREE.Group(); h2.position.set(cx, 0.85, cz);
+        const h2b = new THREE.Mesh(new THREE.BoxGeometry(0.48, 0.26, 4.3), new THREE.MeshBasicMaterial({ color: GOLD }));
+        h2b.position.z = -2.15; h2.add(h2b); W.g.add(h2);
+        B.hazards.push({ room: 3, kind: 'clockHand', m: h1, len: 6.2, ang: 0, sp: 1.15 });
+        B.hazards.push({ room: 3, kind: 'clockHand', m: h2, len: 4.3, ang: Math.PI, sp: -0.68 });
+      } else if (i === 4) {
+        /* decoración antes de transformarse en ring */
+        const cRug = new THREE.Mesh(new THREE.PlaneGeometry(11.5, 9.2), new THREE.MeshBasicMaterial({ map: rugTexMain, transparent: true, opacity: 0.92 }));
+        cRug.rotation.x = -Math.PI / 2; cRug.position.set(0, 0.04, 0); centerDecor.add(cRug);
+        mk(new THREE.CylinderGeometry(2.2, 0.9, 1.35, 16), GOLD, 0, 0.68, -1, centerDecor);
+        const cOrb = mk(new THREE.SphereGeometry(0.75, 16, 12), MAG, 0, 2.55, -1, centerDecor);
+        B.floaters.push({ m: cOrb, baseY: 2.55, amp: 0.45, sp: 2.5, ph: 0 });
+        /* ring de batalla mejorado */
+        const rFloor = new THREE.Mesh(new THREE.PlaneGeometry(18.8, 14.8), new THREE.MeshBasicMaterial({ map: mkRugTex('#2a0d40', '#ffd36b', '#c84bff') }));
+        rFloor.rotation.x = -Math.PI / 2; rFloor.position.y = 0.06; ringGroup.add(rFloor);
+        const halo = new THREE.Mesh(new THREE.RingGeometry(4.8, 5.5, 40), new THREE.MeshBasicMaterial({ color: GOLD, side: THREE.DoubleSide }));
+        halo.rotation.x = -Math.PI / 2; halo.position.y = 0.09; ringGroup.add(halo);
+        B.spinRings.push({ m: halo, sp: 0.6 });
+        const topRune = new THREE.Mesh(new THREE.TorusGeometry(6.2, 0.14, 8, 36), new THREE.MeshBasicMaterial({ color: MAG }));
+        topRune.rotation.x = Math.PI / 2; topRune.position.y = 5.4; ringGroup.add(topRune);
+        B.spinRings.push({ m: topRune, sp: -0.9 });
+        [[-8.8, -6.8], [8.8, -6.8], [-8.8, 6.8], [8.8, 6.8]].forEach((q) => {
+          mk(new THREE.CylinderGeometry(0.32, 0.4, 3.3, 12), GOLD, q[0], 1.65, q[1], ringGroup, { noHull: true });
+          const br = new THREE.Mesh(new THREE.OctahedronGeometry(0.45), new THREE.MeshBasicMaterial({ color: 0xff9b38 }));
+          br.position.set(q[0], 3.55, q[1]); ringGroup.add(br); B.flames.push(br);
+        });
+        [1.1, 2.05].forEach((ry) => {
+          const rN = new THREE.Mesh(new THREE.BoxGeometry(17.6, 0.15, 0.15), new THREE.MeshBasicMaterial({ color: ry > 1.5 ? GOLD : MAG }));
+          rN.position.set(0, ry, -6.8); ringGroup.add(rN);
+          const rS = rN.clone(); rS.position.z = 6.8; ringGroup.add(rS);
+          const rW = new THREE.Mesh(new THREE.BoxGeometry(0.15, 0.15, 13.6), new THREE.MeshBasicMaterial({ color: ry > 1.5 ? GOLD : MAG }));
+          rW.position.set(-8.8, ry, 0); ringGroup.add(rW);
+          const rE = rW.clone(); rE.position.x = 8.8; ringGroup.add(rE);
+        });
+      } else if (i === 5) {
+        /* estanterías llenas de libros de colores */
+        [-6.5, 6.5].forEach((ox) => {
+          mk(new THREE.BoxGeometry(2.8, 5.2, 0.8), 0x452614, cx + ox, 2.6, cz - RD / 2 + 0.9, W.g, { noHull: true });
+          for (let ry = 0.8; ry < 4.8; ry += 0.95) {
+            for (let bx = -1.0; bx <= 1.0; bx += 0.5) {
+              mk(new THREE.BoxGeometry(0.38, 0.72, 0.52), [RED, CYAN, GOLD, MAG, 0x6bff9a][Math.abs(Math.round(ry * 3 + bx * 2)) % 5], cx + ox + bx, ry, cz - RD / 2 + 1.05, W.g, { noHull: true });
+            }
+          }
+        });
+        const sofa = mk(new THREE.BoxGeometry(3.2, 1.0, 1.2), 0x8a3a6a, cx, 0.5, cz + 5.2);
+        B.vanishers.push({ m: sofa, sp: 1.3, ph: 0.4 });
+        /* desafío Sala 5: 3 grimorios voladores que orbitan y embisten */
+        for (let k = 0; k < 3; k++) {
+          const bk = new THREE.Group();
+          mk(new THREE.BoxGeometry(1.35, 0.28, 0.95), [RED, CYAN, GOLD][k], 0, 0, 0, bk, { noHull: true });
+          mk(new THREE.BoxGeometry(1.18, 0.14, 0.82), 0xfff8e6, 0, 0.16, 0, bk, { noHull: true });
+          W.g.add(bk);
+          B.hazards.push({ room: 5, kind: 'book', m: bk, ang: k * Math.PI * 2 / 3, sp: 1.7, ph: k * 2 });
+        }
+      } else if (i === 6) {
+        const bed = mkBed(cx, 3.3, cz - 5.2, MAG, false);
+        B.floaters.push({ m: bed, baseY: 3.3, amp: 0.5, sp: 1.7, ph: 2, spin: 0.18 });
+        /* desafío Sala 6: 3 tazas gigantes de porcelana que giran como autos de choque */
+        [0, 1, 2].forEach((k) => {
+          const cup = mkTeacup(cx, 0, cz, [0xff7fd0, CYAN, GOLD][k]);
+          B.hazards.push({ room: 6, kind: 'cup', m: cup, ang: k * Math.PI * 2 / 3, sp: 1.25 });
+        });
+      } else if (i === 7) {
+        /* barrera de terciopelo y desafío Sala 7: 2 cuadros malditos que acechan */
+        [-6, 6].forEach((ox) => {
+          mk(new THREE.CylinderGeometry(0.14, 0.2, 1.4, 8), GOLD, cx + ox, 0.7, cz - RD / 2 + 2.4, W.g, { noHull: true });
+        });
+        [0, 1].forEach((k) => {
+          const pg = new THREE.Group();
+          mk(new THREE.BoxGeometry(2.5, 3.0, 0.24), GOLD, 0, 0, 0, pg, { noHull: true });
+          const art = new THREE.Mesh(new THREE.PlaneGeometry(2.05, 2.55), new THREE.MeshBasicMaterial({ map: mkArtTex(k + 1), side: THREE.DoubleSide }));
+          art.position.z = 0.14; pg.add(art);
+          const back = art.clone(); back.position.z = -0.14; back.rotation.y = Math.PI; pg.add(back);
+          pg.position.set(cx + (k ? 4.5 : -4.5), 1.65, cz + (k ? 2.8 : -2.6)); W.g.add(pg);
+          B.hazards.push({ room: 7, kind: 'painting', m: pg, bx: cx, bz: cz + (k ? 2.8 : -2.6), ph: k * Math.PI, sp: 1.15 + k * 0.25 });
+        });
+        const tbl = mk(new THREE.BoxGeometry(2.4, 1.0, 1.4), 0x6b3f1e, cx + 4.5, 0.5, cz + 4.8);
+        B.vanishers.push({ m: tbl, sp: 1.5, ph: 2.2 });
+      } else if (i === 8) {
+        const ceil = new THREE.Mesh(new THREE.PlaneGeometry(RW, RD), new THREE.MeshLambertMaterial({ map: checkerTex('#3a1568', '#1f2e6e', 8) }));
+        ceil.rotation.x = Math.PI / 2; ceil.position.set(cx, 7.25, cz); W.g.add(ceil);
+        const cRug = new THREE.Mesh(new THREE.PlaneGeometry(9.6, 7.2), new THREE.MeshBasicMaterial({ map: rugTexInv, transparent: true, opacity: 0.92 }));
+        cRug.rotation.x = Math.PI / 2; cRug.position.set(cx, 7.16, cz); W.g.add(cRug);
+        mkBed(cx - 5.2, 6.95, cz - 3.2, 0x48e5ff, true);
+        mkBed(cx + 5.2, 6.95, cz + 2.4, 0xff5fa8, true);
+        mkChandelier(cx, 1.35, cz, true, CYAN);
+        /* desafío Sala 8: ondas expansivas de gravedad desde el vórtice central */
+        const wave = new THREE.Mesh(new THREE.RingGeometry(0.6, 1.25, 32), new THREE.MeshBasicMaterial({ color: CYAN, side: THREE.DoubleSide, transparent: true, opacity: 0.75 }));
+        wave.rotation.x = -Math.PI / 2; wave.position.set(cx, 0.12, cz); W.g.add(wave);
+        B.hazards.push({ room: 8, kind: 'gravWave', m: wave, r: 0.8, sp: 4.5, hit: false });
+      }
+
+      /* fantasmas mágicos en las suites exteriores (más y más rápidos) */
+      if (i !== 0 && i !== 4 && i !== 8) {
+        const cnt = (i === 2 || i === 5 || i === 7) ? 2 : 1;
+        for (let gk = 0; gk < cnt; gk++) {
+          const gh = spawnGhost((i + gk) % 2 === 0 ? 'hat' : 'blob', cx + (gk ? -3.5 : 3.5), cz + (gk ? -2 : 2), {
+            hp: 48 + (i % 3) * 6,
+            atk: 12 + (gk ? 2 : 0),
+            speed: 3.0 + (i % 3) * 0.3,
+            aggro: 20,
+            acc: [MAG, CYAN, GOLD][(i + gk) % 3]
+          });
+          gh.msRoom = i; gh.dormant = true; gh.g.visible = false; B.roomGhosts.push(gh);
+        }
+      }
+      if (i === 8) {
+        const gh = spawnGhost('hat', cx - 3.5, cz + 2.5, { hp: 56, atk: 14, speed: 3.3, aggro: 20, acc: CYAN });
+        gh.msRoom = 8; gh.dormant = true; gh.g.visible = false; B.roomGhosts.push(gh);
+      }
+    }
+
+    /* ----- cuadro de Nacho (FR[1]) en la pared norte de la habitación central ----- */
+    const fp = painting(room4.cx, 3.6, room4.cz - RD / 2 + 0.5, 0, 3.0, 2.3, 0x15102a);
+    const frFace = new THREE.Mesh(new THREE.CircleGeometry(0.72, 16), new THREE.MeshBasicMaterial({ color: FR[1].c })); frFace.position.z = 0.2; fp.frame.add(frFace);
+    [-0.24, 0.24].forEach((ex) => { const e = new THREE.Mesh(new THREE.CircleGeometry(0.1, 8), new THREE.MeshBasicMaterial({ color: 0x000000 })); e.position.set(ex, 0.1, 0.22); fp.frame.add(e); });
+    const friendI = addInter(room4.cx, room4.cz - RD / 2 + 2.5, 3.2, null, () => {
+      if (!B.won || B.rescued) return;
+      B.rescued = true; friendI.label = null; frFace.visible = false; SFX.rescue();
+      S.friends.add(1); hudPips();
+      say('¡Rescataste a ' + FR[1].n + '! Amigos: ' + S.friends.size + '/15', 6);
+      const fr = makeFriend(1); fr.position.set(room4.cx, 0, room4.cz - RD / 2 + 2.5); W.g.add(fr);
+      let t = 0; anim((dt) => { t += dt; fr.position.y = Math.abs(Math.sin(t * 6)) * 0.5; fr.rotation.y = t * 2; return false; });
+    });
+
+    /* ascensor en la pared oeste del salón central (y accesible tras vencer) */
+    elevator(room4.cx - RW / 2 + 0.7, room4.cz + 4, Math.PI / 2, 15);
+    spawnPickup('heart', room4.cx - 7, room4.cz + 5.5);
+    spawnPickup('heart', room4.cx + 7, room4.cz - 5.5);
+
+    /* ----- modelo del Fantasma Mago ----- */
+    const stars = new THREE.Group();
+    for (let i = 0; i < 4; i++) stars.add(new THREE.Mesh(new THREE.OctahedronGeometry(0.28), new THREE.MeshBasicMaterial({ color: GOLD })));
+    stars.visible = false; W.g.add(stars);
+    const spawnWizard = (x, z) => {
+      const g = spawnGhost('hat', x, z, { boss: true, name: 'Fantasma Mago', hp: B.maxHp, atk: 12, scale: 1.25, speed: 0, aggro: 60 });
+      g.ext = true; g.inv = true; g.wizard = true; g.fd = 0; g.face = 0; g.max = B.maxHp; g.r = 1.3;
+      g.g.children.forEach((c) => { c.visible = false; });
+      const wg = new THREE.Group(); g.g.add(wg);
+      const robe = part(new THREE.ConeGeometry(1.05, 2.5, 14), VIO); robe.position.y = 1.25; wg.add(robe);
+      const sash = new THREE.Mesh(new THREE.TorusGeometry(0.68, 0.12, 6, 14), new THREE.MeshBasicMaterial({ color: GOLD })); sash.rotation.x = Math.PI / 2; sash.position.y = 1.1; wg.add(sash);
+      const head = part(new THREE.SphereGeometry(0.56, 14, 10), 0xe6efff); head.position.y = 2.55; wg.add(head);
+      const beard = part(new THREE.ConeGeometry(0.36, 0.9, 8), 0xf5f7ff); beard.position.set(0, 2.05, 0.36); beard.rotation.x = Math.PI + 0.15; wg.add(beard);
+      eyes(wg, 2.58, 0.52, 0.22, false);
+      const hatBrim = part(new THREE.CylinderGeometry(1.15, 1.18, 0.1, 16), 0x261048); hatBrim.position.y = 2.95; wg.add(hatBrim);
+      const hatCone = part(new THREE.ConeGeometry(0.68, 1.65, 12), 0x3b1870); hatCone.position.set(0, 3.75, -0.05); hatCone.rotation.x = -0.1; wg.add(hatCone);
+      const starB = new THREE.Mesh(new THREE.OctahedronGeometry(0.22), new THREE.MeshBasicMaterial({ color: GOLD })); starB.position.set(0, 3.4, 0.52); wg.add(starB);
+      const wand = mk(new THREE.CylinderGeometry(0.05, 0.05, 1.5, 6), 0x1a1a2a, 0.95, 1.9, 0.4, wg, { noHull: true }); wand.rotation.z = -0.7;
+      mk(new THREE.SphereGeometry(0.16, 10, 8), GOLD, 1.48, 2.45, 0.4, wg, { noHull: true });
+      const aura = new THREE.Mesh(new THREE.RingGeometry(1.15, 1.55, 24), new THREE.MeshBasicMaterial({ color: MAG, side: THREE.DoubleSide, transparent: true, opacity: 0.65 }));
+      aura.rotation.x = -Math.PI / 2; aura.position.y = 0.09; wg.add(aura); B.spinRings.push({ m: aura, sp: 2.0 });
+      B.boss = g;
+      return g;
+    };
+
+    /* ----- 3 sombreros mágicos (chupón) ----- */
+    const HAT_XS = [-5.2, 0, 5.2];
+    for (let i = 0; i < 3; i++) {
+      const hg = new THREE.Group(); hg.visible = false;
+      const brim = part(new THREE.CylinderGeometry(1.58, 1.64, 0.14, 22), 0x141022); brim.position.y = 0.07; hg.add(brim);
+      const trim = new THREE.Mesh(new THREE.TorusGeometry(1.58, 0.06, 6, 22), new THREE.MeshBasicMaterial({ color: GOLD }));
+      trim.rotation.x = Math.PI / 2; trim.position.y = 0.12; hg.add(trim);
+      const cylH = part(new THREE.CylinderGeometry(1.08, 1.0, 2.05, 22), 0x1f143c); cylH.position.y = 1.08; hg.add(cylH);
+      const band = new THREE.Mesh(new THREE.CylinderGeometry(1.06, 1.04, 0.3, 22), new THREE.MeshBasicMaterial({ color: MAG })); band.position.y = 0.36; hg.add(band);
+      const hStar = new THREE.Mesh(new THREE.OctahedronGeometry(0.24), new THREE.MeshBasicMaterial({ color: GOLD }));
+      hStar.position.set(0, 1.1, 1.08); hg.add(hStar);
+      const spot = new THREE.Mesh(new THREE.RingGeometry(1.3, 1.85, 24), new THREE.MeshBasicMaterial({ color: GOLD, side: THREE.DoubleSide, transparent: true, opacity: 0.4 }));
+      spot.rotation.x = -Math.PI / 2; spot.position.y = 0.04; hg.add(spot);
+      hg.position.set(room4.cx + HAT_XS[i], 0, room4.cz - 1.5);
+      W.g.add(hg);
+      B.hats.push({ g: hg, x: room4.cx + HAT_XS[i], z: room4.cz - 1.5, slot: i });
+      const idx = i;
+      const ht = plgTarget(hg.position.x, hg.position.z, 2.2, () => { pickHat(idx); }, { on: false, follow: true, hold: 0.35 });
+      B.hatTargets.push(ht);
+    }
+
+    const hud = (t) => { $('floorname').textContent = 'Piso 15 · ' + ROOM_INFO[B.room].n + (t ? ' · ' + t : ''); };
+    const flashPurple = () => {
+      const fe = $('flashfx'); fe.style.transition = 'none'; fe.style.background = '#c84bff'; fe.style.opacity = '0.5';
+      void fe.offsetWidth; fe.style.transition = 'opacity .35s'; fe.style.opacity = '0';
+      setTimeout(() => { fe.style.background = ''; }, 360);
+    };
+
+    const setRoom = (ri, px, pz) => {
+      B.room = ri;
+      B.roomGrace = 0.9;
+      B.visited.add(ri);
+      const { cx, cz } = rc(ri);
+      W.bounds = { x0: cx - RW / 2 + 0.6, x1: cx + RW / 2 - 0.6, z0: cz - RD / 2 + 0.6, z1: cz + RD / 2 - 0.6 };
+      P.x = cx + (px || 0); P.z = cz + (pz || 0); P.g.position.set(P.x, 0, P.z);
+      B.roomGhosts.forEach((gh) => { if (!gh.dead && !gh.dying) { const here = gh.msRoom === ri; gh.dormant = !here; gh.g.visible = here; } });
+      flashPurple();
+      snapCamera();
+      hud(B.scrambled && !B.ringActive ? '¡Puertas alteradas!' : '');
+      updateMap();
+
+      /* llegar a la Habitación del Revés */
+      if (ri === 8 && !B.metWizard) {
+        B.metWizard = true; B.scrambled = true;
+        showCard('¡GRAVEDAD INVERTIDA!', '¡El Fantasma Mago altera las puertas!');
+        shake = 0.7; SFX.kingAppear();
+        const wiz = spawnWizard(cx, cz - 2); wiz.dormant = true;
+        wiz.g.position.set(cx, 3.8, cz - 2);
+        magicBurst(cx, 4, cz - 2, MAG, 18);
+        say('Fantasma Mago: ¡Abracadabra! ¡La gravedad cambia y ahora las puertas te mandan a otro sitio! ¡Encuéntrame en la habitación central!', 8);
+        setTimeout(() => {
+          if (B.room === 8 && B.sub === 'explore' && B.boss === wiz) {
+            wiz.g.visible = false; magicBurst(cx, 4, cz - 2, CYAN, 14);
+          }
+        }, 4200);
+      }
+
+      /* llegar a la Habitación Central después de ver al mago -> ¡RING DE BATALLA! */
+      if (ri === 4 && B.metWizard && !B.ringActive) {
+        B.ringActive = true;
+        centerDecor.visible = false; ringGroup.visible = true;
+        B.doors.forEach((d) => { if (d.ri === 4) d.inter.label = null; });
+        P.x = room4.cx; P.z = room4.cz + 4.8; P.face = Math.PI;
+        if (B.boss) { B.boss.g.visible = true; B.boss.x = room4.cx; B.boss.z = room4.cz - 1.5; B.boss.dormant = false; }
+        else spawnWizard(room4.cx, room4.cz - 1.5);
+        showCard('¡RING DE BATALLA!', '¡Contra el Fantasma Mago!');
+        shake = 0.7; SFX.card(true);
+        startHatRound();
+      }
+    };
+
+    /* ----- sistema de puertas mágicas (se barajan tras el mago) ----- */
+    const BASE_LINKS = {
+      0: [[1, 'e'], [3, 's']],
+      1: [[0, 'w'], [2, 'e']],
+      2: [[1, 'w'], [5, 's']],
+      3: [[0, 'n'], [6, 's']],
+      5: [[2, 'n'], [8, 's']],
+      6: [[3, 'n'], [7, 'e']],
+      7: [[6, 'w'], [8, 'e']],
+      8: [[5, 'n'], [7, 'w']]
+    };
+    const mkDoor = (ri, side, baseTo) => {
+      const { cx, cz } = rc(ri);
+      const pos = side === 'n' ? [cx, cz - RD / 2 + 0.45, 0] : side === 's' ? [cx, cz + RD / 2 - 0.45, Math.PI] : side === 'e' ? [cx + RW / 2 - 0.45, cz, -Math.PI / 2] : [cx - RW / 2 + 0.45, cz, Math.PI / 2];
+      const dg = new THREE.Group(); dg.position.set(pos[0], 0, pos[1]); dg.rotation.y = pos[2]; W.g.add(dg);
+      const frame = part(new THREE.BoxGeometry(3.4, 4.6, 0.42), GOLD, { noHull: true }); frame.position.y = 2.3; dg.add(frame);
+      const inner = new THREE.Mesh(new THREE.BoxGeometry(2.78, 4.02, 0.44), new THREE.MeshBasicMaterial({ color: 0x1e0e36 })); inner.position.y = 2.1; dg.add(inner);
+      const portal = new THREE.Mesh(new THREE.PlaneGeometry(2.55, 3.85), new THREE.MeshBasicMaterial({ map: baseTo === 8 ? portalTexCyan : portalTexMag, side: THREE.DoubleSide }));
+      portal.position.set(0, 2.05, 0.25); dg.add(portal); B.portals.push(portal);
+      [-1.95, 1.95].forEach((sx) => {
+        mk(new THREE.CylinderGeometry(0.12, 0.16, 0.6, 8), GOLD, sx, 3.0, 0.32, dg, { noHull: true });
+        const fl = new THREE.Mesh(new THREE.OctahedronGeometry(0.18), new THREE.MeshBasicMaterial({ color: baseTo === 8 ? CYAN : 0xffcc55 }));
+        fl.position.set(sx, 3.45, 0.32); dg.add(fl); B.flames.push(fl);
+      });
+      const ix = pos[0] + (side === 'w' ? 1.5 : side === 'e' ? -1.5 : 0);
+      const iz = pos[1] + (side === 'n' ? 1.5 : side === 's' ? -1.5 : 0);
+      const inter = addInter(ix, iz, 2.8, 'Puerta mágica', () => {
+        if (B.ringActive && !B.won) return;
+        let dest = baseTo;
+        if (B.scrambled) {
+          B.scrambleCount++;
+          if (B.scrambleCount >= 3 && (B.scrambleCount % 3 === 0 || Math.random() < 0.35)) dest = 4;
+          else {
+            const pool = [0, 1, 2, 3, 5, 6, 7, 8].filter((r) => r !== ri && r !== baseTo);
+            dest = pool[Math.floor(Math.random() * pool.length)];
+          }
+          beep(560, 0.14, 'triangle', 0.07);
+          say(dest === 4 ? '¡Rompiste el hechizo y llegas al Salón Central!' : '¡El mago cambió la puerta! Has aparecido en: ' + ROOM_INFO[dest].n, 3.5);
+        } else {
+          beep(440, 0.1, 'sine', 0.06);
+        }
+        setRoom(dest, 0, 0);
+      });
+      B.doors.push({ ri: ri, portal: portal, inter: inter, baseTo: baseTo });
+    };
+    Object.keys(BASE_LINKS).forEach((k) => { const ri = Number(k); BASE_LINKS[ri].forEach((l) => mkDoor(ri, l[1], l[0])); });
+
+    /* ----- minimapa interactivo de las suites mágicas (Tab o toque para ampliar) ----- */
+    const ROOM_SHORT = ['Vestíbulo', 'Camas', 'Espejos', 'Reloj', 'Central', 'Biblio', 'Tazas', 'Cuadros', 'Revés'];
+    const ROOM_ICON = ['🚪', '🛏', '🪞', '⏰', '★', '📚', '☕', '🖼', '⇅'];
+    const MAP_EDGES = [[0, 1], [1, 2], [0, 3], [2, 5], [3, 6], [5, 8], [6, 7], [7, 8]];
+    const oldMap = document.getElementById('msMap'); if (oldMap) oldMap.remove();
+    const mapEl = document.createElement('div');
+    mapEl.id = 'msMap'; mapEl.className = 'ms-map';
+    mapEl.setAttribute('role', 'button');
+    mapEl.setAttribute('aria-label', 'Mapa de las suites mágicas');
+    mapEl.innerHTML =
+      '<div class="ms-map-h"><span>MAPA · P15</span><span class="ms-map-badge alt" id="msBadge">AMPLIAR</span></div>' +
+      '<div class="ms-map-grid" id="msGrid"><svg class="ms-map-svg" viewBox="0 0 100 100" preserveAspectRatio="none" id="msSvg"></svg></div>' +
+      '<div class="ms-map-f" id="msObj">Objetivo: busca ⇅ Revés</div>';
+    $('hud').appendChild(mapEl);
+    const msGrid = mapEl.querySelector('#msGrid'), msSvg = mapEl.querySelector('#msSvg');
+    const msBadge = mapEl.querySelector('#msBadge'), msObj = mapEl.querySelector('#msObj');
+    const msCells = [], msGdots = [];
+    for (let i = 0; i < 9; i++) {
+      const c = document.createElement('div');
+      c.className = 'ms-cell';
+      c.innerHTML = '<span class="ms-ic">?</span><span class="ms-nm">' + ROOM_SHORT[i] + '</span>';
+      const gd = document.createElement('span'); gd.className = 'ms-gdot'; gd.hidden = true; c.appendChild(gd);
+      msGrid.appendChild(c); msCells.push(c); msGdots.push(gd);
+    }
+    const msDot = document.createElement('div'); msDot.className = 'ms-dot';
+    mapEl.addEventListener('pointerdown', (e) => { e.stopPropagation(); });
+    mapEl.addEventListener('click', (e) => { e.stopPropagation(); SFX.ui(); mapEl.classList.toggle('big'); updateMap(); });
+    let lastMapScr = null, mapAcc = 0;
+    const drawMapEdges = () => {
+      const scr = B.scrambled && !B.ringActive;
+      if (scr === lastMapScr) return; lastMapScr = scr;
+      const cxp = (i) => ((i % 3) * 33.33 + 16.66);
+      const cyp = (i) => (Math.floor(i / 3) * 33.33 + 16.66);
+      let s = '';
+      if (!scr) {
+        MAP_EDGES.forEach(([a, b]) => {
+          s += '<line x1="' + cxp(a) + '" y1="' + cyp(a) + '" x2="' + cxp(b) + '" y2="' + cyp(b) + '" stroke="#ffd36b" stroke-width="3.2" stroke-linecap="round" opacity="0.72"/>';
+        });
+      } else {
+        MAP_EDGES.forEach(([a, b]) => {
+          s += '<line x1="' + cxp(a) + '" y1="' + cyp(a) + '" x2="' + cxp(b) + '" y2="' + cyp(b) + '" stroke="#c84bff" stroke-width="2.6" stroke-dasharray="4 4" opacity="0.85"/>';
+        });
+        [0, 1, 2, 3, 5, 6, 7, 8].forEach((ri) => {
+          s += '<line x1="' + cxp(ri) + '" y1="' + cyp(ri) + '" x2="' + cxp(4) + '" y2="' + cyp(4) + '" stroke="#ff8cf0" stroke-width="1.4" stroke-dasharray="2 5" opacity="0.45"/>';
+        });
+      }
+      msSvg.innerHTML = s;
+    };
+    const updateMap = () => {
+      drawMapEdges();
+      const scr = B.scrambled && !B.ringActive;
+      const big = mapEl.classList.contains('big');
+      msBadge.textContent = scr ? '¡ALTERADAS!' : (big ? 'CERRAR' : 'AMPLIAR');
+      msBadge.className = 'ms-map-badge' + (scr ? '' : ' alt');
+      const liveGhosts = new Set();
+      B.roomGhosts.forEach((gh) => { if (!gh.dead && !gh.dying) liveGhosts.add(gh.msRoom); });
+      for (let i = 0; i < 9; i++) {
+        const c = msCells[i], vis = B.visited.has(i), cur = B.room === i;
+        const showInv = i === 8 && (vis || B.metWizard);
+        c.className = 'ms-cell' + (vis ? ' vis' : '') + (showInv ? ' inv' : '') + (i === 4 ? ' ctr' : '') + (cur ? ' cur' : '');
+        const icEl = c.firstChild;
+        if (showInv) icEl.textContent = '⇅';
+        else if (i === 4) icEl.textContent = B.won && !B.rescued ? '☺' : (B.metWizard ? '⚔' : '★');
+        else icEl.textContent = vis ? ROOM_ICON[i] : '?';
+        c.querySelector('.ms-nm').textContent = (vis || i === 4 || showInv || big) ? (vis || i === 4 || showInv ? ROOM_SHORT[i] : '???') : '???';
+        msGdots[i].hidden = !(vis && liveGhosts.has(i));
+      }
+      const curCell = msCells[B.room];
+      if (msDot.parentNode !== curCell) curCell.appendChild(msDot);
+      if (P) {
+        const { cx, cz } = rc(B.room);
+        const px = clamp((P.x - cx) / RW + 0.5, 0.14, 0.86) * 100;
+        const pz = clamp((P.z - cz) / RD + 0.5, 0.14, 0.86) * 100;
+        msDot.style.left = px + '%';
+        msDot.style.top = pz + '%';
+      }
+      msObj.textContent = !B.metWizard
+        ? 'Objetivo: explora las suites'
+        : !B.ringActive
+          ? 'Objetivo: ve a ⚔ Central'
+          : !B.won
+            ? 'Objetivo: vence al Mago'
+            : !B.rescued
+              ? 'Objetivo: rescata a ' + FR[1].n
+              : 'Objetivo: sube al ascensor';
+    };
+    updateMap();
+
+    /* ----- Fase A: juego de los 3 sombreros (rápido y se vuelve a barajar si fallas) ----- */
+    const startHatRound = (keepCycle) => {
+      if (!keepCycle) B.cycle++;
+      B.sub = 'hatHide'; B.t = 0; B.reshuffleT = 0; B.hatRevealed = [false, false, false];
+      B.realHat = Math.floor(Math.random() * 3);
+      B.swaps = []; B.swapIdx = 0; B.swapT = 0;
+      const lvl = Math.min(4, B.cycle);
+      B.swapDur = Math.max(0.16, 0.30 - lvl * 0.036);
+      const count = 10 + lvl * 4;
+      for (let i = 0; i < count; i++) {
+        const a = Math.floor(Math.random() * 3);
+        let b = Math.floor(Math.random() * 3); if (b === a) b = (a + 1) % 3;
+        B.swaps.push([a, b]);
+      }
+      B.hats.forEach((h, i) => {
+        h.slot = i; h.g.visible = true; h.g.rotation.set(0, 0, 0);
+        h.x = room4.cx + HAT_XS[i]; h.z = room4.cz - 1.5;
+        h.g.position.set(h.x, 0, h.z);
+      });
+      B.hatTargets.forEach((t) => { t.on = false; });
+      if (B.boss) {
+        const rh = B.hats[B.realHat];
+        B.boss.inv = true; B.boss.dormant = false; B.boss.stun = 0;
+        B.boss.x = rh.x; B.boss.z = rh.z; B.boss.g.visible = true;
+        B.boss.g.position.set(rh.x, 0.8, rh.z);
+      }
+      stars.visible = false;
+      hud('¡Sigue el sombrero!');
+      say(keepCycle ? '¡Otra vez a barajar! ¡Atento!' : '¡No pierdas de vista el sombrero del Fantasma Mago!', 2.6);
+    };
+
+    const pickHat = (idx) => {
+      if (B.sub !== 'hatPick' || B.hatRevealed[idx] || B.reshuffleT > 0) return;
+      B.hatRevealed[idx] = true;
+      B.hatTargets.forEach((t) => { t.on = false; });
+      const h = B.hats[idx];
+      magicBurst(h.x, 1.5, h.z, idx === B.realHat ? GOLD : MAG, 14);
+      if (idx === B.realHat) {
+        h.g.visible = false;
+        B.hats.forEach((o) => { o.g.visible = false; });
+        if (B.boss) {
+          B.boss.g.visible = true; B.boss.x = h.x; B.boss.z = h.z;
+          B.boss.g.position.set(h.x, 1.2, h.z);
+          B.boss.inv = true;
+        }
+        B.sub = 'bombs'; B.cd = 0.8; B.boltCd = 2.1; B.bombsThrown = 0;
+        beep(720, 0.22, 'triangle', 0.09);
+        showCard('¡LE PILLASTE!', '¡Esquiva orbes y devuelve bombas!');
+        hud('¡Bombas y orbes!');
+        say('¡Acertaste! Esquiva los orbes mágicos y devuelve las bombas con ACTUAR o SOPLAR.', 5);
+      } else {
+        h.g.visible = false;
+        SFX.bonk(); hurt(10);
+        B.reshuffleT = 0.95;
+        say('¡Fallaste! (-10 de vida). ¡El mago vuelve a barajar!', 2.6);
+      }
+    };
+
+    /* ----- Fase B: bombas de 10 segundos y orbes mágicos ----- */
+    const spawnBomb = (sx, sz, tx, tz) => {
+      const bm = new THREE.Group();
+      const sph = part(new THREE.SphereGeometry(0.68, 12, 10), 0x1a122e); sph.position.y = 0.68; bm.add(sph);
+      const fuse = mk(new THREE.CylinderGeometry(0.08, 0.1, 0.45, 6), 0xaa8855, 0, 1.48, 0, bm, { noHull: true });
+      const spark = new THREE.Mesh(new THREE.OctahedronGeometry(0.22), new THREE.MeshBasicMaterial({ color: 0xffaa22 }));
+      spark.position.set(0, 1.75, 0); bm.add(spark);
+      const ring = new THREE.Mesh(new THREE.RingGeometry(4.9, 5.8, 28), new THREE.MeshBasicMaterial({ color: 0xff3355, side: THREE.DoubleSide, transparent: true, opacity: 0.22 }));
+      ring.rotation.x = -Math.PI / 2; ring.position.y = 0.07; bm.add(ring);
+      const cd = makeCountdownSprite(); cd.sp.position.set(0, 2.55, 0); bm.add(cd.sp);
+      bm.position.set(sx, 0, sz); W.g.add(bm);
+      const bomb = { g: bm, spark: spark, ring: ring, cd: cd, x: sx, z: sz, tx: tx, tz: tz, landT: 0, t: 10, thrown: false, inter: null };
+      bomb.inter = addInter(tx, tz, 2.8, 'Lanzar bomba al mago', () => { launchBomb(bomb); });
+      B.bombs.push(bomb);
+    };
+
+    const spawnBolt = (sx, sz) => {
+      const dx = P.x - sx, dz = P.z - sz, d = Math.hypot(dx, dz) || 1;
+      const spd = 9.0 + Math.min(4, B.cycle) * 1.1;
+      const m = new THREE.Mesh(new THREE.SphereGeometry(0.45, 10, 8), new THREE.MeshBasicMaterial({ color: MAG }));
+      m.position.set(sx, 1.35, sz); W.g.add(m);
+      B.bolts.push({ m: m, x: sx, z: sz, vx: dx / d * spd, vz: dz / d * spd, life: 3.4 });
+      beep(680, 0.1, 'sawtooth', 0.045);
+    };
+
+    const launchBomb = (b) => {
+      if (b.thrown || b.landT < 1) return;
+      b.thrown = true; b.inter.label = null; b.ft = 0; b.ring.visible = false;
+      b.sx = b.x; b.sz = b.z;
+      beep(520, 0.14, 'square', 0.07);
+      say('¡Bomba lanzada!', 1.5);
+    };
+
+    const clearBombs = () => {
+      B.bombs.forEach((b) => { b.inter.label = null; W.g.remove(b.g); });
+      B.bombs = [];
+    };
+
+    const clearBolts = () => {
+      B.bolts.forEach((bl) => { W.g.remove(bl.m); });
+      B.bolts = [];
+    };
+
+    W.onBlow = () => {
+      if (B.sub !== 'bombs') return;
+      B.bombs.forEach((b) => {
+        if (b.thrown || b.landT < 1) return;
+        const dx = b.x - P.x, dz = b.z - P.z, d = Math.hypot(dx, dz);
+        if (d < 8.5 && Math.abs(angDiff(Math.atan2(dx, dz), P.face)) < 1.15) launchBomb(b);
+      });
+    };
+
+    W.onKill = (gh) => {
+      if (gh.wizard) {
+        B.won = true; B.sub = 'done'; clearBombs(); clearBolts(); stars.visible = false;
+        B.hats.forEach((h) => { h.g.visible = false; }); B.hatTargets.forEach((t) => { t.on = false; });
+        spawnPickup('button', gh.x, gh.z, 16);
+        friendI.label = 'Liberar a tu amigo del cuadro';
+        magicBurst(gh.x, 2, gh.z, GOLD, 24);
+        showCard('¡MAGIA ROTA!', '¡Botón 16 y cuadro de ' + FR[1].n + '!');
+        hud('¡Victoria!');
+        say('¡Derrotaste al Fantasma Mago! Coge el botón 16 y libera a ' + FR[1].n + ' del cuadro.', 8);
+      }
+    };
+
+    /* inicio en Vestíbulo Mágico */
+    W.start = { x: rc(0).cx, z: rc(0).cz + 3 };
+    W.bounds = { x0: rc(0).cx - RW / 2 + 0.6, x1: rc(0).cx + RW / 2 - 0.6, z0: rc(0).cz - RD / 2 + 0.6, z1: rc(0).cz + RD / 2 - 0.6 };
+    W.hint = '¡Bienvenido a las suites mágicas! Explora las puertas hasta encontrar la Habitación del Revés.';
+    hud('');
+
+    /* ----- bucle principal ----- */
+    anim((dt) => {
+      /* objetos mágicos flotantes y que desaparecen */
+      B.floaters.forEach((f) => {
+        if (f.up) { f.m.position.y = (f.m.position.y + f.sp * dt) % 6.8; f.m.rotation.y += dt * 2; }
+        else { f.m.position.y = f.baseY + Math.sin(TT * f.sp + f.ph) * f.amp; if (f.spin) f.m.rotation.y += dt * f.spin; }
+      });
+      B.vanishers.forEach((v) => { v.m.visible = Math.sin(TT * v.sp + v.ph) > -0.35; });
+      B.spinRings.forEach((sr) => { sr.m.rotation.z += dt * sr.sp; });
+      B.flames.forEach((fl, k) => { fl.scale.setScalar(0.85 + Math.sin(TT * 12 + k) * 0.22); fl.rotation.y += dt * 3; });
+      B.portals.forEach((pt, k) => { if (pt.material && pt.material.opacity !== undefined) pt.scale.set(0.98 + Math.sin(TT * 3 + k) * 0.03, 1, 1); });
+      B.deb = B.deb.filter((d) => {
+        d.t += dt; d.vy -= 16 * dt; d.m.position.x += d.vx * dt; d.m.position.z += d.vz * dt;
+        d.m.position.y = Math.max(0.2, d.m.position.y + d.vy * dt); d.m.rotation.x += dt * 6;
+        if (d.t > d.life) { W.g.remove(d.m); return false; } return true;
+      });
+      if (S.mode !== 'play' || !P || P.dead) return false;
+      if (B.roomGrace > 0) B.roomGrace -= dt;
+      /* desafíos únicos activos en la habitación actual */
+      if (!B.ringActive) {
+        B.hazards.forEach((h) => {
+          if (h.room !== B.room) return;
+          const canHit = B.roomGrace <= 0;
+          if (h.kind === 'sigil') {
+            const s = Math.sin(TT * 1.9 + h.ph);
+            const active = s > 0.45;
+            h.core.material.opacity = active ? 0.65 : (s > 0.1 ? 0.22 : 0.04);
+            h.disc.rotation.z += dt * (active ? 2.8 : 0.7);
+            if (active && canHit && Math.hypot(P.x - h.x, P.z - h.z) < h.r) {
+              const ang = Math.atan2(P.z - h.z, P.x - h.x);
+              P.x += Math.cos(ang) * 1.5; P.z += Math.sin(ang) * 1.5;
+              hurt(10); magicBurst(h.x, 0.5, h.z, MAG, 8);
+            }
+          } else if (h.kind === 'sweepBed') {
+            const { cx } = rc(1);
+            const bx = cx + Math.sin(TT * h.sp + h.ph) * 7.8;
+            h.m.position.x = bx;
+            if (canHit && Math.abs(P.x - bx) < 2.0 && Math.abs(P.z - h.z) < 1.35) {
+              hurt(10);
+              P.z += P.z >= h.z ? 1.8 : -1.8;
+              SFX.bonk();
+            }
+          } else if (h.kind === 'laser') {
+            const { cx, cz } = rc(2);
+            const lx = cx + Math.sin(TT * h.sp + h.ph) * 8.0;
+            h.m.position.x = lx; h.g.position.x = lx;
+            if (canHit && Math.abs(P.x - lx) < 0.75 && Math.abs(P.z - cz) < (RD / 2 - 1.2)) {
+              hurt(12); P.x += P.x >= lx ? 1.4 : -1.4;
+              magicBurst(lx, 1.1, P.z, CYAN, 8);
+            }
+          } else if (h.kind === 'clockHand') {
+            const { cx, cz } = rc(3);
+            h.ang += dt * h.sp; h.m.rotation.y = h.ang;
+            const dx = P.x - cx, dz = P.z - cz;
+            const dirX = -Math.sin(h.ang), dirZ = -Math.cos(h.ang);
+            const proj = dx * dirX + dz * dirZ;
+            const perp = Math.abs(dx * -dirZ + dz * dirX);
+            if (canHit && proj > 0.4 && proj < h.len && perp < 0.72) {
+              hurt(12); SFX.bonk();
+              P.x += -dirZ * 1.4; P.z += dirX * 1.4;
+            }
+          } else if (h.kind === 'book') {
+            const { cx, cz } = rc(5);
+            h.ang += dt * h.sp;
+            const rad = 3.2 + Math.sin(TT * 2.2 + h.ph) * 2.8;
+            const bx = cx + Math.cos(h.ang) * rad, bz = cz + Math.sin(h.ang) * (rad * 0.78);
+            h.m.position.set(bx, 1.4 + Math.sin(TT * 5 + h.ph) * 0.35, bz);
+            h.m.rotation.y = -h.ang;
+            if (canHit && Math.hypot(P.x - bx, P.z - bz) < 1.35) {
+              hurt(10); magicBurst(bx, 1.4, bz, GOLD, 8);
+            }
+          } else if (h.kind === 'cup') {
+            const { cx, cz } = rc(6);
+            h.ang += dt * h.sp;
+            const bx = cx + Math.cos(h.ang) * 5.2, bz = cz + Math.sin(h.ang) * 3.8;
+            h.m.position.set(bx, 0, bz); h.m.rotation.y += dt * 4.5;
+            if (canHit && Math.hypot(P.x - bx, P.z - bz) < 1.75) {
+              hurt(12); SFX.bonk();
+              const a = Math.atan2(P.z - bz, P.x - bx);
+              P.x += Math.cos(a) * 1.8; P.z += Math.sin(a) * 1.8;
+            }
+          } else if (h.kind === 'painting') {
+            const px = h.bx + Math.sin(TT * h.sp + h.ph) * 6.8;
+            h.m.position.x = px;
+            h.m.rotation.y = Math.sin(TT * 2 + h.ph) * 0.25;
+            if (canHit && Math.hypot(P.x - px, P.z - h.bz) < 1.7) {
+              hurt(12); magicBurst(px, 1.6, h.bz, RED, 8);
+              P.z += P.z >= h.bz ? 1.8 : -1.8;
+            }
+          } else if (h.kind === 'gravWave') {
+            const { cx, cz } = rc(8);
+            h.r += dt * h.sp;
+            if (h.r > 9.5) { h.r = 0.8; h.hit = false; }
+            h.m.scale.setScalar(h.r);
+            h.m.material.opacity = Math.max(0, 0.85 - h.r / 10.5);
+            const d = Math.hypot(P.x - cx, P.z - cz);
+            if (canHit && !h.hit && Math.abs(d - h.r * 0.92) < 0.75) {
+              h.hit = true; hurt(10); magicBurst(P.x, 1.2, P.z, CYAN, 10);
+            }
+          }
+        });
+      }
+
+      /* gravedad invertida en la Habitación del Revés (i === 8) */
+      mapAcc += dt;
+      if (mapAcc >= 0.14) { mapAcc = 0; updateMap(); }
+      const targetG = B.room === 8 ? 1 : 0;
+      B.gravK += (targetG - B.gravK) * Math.min(1, dt * 5);
+      const mg = P.gm || P.g;
+      if (mg && mg.userData && mg.userData.body) {
+        mg.userData.body.rotation.z = B.gravK * Math.PI;
+        if (B.gravK > 0.02) {
+          mg.userData.body.position.y = B.gravK * 4.3;
+          B.wasInv = true;
+        } else if (B.wasInv) {
+          mg.userData.body.rotation.z = 0;
+          mg.userData.body.position.y = 0;
+          if (P.g && P.g.userData && P.g.userData.body) {
+            P.g.userData.body.rotation.z = 0;
+            P.g.userData.body.position.y = 0;
+          }
+          B.wasInv = false;
+        }
+      }
+
+      const g = B.boss;
+      if (!B.ringActive || !g || g.dead || g.dying) return false;
+
+      if (B.sub === 'hatHide') {
+        B.t += dt;
+        const rh = B.hats[B.realHat];
+        if (B.t < 0.72) { g.g.position.set(rh.x, 1.4 * (1 - B.t / 0.72) + 0.1, rh.z); }
+        else { g.g.visible = false; B.sub = 'hatShuffle'; B.swapIdx = 0; B.swapT = 0; }
+      } else if (B.sub === 'hatShuffle') {
+        if (B.swapIdx >= B.swaps.length) {
+          B.sub = 'hatPick';
+          B.hatTargets.forEach((t, i) => { t.on = true; t.x = B.hats[i].x; t.z = B.hats[i].z; });
+          hud('¡Usa el CHUPÓN (C)!');
+          say('¿En qué sombrero se escondió? ¡Dale con el CHUPÓN (C)! (Si fallas: -10 y rebaraja)', 5);
+        } else {
+          const [ia, ib] = B.swaps[B.swapIdx];
+          const ha = B.hats[ia], hb = B.hats[ib];
+          if (B.swapT === 0) {
+            ha._sx = ha.x; hb._sx = hb.x;
+            ha._tx = hb.x; hb._tx = ha.x;
+            beep(380 + B.swapIdx * 20, 0.06, 'triangle', 0.05);
+          }
+          B.swapT += dt;
+          const k = Math.min(1, B.swapT / B.swapDur);
+          const arc = Math.sin(k * Math.PI) * 2.4;
+          ha.x = ha._sx + (ha._tx - ha._sx) * k;
+          hb.x = hb._sx + (hb._tx - hb._sx) * k;
+          ha.g.position.set(ha.x, 0, room4.cz - 1.5 + arc);
+          hb.g.position.set(hb.x, 0, room4.cz - 1.5 - arc);
+          if (k >= 1) {
+            ha.x = ha._tx; hb.x = hb._tx;
+            ha.g.position.set(ha.x, 0, room4.cz - 1.5);
+            hb.g.position.set(hb.x, 0, room4.cz - 1.5);
+            B.swapIdx++; B.swapT = 0;
+          }
+        }
+      } else if (B.sub === 'hatPick') {
+        if (B.reshuffleT > 0) {
+          B.reshuffleT -= dt;
+          if (B.reshuffleT <= 0) startHatRound(true);
+        } else {
+          B.hatTargets.forEach((t, i) => { t.x = B.hats[i].x; t.z = B.hats[i].z; t.on = !B.hatRevealed[i]; });
+        }
+      } else if (B.sub === 'bombs') {
+        g.inv = true; g.dormant = false;
+        const ang = TT * (1.25 + Math.min(4, B.cycle) * 0.18);
+        g.x = room4.cx + Math.cos(ang) * (5.9 + Math.sin(TT * 2.1) * 0.9);
+        g.z = room4.cz - 1.5 + Math.sin(ang) * 4.5;
+        g.fd = Math.atan2(P.x - g.x, P.z - g.z);
+        B.cd -= dt;
+        const maxBombs = B.cycle >= 2 ? 3 : 2;
+        if (B.cd <= 0 && B.bombs.length < maxBombs) {
+          const tx = room4.cx + clamp((P.x - room4.cx) + (Math.random() - 0.5) * 4.2, -7.2, 7.2);
+          const tz = room4.cz + clamp((P.z - room4.cz) + (Math.random() - 0.5) * 3.8, -5.2, 5.2);
+          spawnBomb(g.x, g.z, tx, tz);
+          beep(280, 0.14, 'square', 0.06);
+          B.cd = Math.max(1.5, 2.4 - B.cycle * 0.2);
+        }
+        B.boltCd -= dt;
+        if (B.boltCd <= 0) {
+          spawnBolt(g.x, g.z);
+          B.boltCd = Math.max(1.4, 2.6 - B.cycle * 0.25);
+        }
+        B.bolts = B.bolts.filter((bl) => {
+          bl.life -= dt;
+          bl.x += bl.vx * dt; bl.z += bl.vz * dt;
+          bl.m.position.set(bl.x, 1.35 + Math.sin(TT * 12) * 0.18, bl.z);
+          if (Math.hypot(P.x - bl.x, P.z - bl.z) < 1.15) {
+            W.g.remove(bl.m); magicBurst(bl.x, 1.3, bl.z, MAG, 8); hurt(14); return false;
+          }
+          if (bl.life <= 0 || Math.abs(bl.x - room4.cx) > 9.2 || Math.abs(bl.z - room4.cz) > 7.4) {
+            W.g.remove(bl.m); return false;
+          }
+          return true;
+        });
+        let hitWizard = false;
+        B.bombs = B.bombs.filter((b) => {
+          if (hitWizard) return false;
+          if (b.landT < 1) {
+            b.landT = Math.min(1, b.landT + dt * 2.5);
+            b.x = g.x + (b.tx - g.x) * b.landT;
+            b.z = g.z + (b.tz - g.z) * b.landT;
+            b.g.position.set(b.x, Math.sin(b.landT * Math.PI) * 3.4, b.z);
+            b.inter.x = b.x; b.inter.z = b.z;
+            return true;
+          }
+          if (b.thrown) {
+            b.ft += dt * 2.7;
+            const k = Math.min(1, b.ft);
+            b.x = b.sx + (g.x - b.sx) * k;
+            b.z = b.sz + (g.z - b.sz) * k;
+            b.g.position.set(b.x, Math.sin(k * Math.PI) * 3.4 + 0.6, b.z);
+            if (k >= 1) {
+              hitWizard = true;
+              W.g.remove(b.g); b.inter.label = null;
+              magicBurst(g.x, 1.8, g.z, 0xffaa22, 18);
+              shake = 0.75; SFX.cineBoom();
+              g.hp = Math.max(10, g.hp - 22); g.flash = 1;
+              B.sub = 'stun'; B.stunT = 3.6; B.roundStartHp = g.hp; g.inv = false; g.stun = 3.6; stars.visible = true;
+              showCard('¡BOOOOM!', '¡ASPIRA RÁPIDO!');
+              hud('¡ASPÍRALO!');
+              say('¡Impacto! (-22 HP). ¡ASPÍRALO rápido antes de que se levante!', 3.2);
+              return false;
+            }
+            return true;
+          }
+          b.t -= dt;
+          b.cd.setNum(Math.max(1, Math.ceil(b.t)));
+          b.spark.scale.setScalar(0.8 + Math.sin(TT * 24) * 0.35);
+          b.ring.material.opacity = b.t <= 3 ? (0.35 + Math.abs(Math.sin(TT * 12)) * 0.45) : 0.16;
+          b.inter.x = b.x; b.inter.z = b.z;
+          if (b.t <= 0) {
+            W.g.remove(b.g); b.inter.label = null;
+            magicBurst(b.x, 1.0, b.z, 0xff4422, 18);
+            shake = 0.65; SFX.cineBoom();
+            if (Math.hypot(P.x - b.x, P.z - b.z) < 5.8) hurt(18);
+            return false;
+          }
+          return true;
+        });
+        if (hitWizard) { clearBombs(); clearBolts(); }
+      } else if (B.sub === 'stun') {
+        B.stunT -= dt; g.stun = Math.max(g.stun, 0.2);
+        stars.visible = true; stars.position.set(g.x, 4.9, g.z);
+        stars.children.forEach((c, i) => { const a = TT * 4 + i * 1.57; c.position.set(Math.cos(a) * 1.3, Math.sin(TT * 5 + i) * 0.16, Math.sin(a) * 1.3); c.rotation.y = TT * 4; });
+        if (B.stunT <= 0 || (B.roundStartHp - g.hp) >= 42) {
+          startHatRound(false);
+          say('Fantasma Mago: ¡Más rápido esta vez!', 3);
+        }
+      }
+      return false;
+    });
+  }
+
+  const BUILD = [buildLaundry, buildLobby, buildDining, buildMall, buildAuditorium, buildSuites, buildCastle, buildGarden, buildCinema, buildMaths, buildMuseum, buildSwim, buildGym, buildPark, buildStadium, buildMagicSuites, buildDisco];
 
   /* ================= jugador y física ================= */
   function resolveCirc(e, r, skipSelf, onlyWalls) {
@@ -6164,7 +7830,7 @@ body.is-fs .keys { display: none; }
     }
     showScreen('¡ATRAPADO!', 'Los fantasmas te atraparon. Tus botones y amigos se conservan.', 'Reintentar piso', () => { loadFloor(S.floor, true); });
   }
-  function hideAllUI() { ['hud', 'ctrl', 'cine', 'card'].forEach((i) => { $(i).hidden = true; }); }
+  function hideAllUI() { ['hud', 'ctrl', 'cine', 'card'].forEach((i) => { $(i).hidden = true; }); const mm = document.getElementById('msMap'); if (mm) mm.remove(); }
   function showScreen(title, text, btn, fn, btn2, fn2) {
     const s = $('screen'); s.hidden = false;
     s.innerHTML = '<h2></h2><p></p><button class="btn" type="button"></button>' + (btn2 ? '<button class="btn alt" type="button"></button>' : '');
@@ -6184,9 +7850,7 @@ body.is-fs .keys { display: none; }
     SFX.stopAll();
     fade(true, () => {
       S.floor = n; S.mode = 'play';
-      ['gymPad', 'rideDir'].forEach((id) => { const o = document.getElementById(id); if (o) o.remove(); });
-      Array.from($('ctrl').children).forEach((c) => { c.style.visibility = ''; });
-      ['gymPad', 'rideDir'].forEach((id) => { const o = document.getElementById(id); if (o) o.remove(); });
+      ['gymPad', 'rideDir', 'msMap'].forEach((id) => { const o = document.getElementById(id); if (o) o.remove(); });
       Array.from($('ctrl').children).forEach((c) => { c.style.visibility = ''; });
       BUILD[n](retry);
       P = { g: makePapita(), x: W.start ? W.start.x : 0, z: W.start ? W.start.z : 0, y: 0, vy: 0, face: n === 0 ? 0 : -Math.PI / 2, hp: 0, inv: 0, blowCd: 0, lightCd: 0, fuses: 0, dead: false, landing: false, moving: false, anim: 0, stepBucket: 0, ropePulling: false };
@@ -7379,6 +9043,8 @@ body.is-fs .keys { display: none; }
       S.friends = new Set();
     }
     for (let i = 1; i <= f; i++) S.buttons.add(i);
+    if (f >= 4 && !S.gomi) S.gomi = true;
+    if (f >= 7 && !S.plg) S.plg = true;
     S.bf = null;
     S.bfDeaths = {};
     S.floor = f;
@@ -7420,7 +9086,7 @@ body.is-fs .keys { display: none; }
       const unlocked = testMode || f === 0 || btns.has(f) || f <= curFloor;
       const completed = btns.has(f + 1);
       const isNow = f === curFloor && S.mode === 'play';
-      const playable = f < BUILD.length;
+      const playable = !!BUILD[f];
       const canJump = testMode ? true : (S.mode === 'play' && playable && unlocked && !isNow);
       btn.className = 'hfloor' + (isNow ? ' now' : completed ? ' done' : '') + (canJump ? ' go' : '') + (!playable && !isNow ? ' future' : '');
       const title = f === 0 ? 'Sótano (L)' : 'Piso ' + f;
@@ -7490,6 +9156,8 @@ body.is-fs .keys { display: none; }
     IN.keys[k] = true;
     if (e.repeat) return;
     if (k === 'escape' && menuOpen) { SFX.ui(); closeMenu(); return; }
+    if (k === 'escape') { const mm = document.getElementById('msMap'); if (mm && mm.classList.contains('big')) { SFX.ui(); mm.classList.remove('big'); return; } }
+    if (k === 'tab' && S.mode === 'play' && !menuOpen) { const mm = document.getElementById('msMap'); if (mm) { e.preventDefault(); SFX.ui(); mm.click(); return; } }
     if (k === 'escape' && pseudoFs && !getFsEl()) { pseudoFs = false; syncFs(); }
     if (k === 'm') SFX.toggleMute();
     if (menuOpen) return;
