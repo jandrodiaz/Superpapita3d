@@ -8308,33 +8308,59 @@ body.is-fs .keys { display: none; }
         .replace(/¡A+!/gi, '¡Aaaah!')
         .replace(/¡FA+!/gi, '¡Faaaaaa!');
     }
+    const STATIC_CLIPS = {
+      'Super Papita y sus 15 amigos escapan del hotel embrujado de Cabo Verde…': 'audio/intro/01.mp3',
+      '¡Y como están en Cabo Verde, quieren volver a España!': 'audio/intro/02.mp3',
+      'Pero cuando llegan al avión…': 'audio/intro/03.mp3',
+      '¡PUM! ¡Se estropea! Tendrán que volver en crucero.': 'audio/intro/04.mp3',
+      'Así que se suben a un crucero…': 'audio/intro/05.mp3',
+      'Y al llegar, Super Papita se va a dormir a su habitación.': 'audio/intro/06.mp3',
+      'Zzz... Super Papita duerme a pierna suelta.': 'audio/intro/07.mp3',
+      '¡Aaaah! Se oye un chillido aterrador.': 'audio/intro/08.mp3',
+      '¡Aparece el Fantasmón Rey Blanco!': 'audio/intro/09.mp3',
+      'Atrapó a tus 15 amigos en cuadros… y tiene el tuyo reservado para él.': 'audio/intro/10.mp3',
+      '¡Corre, Super Papita! ¡Tírate por el conducto!': 'audio/intro/11.mp3',
+      '¡Faaaaaa!': 'audio/intro/12.mp3',
+    };
     function fetchClip(text) {
       const c = clean(text);
       if (rawCache.has(c)) return Promise.resolve(rawCache.get(c));
       if (pending.has(c)) return pending.get(c);
-      if (ttsUnavailable) return Promise.resolve(null);
-      const ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
-      const timer = ctrl ? setTimeout(() => { try { ctrl.abort(); } catch (e) {} }, 6000) : null;
-      const p = fetch('/api/tts', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ text: c, voice: 'Aoede' }),
-        signal: ctrl ? ctrl.signal : undefined,
-      })
-        .then((res) => {
-          if (res.status === 404 || res.status === 405) { ttsUnavailable = true; return null; }
-          return res.ok ? res.arrayBuffer() : null;
+      const staticUrl = STATIC_CLIPS[c];
+      const tryStatic = staticUrl
+        ? fetch(staticUrl)
+            .then((res) => (res.ok ? res.arrayBuffer() : null))
+            .then((buf) => (buf && buf.byteLength > 100 ? buf : null))
+            .catch(() => null)
+        : Promise.resolve(null);
+      const p = tryStatic
+        .then((buf) => {
+          if (buf) return buf;
+          if (ttsUnavailable) return null;
+          const ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+          const timer = ctrl ? setTimeout(() => { try { ctrl.abort(); } catch (e) {} }, 6000) : null;
+          return fetch('/api/tts', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ text: c, voice: 'Aoede' }),
+            signal: ctrl ? ctrl.signal : undefined,
+          })
+            .then((res) => {
+              if (res.status === 404 || res.status === 405) { ttsUnavailable = true; return null; }
+              return res.ok ? res.arrayBuffer() : null;
+            })
+            .then((b) => (b && b.byteLength > 44 ? b : null))
+            .catch(() => null)
+            .finally(() => { if (timer) clearTimeout(timer); });
         })
         .then((buf) => {
-          if (buf && buf.byteLength > 44) {
+          if (buf) {
             rawCache.set(c, buf);
             return buf;
           }
           return null;
         })
-        .catch(() => null)
         .finally(() => {
-          if (timer) clearTimeout(timer);
           pending.delete(c);
         });
       pending.set(c, p);
@@ -8692,7 +8718,7 @@ body.is-fs .keys { display: none; }
     for (let i = 0; i < 8; i++) { const l = part(new THREE.ConeGeometry(0.30, 2.9, 4), i % 2 ? 0x2f9e4e : 0x43b95e, { noHull: true }); const a = i / 8 * 6.283; l.scale.z = 0.35; l.position.set(topX + Math.cos(a) * 1.15, 4.35 - (i % 2) * 0.18, z + Math.sin(a) * 1.15); l.rotation.set(Math.sin(a) * 1.25, 0, -Math.cos(a) * 1.25); sc.add(l); }
   }
   CINE.push({ // 1 hotel
-    dur: 7.6, caps: [[0, 'Super Papita y sus 15 amigos escapan del hotel embrujado de Cabo Verde…'], [4.0, '¡Y como están en Cabo Verde, quieren volver a España!']],
+    dur: 8.6, caps: [[0, 'Super Papita y sus 15 amigos escapan del hotel embrujado de Cabo Verde…'], [5.55, '¡Y como están en Cabo Verde, quieren volver a España!']],
     build() {
       const sc = baseScene(0x86d8ff);
       const gr = new THREE.Mesh(new THREE.PlaneGeometry(120, 80), texMat(sandTex())); gr.rotation.x = -Math.PI / 2; sc.add(gr);
@@ -8730,7 +8756,7 @@ body.is-fs .keys { display: none; }
     },
     update(t, dt) {
       if (!this.howled) { this.howled = true; SFX.ghostSpot(); }
-      if (t > 0.5 && t < 6.4) { this.stepT -= dt; if (this.stepT <= 0) { this.stepT = 0.22; SFX.step(0); } }
+      if (t > 0.5 && t < 7.8) { this.stepT -= dt; if (this.stepT <= 0) { this.stepT = 0.22; SFX.step(0); } }
       this.a.forEach((g, i) => { const t0 = 0.4 + i * 0.28, u = t - t0; if (u < 0) { g.visible = false; return; } g.visible = true; g.position.set(0.5 + u * 4.2 - i * 0.0, 0, -2.4 + u * 3.0 + Math.sin(i) * 0.3); g.rotation.y = Math.atan2(4.2, 3.0); runAnim(g, t + i, 1.0); });
       this.gh.position.y = 11 + Math.sin(t * 2) * 0.4;
       this.seaTex.offset.y -= dt * 0.018; this.seaTex.offset.x += dt * 0.004;
@@ -8941,7 +8967,7 @@ body.is-fs .keys { display: none; }
     }
   });
   CINE.push({ // 4 camarote y fantasmon
-    dur: 12.6, caps: [[0, 'Zzz… Zzz… Super Papita duerme a pierna suelta.'], [3.4, '¡AAAAAAAA! Se oye un chillido aterrador.'], [5.8, '¡Aparece el Fantasmón Rey Blanco!'], [8.0, 'Atrapó a tus 15 amigos en cuadros… y tiene el tuyo reservado para él.']],
+    dur: 15.2, caps: [[0, 'Zzz… Zzz… Super Papita duerme a pierna suelta.'], [4.4, '¡AAAAAAAA! Se oye un chillido aterrador.'], [7.2, '¡Aparece el Fantasmón Rey Blanco!'], [10.3, 'Atrapó a tus 15 amigos en cuadros… y tiene el tuyo reservado para él.']],
     build() {
       const sc = baseScene(0x1b1633); sc.fog = new THREE.Fog(0x1b1633, 20, 50);
       const fl = new THREE.Mesh(new THREE.PlaneGeometry(14, 12), new THREE.MeshLambertMaterial({ color: 0x6a4a34 })); fl.rotation.x = -Math.PI / 2; sc.add(fl);
@@ -8968,14 +8994,14 @@ body.is-fs .keys { display: none; }
       this.shown = false; this.flash = false; this.sn = 0; this.kingSfx = false; this.popped = 0; return sc;
     },
     update(t) {
-      if (t < 3.2 && Math.floor(t / 1.4) > this.sn) { this.sn = Math.floor(t / 1.4); SFX.snore(); }
-      this.z.forEach((s) => { const u = (t * 0.5 + s.userData.o) % 1; s.position.set(-3 + u * 1.2, 2.2 + u * 2, -1); s.material.opacity = 1 - u; s.visible = t < 3.4; });
+      if (t < 4.2 && Math.floor(t / 1.4) > this.sn) { this.sn = Math.floor(t / 1.4); SFX.snore(); }
+      this.z.forEach((s) => { const u = (t * 0.5 + s.userData.o) % 1; s.position.set(-3 + u * 1.2, 2.2 + u * 2, -1); s.material.opacity = 1 - u; s.visible = t < 4.4; });
       this.pa.position.y = 1.5 + Math.sin(t * 2) * 0.03;
-      if (t >= 3.4 && !this.flash) { this.flash = true; SFX.shriek(); const f = $('flash'); f.style.opacity = 1; setTimeout(() => { f.style.opacity = 0; }, 160); this.lamp.color.setHex(0xff5566); this.lamp.intensity = 1.1; this.pa.rotation.z = -0.2; this.pa.position.set(-3, 0.5, 0.5); this.pa.rotation.y = 0.5; }
-      if (t >= 5.6 && !this.kingSfx) { this.kingSfx = true; SFX.kingAppear(); }
-      if (t >= 3.4 && t < 5.6) { camera.position.set(Math.sin(t * 60) * 0.1, 4.5, 10); } else { camera.position.set(Math.sin(t * 0.3) * 1.5, 4.5, 11 - Math.min(2, Math.max(0, t - 5.6) * 0.4)); }
-      const k = clamp((t - 5.6) / 1.0, 0, 1); this.king.scale.setScalar(Math.max(0.01, k * 2.3)); this.king.position.set(3.5 - k * 1.0, 0.3 + Math.sin(t * 2) * 0.3 + k * 1.0, -1);
-      if (t > 7.4) this.fr.forEach((f, i) => { const show = t > 7.4 + i * 0.12; if (show && !f.visible) SFX.trapPop(); f.visible = show; });
+      if (t >= 4.4 && !this.flash) { this.flash = true; SFX.shriek(); const f = $('flash'); f.style.opacity = 1; setTimeout(() => { f.style.opacity = 0; }, 160); this.lamp.color.setHex(0xff5566); this.lamp.intensity = 1.1; this.pa.rotation.z = -0.2; this.pa.position.set(-3, 0.5, 0.5); this.pa.rotation.y = 0.5; }
+      if (t >= 7.0 && !this.kingSfx) { this.kingSfx = true; SFX.kingAppear(); }
+      if (t >= 4.4 && t < 7.0) { camera.position.set(Math.sin(t * 60) * 0.1, 4.5, 10); } else { camera.position.set(Math.sin(t * 0.3) * 1.5, 4.5, 11 - Math.min(2, Math.max(0, t - 7.0) * 0.4)); }
+      const k = clamp((t - 7.0) / 1.0, 0, 1); this.king.scale.setScalar(Math.max(0.01, k * 2.3)); this.king.position.set(3.5 - k * 1.0, 0.3 + Math.sin(t * 2) * 0.3 + k * 1.0, -1);
+      if (t > 9.7) this.fr.forEach((f, i) => { const show = t > 9.7 + i * 0.12; if (show && !f.visible) SFX.trapPop(); f.visible = show; });
       camera.lookAt(0, 2.6, -1);
     }
   });

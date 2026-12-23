@@ -56,7 +56,7 @@ export default defineConfig(() => {
         },
         workbox: {
           navigateFallbackDenylist: [/^\/api\//],
-          globPatterns: ['**/*.{js,css,html,ico,png,svg,woff,woff2,glb}'],
+          globPatterns: ['**/*.{js,css,html,ico,png,svg,woff,woff2,glb,mp3}'],
           globIgnores: [
             '**/super-papita-mansion-4-jefe3.html',
             '**/assets/aistudio/*.html',
