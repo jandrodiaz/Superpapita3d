@@ -5915,7 +5915,7 @@ body.is-fs .keys { display: none; }
   function buildStadium(retry) {
     if (!retry) matchSave = { inside: false, goals: 0 };
     newWorld(0x14244a); shell(80, 36, checkerTex('#8a8f9c', '#7a7f8c', 8), 0x2a3458);
-    const B = { phase: matchSave.inside ? 'walk' : 'gate', boss: null, ball: null, kickCd: 1.5, wind: 0, pause: 0, against: 0, camSet: false, hint: 0 };
+    const B = { phase: matchSave.inside ? 'walk' : 'gate', boss: null, ball: null, kickCd: 1.5, mob: [], mobT: 4, wind: 0, pause: 0, against: 0, camSet: false, hint: 0 };
     W.flags.match = B;
     const mesh = (geo, color, x, y, z, parent) => { const m = part(geo, color); m.position.set(x, y, z); (parent || W.g).add(m); return m; };
     const hud = () => { $('floorname').textContent = 'Piso 14 · El campo de fútbol' + (B.boss ? ' · Goles ' + matchSave.goals + '/5' : ''); };
@@ -5985,7 +5985,7 @@ body.is-fs .keys { display: none; }
       say('Mete 5 goles en su portería: SOPLAR chuta y ASPIRAR atrae el balón. ¡Cada gol suyo te quita 25 de vida!', 8);
     };
     const beaten = () => {
-      B.phase = 'beaten'; ball.visible = false; B.boss.inv = false; B.boss.stun = 999;
+      B.phase = 'beaten'; ball.visible = false; B.mob.forEach((f) => { if (!f.dead && !f.dying) killGhost(f); }); B.boss.inv = false; B.boss.stun = 999;
       say('¡5 goles! Leonaldo se queda sin fuerzas. ¡ASPÍRALO!', 6);
     };
     W.onBlow = () => {
@@ -5994,7 +5994,7 @@ body.is-fs .keys { display: none; }
       if (Math.hypot(dx, dz) > 5.5 || Math.abs(angDiff(Math.atan2(dx, dz), P.face)) > 1.0) return;
       let a = P.face;
       const fx = Math.sin(a), fz = Math.cos(a);
-      if (fx < -0.5) { const zg = clamp(b.z + fz / fx * (X0 - b.x), -GW + 1, GW - 1); a = Math.atan2(X0 - b.x, zg - b.z); }
+      if (fx < -0.5) { const zg = clamp(b.z + fz / fx * (X0 - b.x), -GW + 1, GW - 1); a += angDiff(Math.atan2(X0 - b.x, zg - b.z), a) * 0.3; }
       b.vx = Math.sin(a) * 25; b.vz = Math.cos(a) * 25; SFX.bonk();
     };
     W.onKill = (gh) => {
@@ -6032,6 +6032,17 @@ body.is-fs .keys { display: none; }
       if (B.phase !== 'match') return false;
       if (B.pause > 0) { B.pause -= dt; g.fd = Math.PI / 2; ball.position.set(b.x, 0.75, b.z); return false; }
       const lvl = matchSave.goals >= 4 ? 2 : matchSave.goals >= 2 ? 1 : 0;
+      /* fantasmas que saltan al campo */
+      B.mob = B.mob.filter((f) => !f.dead && !f.dying);
+      B.mobT -= dt;
+      if (B.mobT <= 0) {
+        B.mobT = 7 - lvl * 1.3;
+        if (B.mob.length < 2 + lvl) {
+          const gz = (P.z > 0 ? -1 : 1) * (Z - 1.6);
+          B.mob.push(spawnGhost(Math.random() < 0.5 ? 'blob' : 'hat', clamp(P.x + (Math.random() - 0.5) * 16, X0 + 3, X1 - 3), gz, { acc: colors[(Math.random() * 3) | 0], speed: 2.4 + lvl * 0.4, aggro: 90 }));
+          SFX.ghostDash(); say('¡Salta un fantasma al campo!', 2);
+        }
+      }
       /* aspirar atrae el balón; el cuerpo lo conduce */
       let dx = b.x - P.x, dz = b.z - P.z, d = Math.max(0.01, Math.hypot(dx, dz));
       if (IN.vac && !P.gm && d < 8 && d > 1.8 && Math.abs(angDiff(Math.atan2(dx, dz), P.face)) < 0.7) { b.vx -= dx / d * 30 * dt; b.vz -= dz / d * 30 * dt; }
@@ -6056,11 +6067,17 @@ body.is-fs .keys { display: none; }
       }
       ball.position.set(b.x, 0.75, b.z); ball.rotation.z += b.vx * dt; ball.rotation.x += b.vz * dt;
       /* Leonaldo: se coloca detrás del balón y chuta hacia tu portería */
-      const tx = clamp(b.x - 1.6, X0 + 1.5, X1 - 3), tz = b.z;
+      B.idle = Math.hypot(b.vx, b.vz) < 2 ? (B.idle || 0) + dt : 0;
+      const attack = B.idle > 2.5 || Math.hypot(b.x - g.x, b.z - g.z) < Math.hypot(b.x - P.x, b.z - P.z) - 0.5;
+      const tx = attack ? clamp(b.x - 1.6, X0 + 1.5, X1 - 3) : X0 + 3, tz = attack ? b.z : clamp(b.z, -GW + 1, GW - 1);
       const mx = tx - g.x, mz = tz - g.z, md = Math.max(0.01, Math.hypot(mx, mz));
-      const sp = 5 + lvl * 1.1;
+      const sp = attack ? 5.5 + lvl * 1.1 : 4.2 + lvl * 0.9;
       if (B.wind <= 0) { const st = Math.min(md, sp * dt); g.x += mx / md * st; g.z += mz / md * st; }
       g.fd = Math.atan2(b.x - g.x, b.z - g.z);
+      const sx = b.x - g.x, sz = b.z - g.z, sd = Math.max(0.01, Math.hypot(sx, sz));
+      if (sd < 1.9 && b.vx * sx + b.vz * sz < 0 && Math.hypot(b.vx, b.vz) > 4) {
+        b.vx = sx / sd * 11; b.vz = sz / sd * 11; b.x = g.x + sx / sd * 1.9; b.z = g.z + sz / sd * 1.9; SFX.bonk(); say('¡Parada de Leonaldo!', 1.5);
+      }
       B.kickCd -= dt;
       const reach = Math.hypot(b.x - g.x, b.z - g.z);
       if (B.wind > 0) {
@@ -6071,7 +6088,7 @@ body.is-fs .keys { display: none; }
         }
       } else if (reach < 2.3 && B.kickCd <= 0) { B.wind = 0.55 - lvl * 0.08; beep(520, 0.12, 'square', 0.06); }
       g.g.rotation.z = B.wind > 0 ? Math.sin(TT * 40) * 0.12 : 0;
-      B.hint += dt; if (B.hint > 30 && !matchSave.goals) { B.hint = 0; say('Pista: ponte detrás del balón, mira a su portería y SOPLA cuando él esté lejos.', 5); }
+      B.hint += dt; if (B.hint > 30 && !matchSave.goals) { B.hint = 0; say('Pista: Leonaldo tapa el centro. ¡Chuta cruzado, hacia una esquina!', 5); }
       g.x = clamp(g.x, X0 + 1.5, X1 - 3); g.z = clamp(g.z, -Z + 1.5, Z - 1.5);
       return false;
     });
