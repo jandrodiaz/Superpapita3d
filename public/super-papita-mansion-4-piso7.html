@@ -1665,7 +1665,7 @@ body.is-fs .keys { display: none; }
     W.hint = 'Sopla (SOPLAR) mirando al carrito para empujarlo hasta la placa roja del suelo.';
   }
 
-  const NAMES = ['Lavandería', 'El vestíbulo', 'El comedor', 'El centro comercial', 'El auditorio', 'Las suites VIP', 'El castillo medieval', 'El jardín botánico', 'El cine', 'Clase de matemáticas', 'El museo arqueológico', 'La piscina', 'El gym', 'El parque de atracciones', 'La discoteca', 'Las suites mágicas', 'El observatorio', 'La biblioteca eterna', 'La heladería gigante', 'El taller de juguetes', 'El spa', 'El acuario', 'La estación de tren', 'El bosque nevado', 'El barco pirata', 'La estación espacial', 'La cocina suprema', 'La azotea jardín', 'El cuarto del terror', 'La sala del trono'];
+  const NAMES = ['Lavandería', 'El vestíbulo', 'El comedor', 'El centro comercial', 'El auditorio', 'Las suites VIP', 'El castillo medieval', 'El jardín botánico', 'El cine', 'Clase de matemáticas', 'El museo arqueológico', 'La piscina', 'El gym', 'El parque de atracciones', 'El campo de fútbol', 'Las suites mágicas', 'La discoteca', 'La biblioteca eterna', 'La heladería gigante', 'El taller de juguetes', 'El spa', 'El acuario', 'La estación de tren', 'El bosque nevado', 'El barco pirata', 'La estación espacial', 'La cocina suprema', 'La azotea jardín', 'El cuarto del terror', 'La sala del trono'];
   /* ================= Piso 3: El centro comercial (6 tiendas, 6 llaves) ================= */
   const MALL_SHOPS = ['ZAPATERÍA', 'PASTELERÍA', 'TECNOLOGÍA', 'LIBRERÍA', 'JUGUETERÍA', 'FLORISTERÍA'];
   function mallKeys() { let n = 0; for (let i = 0; i < 6; i++) if ((S.mall | 0) & (1 << i)) n++; return n; }
@@ -5910,7 +5910,174 @@ body.is-fs .keys { display: none; }
     });
   }
 
-  const BUILD = [buildLaundry, buildLobby, buildDining, buildMall, buildAuditorium, buildSuites, buildCastle, buildGarden, buildCinema, buildMaths, buildMuseum, buildSwim, buildGym, buildPark];
+  /* ================= Piso 14: El campo de fútbol (Cristiano Leonaldo) ================= */
+  let matchSave = { inside: false, goals: 0 };
+  function buildStadium(retry) {
+    if (!retry) matchSave = { inside: false, goals: 0 };
+    newWorld(0x14244a); shell(80, 36, checkerTex('#8a8f9c', '#7a7f8c', 8), 0x2a3458);
+    const B = { phase: matchSave.inside ? 'walk' : 'gate', boss: null, ball: null, kickCd: 1.5, wind: 0, pause: 0, against: 0, camSet: false, hint: 0 };
+    W.flags.match = B;
+    const mesh = (geo, color, x, y, z, parent) => { const m = part(geo, color); m.position.set(x, y, z); (parent || W.g).add(m); return m; };
+    const hud = () => { $('floorname').textContent = 'Piso 14 · El campo de fútbol' + (B.boss ? ' · Goles ' + matchSave.goals + '/5' : ''); };
+    const X0 = -36, X1 = 12, Z = 14, GW = 4;
+    [[28, 0], [0, 0], [-24, 0]].forEach((q) => { const pl = new THREE.PointLight(0xffffff, 0.6, 36); pl.position.set(q[0], 11, q[1]); W.g.add(pl); });
+
+    /* ---- campo ---- */
+    for (let i = 0; i < 12; i++) { const m = new THREE.Mesh(new THREE.PlaneGeometry(4, Z * 2), new THREE.MeshLambertMaterial({ color: i % 2 ? 0x3f9a4a : 0x4bb058 })); m.rotation.x = -Math.PI / 2; m.position.set(X0 + 2 + i * 4, 0.03, 0); W.g.add(m); }
+    const line = (x, z, w, d) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, d), new THREE.MeshBasicMaterial({ color: 0xffffff })); m.rotation.x = -Math.PI / 2; m.position.set(x, 0.05, z); W.g.add(m); };
+    const MID = (X0 + X1) / 2;
+    line(MID, 0, 0.2, Z * 2); line(X0 + 0.3, 0, 0.2, Z * 2); line(X1 - 0.3, 0, 0.2, Z * 2); line(MID, -Z + 0.3, X1 - X0, 0.2); line(MID, Z - 0.3, X1 - X0, 0.2);
+    const circle = new THREE.Mesh(new THREE.RingGeometry(4.3, 4.5, 40), new THREE.MeshBasicMaterial({ color: 0xffffff, side: THREE.DoubleSide })); circle.rotation.x = -Math.PI / 2; circle.position.set(MID, 0.05, 0); W.g.add(circle);
+    [[X0, -1], [X1, 1]].forEach((q) => {
+      [-GW, GW].forEach((z) => mesh(new THREE.CylinderGeometry(0.18, 0.18, 3.2, 8), 0xffffff, q[0], 1.6, z));
+      mesh(new THREE.BoxGeometry(0.3, 0.3, GW * 2), 0xffffff, q[0], 3.2, 0);
+      const net = new THREE.Mesh(new THREE.BoxGeometry(1.4, 3, GW * 2, 2, 6, 14), new THREE.MeshBasicMaterial({ color: 0xffffff, wireframe: true, transparent: true, opacity: 0.35 })); net.position.set(q[0] + q[1] * 0.8, 1.5, 0); W.g.add(net);
+    });
+    /* gradas y focos */
+    const colors = [0xe2495a, 0xffd23f, 0x3a8ad0, 0xf2efe2];
+    [-1, 1].forEach((s) => { for (let r = 0; r < 3; r++) { box(MID, 0, s * (Z + 1 + r), X1 - X0, 0.7 + r * 0.7, 1, 0x596080, false); for (let x = X0 + 1; x < X1; x += 2) mesh(new THREE.SphereGeometry(0.35, 6, 5), colors[Math.abs(Math.round(x) + r) % 4], x, 1.1 + r * 0.7, s * (Z + 1 + r)); } });
+    [[X0, -17], [X0, 17], [X1, -17], [X1, 17]].forEach((q) => { cyl(q[0], 0, q[1], 0.2, 8, 0xcfd8e8, false, 7); mesh(new THREE.BoxGeometry(2, 1, 0.6), 0xfff4b0, q[0], 8.4, q[1]); });
+    W.colliders.push({ x0: X0, x1: X1, z0: -17, z1: -Z - 0.4, on: true, wall: true }, { x0: X0, x1: X1, z0: Z + 0.4, z1: 17, on: true, wall: true });
+
+    /* ---- entrada del estadio ---- */
+    const DX = 18;
+    [[-10.6, 14.8], [10.6, 14.8]].forEach((q) => mesh(new THREE.BoxGeometry(1, 5, q[1]), 0xb8bfd0, DX, 2.5, q[0]));
+    mesh(new THREE.BoxGeometry(1.2, 1.2, 6.8), 0xffd23f, DX, 5.4, 0);
+    const sEst = sprite('ESTADIO FANTASMA', '#ffd36b', 1.5, 40); sEst.position.set(DX + 1, 7, 0); W.g.add(sEst);
+    const door = mesh(new THREE.BoxGeometry(0.4, 4.6, 6.4), 0x3a3f55, DX, 2.3, 0);
+    W.colliders.push({ x0: DX - 0.5, x1: DX + 0.5, z0: -18, z1: -3.2, on: true, wall: true }, { x0: DX - 0.5, x1: DX + 0.5, z0: 3.2, z1: 18, on: true, wall: true });
+    const doorCol = { x0: DX - 0.5, x1: DX + 0.5, z0: -3.2, z1: 3.2, on: true, wall: true }; W.colliders.push(doorCol);
+    const openDoor = (silent) => { doorCol.on = false; if (silent) { door.position.y = 7; return; } matchSave.inside = true; SFX.gateOpen(); let t = 0; anim((dt) => { t += dt; door.position.y = 2.3 + t * 4; return t > 1.2; }); };
+    const fans = [];
+    if (matchSave.inside) openDoor(true);
+    else [[24, -8], [24, 8], [22, -3], [30, -11], [30, 11], [21, 4]].forEach((q, i) => fans.push(spawnGhost(i % 2 ? 'blob' : 'hat', q[0], q[1], { acc: colors[i % 3], speed: 2, aggro: 10 })));
+
+    /* ---- amigo ---- */
+    const fp = painting(MID, 4.4, -17.55, 0, 3, 2.4, 0x15102a);
+    const face = new THREE.Mesh(new THREE.CircleGeometry(0.75, 16), new THREE.MeshBasicMaterial({ color: FR[0].c })); face.position.z = 0.2; fp.frame.add(face);
+    let friend = null;
+
+    /* ---- balón y Cristiano Leonaldo ---- */
+    const ball = mesh(new THREE.IcosahedronGeometry(0.75, 1), 0xf7f7f7, MID, 0.75, 0);
+    for (let i = 0; i < 6; i++) { const d = [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]][i]; mesh(new THREE.SphereGeometry(0.22, 6, 5), 0x14141c, d[0] * 0.66, d[1] * 0.66, d[2] * 0.66, ball); }
+    const b = { x: MID, z: 0, vx: 0, vz: 0 }; B.ball = b;
+    ball.visible = false;
+    const mkLeo = () => {
+      const g = new THREE.Group(), SKIN = 0xbff3ea;
+      mesh(new THREE.CylinderGeometry(0.8, 0.95, 1.7, 12), 0xf2efe2, 0, 1.7, 0, g);
+      mesh(new THREE.CylinderGeometry(0.9, 0.8, 0.6, 12), 0x20222c, 0, 0.75, 0, g);
+      [-0.45, 0.45].forEach((x) => { mesh(new THREE.CylinderGeometry(0.22, 0.2, 0.9, 7), SKIN, x, 0.25, 0, g); mesh(new THREE.BoxGeometry(0.45, 0.25, 0.7), 0xffd23f, x, -0.2, 0.15, g); });
+      for (let i = 0; i < 12; i++) { const a = i * 0.5236; mesh(new THREE.ConeGeometry(0.4, 0.95, 6), 0xd9772a, Math.cos(a) * 1.0, 3.35 + Math.sin(a) * 1.0, -0.1, g).rotation.z = a - Math.PI / 2; }
+      mesh(new THREE.SphereGeometry(0.9, 14, 12), 0xf2c26a, 0, 3.35, 0, g);
+      eyes(g, 3.5, 0.82, 0.32, false);
+      mesh(new THREE.ConeGeometry(0.18, 0.25, 4), 0x4a2a14, 0, 3.15, 0.95, g).rotation.x = Math.PI;
+      [-1, 1].forEach((s) => mesh(new THREE.CylinderGeometry(0.18, 0.18, 1.3, 7), SKIN, s * 1.1, 2.0, 0, g).rotation.z = s * 0.6);
+      const n = sprite('7½', '#e2495a', 0.8, 48); n.position.set(0, 2.0, 1.0); g.add(n);
+      return g;
+    };
+    const resetBall = () => { b.x = MID; b.z = 0; b.vx = 0; b.vz = 0; B.wind = 0; B.kickCd = 1.6; if (B.boss) { B.boss.x = X0 + 9; B.boss.z = 0; } };
+    const spawnLeo = () => {
+      const g = spawnGhost('blob', X0 + 9, 0, { boss: true, name: 'Cristiano Leonaldo', hp: 500, atk: 0, scale: 1.2, speed: 0, aggro: 90 });
+      g.ext = true; g.inv = true; g.fd = Math.PI / 2; g.r = 1.3; g.max = 500; g.hp = 500 - matchSave.goals * 80; B.boss = g;
+      g.g.children.forEach((c) => { c.visible = false; }); g.g.add(mkLeo());
+      B.phase = 'match'; ball.visible = true; resetBall(); B.pause = 3; hud();
+      showCard('¡CRISTIANO LEONALDO!', 'Gana quien meta 5 goles'); SFX.card(true); shake = 0.6;
+      say('Mete 5 goles en su portería: SOPLAR chuta y ASPIRAR atrae el balón. ¡Cada gol suyo te quita 25 de vida!', 8);
+    };
+    const beaten = () => {
+      B.phase = 'beaten'; ball.visible = false; B.boss.inv = false; B.boss.stun = 999;
+      say('¡5 goles! Leonaldo se queda sin fuerzas. ¡ASPÍRALO!', 6);
+    };
+    W.onBlow = () => {
+      if (B.phase !== 'match' || B.pause > 0) return;
+      const dx = b.x - P.x, dz = b.z - P.z;
+      if (Math.hypot(dx, dz) > 5.5 || Math.abs(angDiff(Math.atan2(dx, dz), P.face)) > 1.0) return;
+      let a = P.face;
+      const fx = Math.sin(a), fz = Math.cos(a);
+      if (fx < -0.5) { const zg = clamp(b.z + fz / fx * (X0 - b.x), -GW + 1, GW - 1); a = Math.atan2(X0 - b.x, zg - b.z); }
+      b.vx = Math.sin(a) * 25; b.vz = Math.cos(a) * 25; SFX.bonk();
+    };
+    W.onKill = (gh) => {
+      if (gh !== B.boss) return;
+      B.phase = 'done'; matchSave.goals = 0;
+      spawnPickup('button', gh.x + 2, gh.z, 15);
+      say('¡Has ganado el partido! Coge el botón 15 y libera a tu amigo del cuadro.', 7);
+      friend = addInter(MID, -12.8, 3, 'Liberar a tu amigo del cuadro', () => {
+        friend.label = null; face.visible = false; SFX.rescue(); S.friends.add(0); hudPips();
+        say('¡Rescataste a ' + FR[0].n + '! Amigos: ' + S.friends.size + '/15', 6);
+        const fr = makeFriend(0); fr.position.set(MID, 0, -12.8); W.g.add(fr); let t = 0;
+        anim((d) => { t += d; fr.position.y = Math.abs(Math.sin(t * 6)) * 0.5; fr.rotation.y = t * 2; return false; });
+      });
+    };
+
+    elevator(38.3, 9, -Math.PI / 2, 14);
+    W.start = matchSave.inside ? { x: 15, z: 0 } : { x: 35, z: 3 };
+    spawnPickup('heart', 35, -13); spawnPickup('heart', 10, 12);
+    W.hint = matchSave.inside ? 'Sal al césped.' : 'Los hinchas fantasma cierran el estadio. ¡Aspíralos a todos para entrar!';
+
+    anim((dt) => {
+      if (S.mode !== 'play' || !P || P.dead) return false;
+      if (!B.camSet) { B.camSet = true; camYaw = Math.PI / 2; camPitch = 0.72; hud(); }
+      if (B.phase === 'gate') {
+        fans.forEach((f) => { f.x = Math.max(f.x, DX + 1.5); });
+        const left = fans.filter((f) => !f.dead && !f.dying).length;
+        $('floorname').textContent = 'Piso 14 · El campo de fútbol · Hinchas ' + (6 - left) + '/6';
+        if (!left) { B.phase = 'walk'; openDoor(false); say('¡La puerta del estadio se abre!', 4); }
+        return false;
+      }
+      if (B.phase === 'walk') { if (P.x < 8) spawnLeo(); return false; }
+      const g = B.boss;
+      if (!g || g.dead || g.dying) return false;
+      g.kx = 0; g.kz = 0;
+      if (B.phase !== 'match') return false;
+      if (B.pause > 0) { B.pause -= dt; g.fd = Math.PI / 2; ball.position.set(b.x, 0.75, b.z); return false; }
+      const lvl = matchSave.goals >= 4 ? 2 : matchSave.goals >= 2 ? 1 : 0;
+      /* aspirar atrae el balón; el cuerpo lo conduce */
+      let dx = b.x - P.x, dz = b.z - P.z, d = Math.max(0.01, Math.hypot(dx, dz));
+      if (IN.vac && !P.gm && d < 8 && d > 1.8 && Math.abs(angDiff(Math.atan2(dx, dz), P.face)) < 0.7) { b.vx -= dx / d * 30 * dt; b.vz -= dz / d * 30 * dt; }
+      if (d < 1.4) { const push = Math.max(5, Math.hypot(b.vx, b.vz) * 0.4); b.vx = dx / d * push; b.vz = dz / d * push; b.x = P.x + dx / d * 1.45; b.z = P.z + dz / d * 1.45; }
+      const fr = Math.pow(0.45, dt); b.vx *= fr; b.vz *= fr;
+      b.x += b.vx * dt; b.z += b.vz * dt;
+      if (Math.abs(b.z) > Z - 0.9) { b.z = Math.sign(b.z) * (Z - 0.9); b.vz *= -0.8; }
+      const inMouth = Math.abs(b.z) < GW - 0.2;
+      if (b.x < X0 + 0.6) {
+        if (inMouth) {
+          matchSave.goals++; g.hp = 500 - matchSave.goals * 80; SFX.pickup('button'); shake = 0.5; hud();
+          showCard('¡GOOOL!', matchSave.goals + ' de 5'); resetBall(); B.pause = 2;
+          if (matchSave.goals === 2 || matchSave.goals === 4) { spawnPickup('heart', P.x, P.z > 0 ? P.z - 4 : P.z + 4); say('Leonaldo se enfada: ¡corre y chuta más fuerte!', 4); }
+          if (matchSave.goals >= 5) beaten();
+          return false;
+        }
+        b.x = X0 + 0.6; b.vx = Math.abs(b.vx) * 0.8;
+      }
+      if (b.x > X1 - 0.6) {
+        if (inMouth) { B.against++; showCard('¡GOL DE LEONALDO!', '-25 de vida'); SFX.locked(); resetBall(); B.pause = 2; P.inv = 0; hurt(25); return false; }
+        b.x = X1 - 0.6; b.vx = -Math.abs(b.vx) * 0.8;
+      }
+      ball.position.set(b.x, 0.75, b.z); ball.rotation.z += b.vx * dt; ball.rotation.x += b.vz * dt;
+      /* Leonaldo: se coloca detrás del balón y chuta hacia tu portería */
+      const tx = clamp(b.x - 1.6, X0 + 1.5, X1 - 3), tz = b.z;
+      const mx = tx - g.x, mz = tz - g.z, md = Math.max(0.01, Math.hypot(mx, mz));
+      const sp = 5 + lvl * 1.1;
+      if (B.wind <= 0) { const st = Math.min(md, sp * dt); g.x += mx / md * st; g.z += mz / md * st; }
+      g.fd = Math.atan2(b.x - g.x, b.z - g.z);
+      B.kickCd -= dt;
+      const reach = Math.hypot(b.x - g.x, b.z - g.z);
+      if (B.wind > 0) {
+        B.wind -= dt;
+        if (B.wind <= 0) {
+          if (reach < 3.2) { const a = Math.atan2(X1 - b.x, (Math.random() - 0.5) * (GW * 2 - 2) - b.z); const v = 17 + lvl * 4; b.vx = Math.sin(a) * v; b.vz = Math.cos(a) * v; SFX.bonk(); SFX.ghostDash(); }
+          B.kickCd = 2 - lvl * 0.35;
+        }
+      } else if (reach < 2.3 && B.kickCd <= 0) { B.wind = 0.55 - lvl * 0.08; beep(520, 0.12, 'square', 0.06); }
+      g.g.rotation.z = B.wind > 0 ? Math.sin(TT * 40) * 0.12 : 0;
+      B.hint += dt; if (B.hint > 30 && !matchSave.goals) { B.hint = 0; say('Pista: ponte detrás del balón, mira a su portería y SOPLA cuando él esté lejos.', 5); }
+      g.x = clamp(g.x, X0 + 1.5, X1 - 3); g.z = clamp(g.z, -Z + 1.5, Z - 1.5);
+      return false;
+    });
+  }
+
+  const BUILD = [buildLaundry, buildLobby, buildDining, buildMall, buildAuditorium, buildSuites, buildCastle, buildGarden, buildCinema, buildMaths, buildMuseum, buildSwim, buildGym, buildPark, buildStadium];
 
   /* ================= jugador y física ================= */
   function resolveCirc(e, r, skipSelf, onlyWalls) {
