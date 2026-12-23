@@ -5915,7 +5915,7 @@ body.is-fs .keys { display: none; }
   function buildStadium(retry) {
     if (!retry) matchSave = { inside: false, goals: 0 };
     newWorld(0x14244a); shell(80, 36, checkerTex('#8a8f9c', '#7a7f8c', 8), 0x2a3458);
-    const B = { phase: matchSave.inside ? 'walk' : 'gate', boss: null, ball: null, kickCd: 1.5, mob: [], mobT: 4, wind: 0, pause: 0, against: 0, camSet: false, hint: 0 };
+    const B = { phase: matchSave.inside ? 'walk' : 'gate', boss: null, ball: null, kickCd: 1.5, mob: [], mobT: 10, wind: 0, pause: 0, against: 0, camSet: false, hint: 0 };
     W.flags.match = B;
     const mesh = (geo, color, x, y, z, parent) => { const m = part(geo, color); m.position.set(x, y, z); (parent || W.g).add(m); return m; };
     const hud = () => { $('floorname').textContent = 'Piso 14 · El campo de fútbol' + (B.boss ? ' · Goles ' + matchSave.goals + '/5' : ''); };
@@ -6036,8 +6036,8 @@ body.is-fs .keys { display: none; }
       B.mob = B.mob.filter((f) => !f.dead && !f.dying);
       B.mobT -= dt;
       if (B.mobT <= 0) {
-        B.mobT = 7 - lvl * 1.3;
-        if (B.mob.length < 2 + lvl) {
+        B.mobT = 10;
+        if (B.mob.length < 6) {
           const gz = (P.z > 0 ? -1 : 1) * (Z - 1.6);
           B.mob.push(spawnGhost(Math.random() < 0.5 ? 'blob' : 'hat', clamp(P.x + (Math.random() - 0.5) * 16, X0 + 3, X1 - 3), gz, { acc: colors[(Math.random() * 3) | 0], speed: 2.4 + lvl * 0.4, aggro: 90 }));
           SFX.ghostDash(); say('¡Salta un fantasma al campo!', 2);
