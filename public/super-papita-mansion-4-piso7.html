@@ -640,7 +640,19 @@ body.is-fs .keys { display: none; }
   }
   const HULL = new THREE.MeshBasicMaterial({ color: 0x0f1038, side: THREE.BackSide });
   function part(geo, color, o) {
-    const mt = typeof color === 'object' ? color : mat(color);
+    let mt;
+    if (typeof color === 'object') mt = color;
+    else {
+      let mo = null;
+      if (o && (o.emissive !== undefined || o.emissiveIntensity !== undefined || o.roughness !== undefined || o.metalness !== undefined)) {
+        mo = {};
+        if (o.emissive !== undefined) mo.emissive = o.emissive;
+        if (o.emissiveIntensity !== undefined) mo.emissiveIntensity = o.emissiveIntensity;
+        if (o.roughness !== undefined) mo.roughness = o.roughness;
+        if (o.metalness !== undefined) mo.metalness = o.metalness;
+      }
+      mt = mat(color, mo);
+    }
     const m = new THREE.Mesh(geo, mt);
     if (!isSoftwareGl && !(o && o.noShadow) && !mt.transparent) {
       m.castShadow = true;
@@ -848,16 +860,16 @@ body.is-fs .keys { display: none; }
     try {
       const pmrem = new THREE.PMREMGenerator(renderer);
       const es = new THREE.Scene();
-      es.background = new THREE.Color(0x120a28);
+      es.background = new THREE.Color(0x0b0820);
       const addPanel = (col, x, y, z, w, h, rx, ry) => {
         const pm = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ color: col, side: THREE.DoubleSide }));
         pm.position.set(x, y, z); pm.rotation.set(rx || 0, ry || 0, 0); es.add(pm);
       };
-      addPanel(0xffdf9e, 0, 10, 0, 14, 14, Math.PI / 2, 0);
-      addPanel(0x66aaff, -12, 4, 0, 10, 7, 0, Math.PI / 2);
-      addPanel(0xe06aff, 12, 4, 0, 10, 7, 0, -Math.PI / 2);
-      addPanel(0xffc25a, 0, 5, 12, 10, 7, 0, Math.PI);
-      addPanel(0x221038, 0, -6, 0, 22, 22, -Math.PI / 2, 0);
+      addPanel(0x5274c7, 0, 10, 0, 14, 14, Math.PI / 2, 0);
+      addPanel(0x3a70cc, -12, 4, 0, 10, 7, 0, Math.PI / 2);
+      addPanel(0x8842cc, 12, 4, 0, 10, 7, 0, -Math.PI / 2);
+      addPanel(0x7e68b8, 0, 5, 12, 10, 7, 0, Math.PI);
+      addPanel(0x160c2c, 0, -6, 0, 22, 22, -Math.PI / 2, 0);
       const tex = pmrem.fromScene(es, 0.04).texture;
       pmrem.dispose();
       return tex;
@@ -872,8 +884,8 @@ body.is-fs .keys { display: none; }
   });
   function addStudioLights(sc, isWorld) {
     if (studioEnvTex) sc.environment = studioEnvTex;
-    sc.add(new THREE.HemisphereLight(0x9fc8ff, 0x351a4e, 0.52));
-    const dl = new THREE.DirectionalLight(0xffe4ad, isWorld ? 0.85 : 0.92);
+    sc.add(new THREE.HemisphereLight(0x6280d4, 0x241642, isWorld ? 0.3 : 0.4));
+    const dl = new THREE.DirectionalLight(0xa4c2ff, isWorld ? 0.46 : 0.62);
     dl.position.set(12, 22, 14);
     if (!isSoftwareGl) {
       dl.castShadow = true;
@@ -886,7 +898,7 @@ body.is-fs .keys { display: none; }
       dl.shadow.normalBias = 0.03;
     }
     sc.add(dl); sc.add(dl.target);
-    const rim = new THREE.DirectionalLight(0x6da8ff, 0.22);
+    const rim = new THREE.DirectionalLight(0x8870ff, isWorld ? 0.24 : 0.28);
     rim.position.set(-14, 12, -16);
     sc.add(rim);
     return dl;
@@ -917,9 +929,13 @@ body.is-fs .keys { display: none; }
   const IN = { keys: {}, vac: false, blow: false, light: false, act: false, joy: { x: 0, y: 0 } };
 
   function newWorld(bg) {
-    scene = new THREE.Scene(); scene.background = new THREE.Color(bg); scene.fog = new THREE.Fog(bg, 45, 108);
+    const nbg = new THREE.Color(bg).multiplyScalar(0.58);
+    scene = new THREE.Scene(); scene.background = nbg; scene.fog = new THREE.Fog(nbg, 34, 96);
     const keyLight = addStudioLights(scene, true);
-    W = { g: new THREE.Group(), colliders: [], inter: [], ghosts: [], pickups: [], proj: [], upd: [], bounds: null, boss: null, flags: {}, elev: null, keyLight: keyLight };
+    const playerLight = new THREE.PointLight(0xffd99c, 0.72, 24, 1.5);
+    playerLight.position.set(0, 4.2, 0);
+    scene.add(playerLight);
+    W = { g: new THREE.Group(), colliders: [], inter: [], ghosts: [], pickups: [], proj: [], upd: [], bounds: null, boss: null, flags: {}, elev: null, keyLight: keyLight, playerLight: playerLight };
     scene.add(W.g);
   }
   function baseScene(bg) {
@@ -1142,8 +1158,6 @@ body.is-fs .keys { display: none; }
     // Esquina suroeste de la lavandería (-6.5, 5.2) -> no choca con lavadoras ni el ascensor
     const rug = new THREE.Mesh(new THREE.PlaneGeometry(9.6, 4.6), new THREE.MeshBasicMaterial({ color: 0x1d2d5c }));
     rug.rotation.x = -Math.PI / 2; rug.position.set(-5.8, 0.035, 6.2); W.g.add(rug);
-    const rim = new THREE.Mesh(new THREE.RingGeometry(0.01, 0.02, 4), new THREE.MeshBasicMaterial({ color: 0xffd36b }));
-    void rim;
     const border = new THREE.Mesh(new THREE.PlaneGeometry(10.0, 5.0), new THREE.MeshBasicMaterial({ color: 0xffc83b }));
     border.rotation.x = -Math.PI / 2; border.position.set(-5.8, 0.028, 6.2); W.g.add(border);
 
@@ -1170,8 +1184,20 @@ body.is-fs .keys { display: none; }
     anim((dt) => { prof.rotation.y = Math.atan2(P.x - (-7.5), P.z - 6.45); prof.position.y = Math.abs(Math.sin(TT * 2.5)) * 0.05; return false; });
   }
 
+  function clearInputs() {
+    IN.keys = {}; IN.vac = false; IN.blow = false; IN.light = false; IN.act = false; IN.joy.x = 0; IN.joy.y = 0;
+    if (typeof gomiHoldState !== 'undefined') { gomiHoldState.down = false; gomiHoldState.t = 0; }
+    SFX.setVacuum(false);
+  }
+  function anyModalOpen() {
+    return menuOpen
+      || ($('shopModal') && !$('shopModal').hidden)
+      || ($('galModal') && !$('galModal').hidden)
+      || ($('vhsModal') && !$('vhsModal').hidden);
+  }
   function openShop() {
     const m = $('shopModal'); if (!m) return;
+    clearInputs();
     renderShop(); m.hidden = false; SFX.ui();
   }
   function renderShop() {
@@ -1240,6 +1266,7 @@ body.is-fs .keys { display: none; }
         grid.appendChild(c);
       });
     }
+    clearInputs();
     m.hidden = false; SFX.ui();
   }
 
@@ -1266,6 +1293,7 @@ body.is-fs .keys { display: none; }
     go.hidden = false;
     go.onclick = () => { SFX.ui(); finish(true); };
     sk.onclick = () => { SFX.ui(); finish(false); };
+    clearInputs();
     m.hidden = false;
     let last = performance.now();
     const draw = (now) => {
@@ -1297,7 +1325,16 @@ body.is-fs .keys { display: none; }
       const jx = Math.sin(el * 2.1) * 4, jy = Math.cos(el * 1.7) * 3;
       ctx.save(); ctx.translate(w * 0.48 + jx, h * 0.62 + jy);
       // Bata
-      ctx.fillStyle = '#f4f7ff'; ctx.beginPath(); ctx.roundRect(-86, 12, 172, 185, 36); ctx.fill();
+      ctx.fillStyle = '#f4f7ff'; ctx.beginPath();
+      if (typeof ctx.roundRect === 'function') ctx.roundRect(-86, 12, 172, 185, 36);
+      else {
+        const x = -86, y = 12, rw = 172, rh = 185, r = 36;
+        ctx.moveTo(x + r, y); ctx.lineTo(x + rw - r, y); ctx.quadraticCurveTo(x + rw, y, x + rw, y + r);
+        ctx.lineTo(x + rw, y + rh - r); ctx.quadraticCurveTo(x + rw, y + rh, x + rw - r, y + rh);
+        ctx.lineTo(x + r, y + rh); ctx.quadraticCurveTo(x, y + rh, x, y + rh - r);
+        ctx.lineTo(x, y + r); ctx.quadraticCurveTo(x, y, x + r, y); ctx.closePath();
+      }
+      ctx.fill();
       ctx.fillStyle = '#2ec4b6'; ctx.fillRect(-26, 12, 52, 150);
       ctx.fillStyle = '#ffc833'; ctx.beginPath(); ctx.moveTo(0, 18); ctx.lineTo(-14, 96); ctx.lineTo(0, 118); ctx.lineTo(14, 96); ctx.closePath(); ctx.fill();
       // Cabeza tomate
@@ -1786,10 +1823,10 @@ body.is-fs .keys { display: none; }
     /* ----- luz ----- */
     function setLight(k) {
       B.light = k;
-      if (hemi) hemi.intensity = 0.1 + 0.7 * k;
-      if (dirL) dirL.intensity = 0.04 + 0.41 * k;
+      if (hemi) hemi.intensity = 0.08 + 0.22 * k;
+      if (dirL) dirL.intensity = 0.04 + 0.42 * k;
       o.chandLight.intensity = (B.lamp === 'up' || B.lamp === 'rising' ? 0.9 : 0.3) * k;
-      scene.fog.near = 7 + 38 * k; scene.fog.far = 26 + 74 * k;
+      scene.fog.near = 7 + 27 * k; scene.fog.far = 26 + 70 * k;
       scene.background.copy(bg0).multiplyScalar(0.12 + 0.88 * k); scene.fog.color.copy(scene.background);
       papLight.intensity = (1 - k) * 1.7;
     }
@@ -8287,8 +8324,8 @@ body.is-fs .keys { display: none; }
     scene.fog = new THREE.Fog(0x1c1230, 48, 165);
     W.hgt = (x, z) => {
       if (E && E.zone === 'chamber' && E.sandStage >= 3) {
-        const dM = Math.hypot(x - 130, z - 4);
-        return dM < 13.5 ? Math.max(0, (1 - dM / 13.5) * E.sandH) : 0;
+        const dM = Math.hypot(x - 130, z - 11.5);
+        return dM < 21 ? Math.max(0, (1 - dM / 21) * E.sandH) : 0;
       }
       return 0;
     };
@@ -8331,7 +8368,7 @@ body.is-fs .keys { display: none; }
       g.fillStyle = '#f2b838'; g.fillRect(0, 0, 512, 12); g.fillRect(0, 116, 512, 12);
       g.fillStyle = '#1cc5b0'; g.fillRect(0, 14, 512, 6); g.fillRect(0, 108, 512, 6);
       g.fillStyle = '#ffd966'; g.font = 'bold 48px serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
-      const syms = ['☥', '𓂀', '▲', '✦', '◈', '☾', '☥', '◆'];
+      const syms = ['☥', '◉', '▲', '✦', '◈', '☾', '☥', '◆'];
       for (let i = 0; i < syms.length; i++) g.fillText(syms[i], 32 + i * 64, 66);
       const t = new THREE.CanvasTexture(c); t.wrapS = THREE.RepeatWrapping; return t;
     };
@@ -8638,11 +8675,11 @@ body.is-fs .keys { display: none; }
     hole.rotation.x = Math.PI / 2; hole.position.set(130, 14.9, 0); W.g.add(hole);
     const beam = new THREE.Mesh(new THREE.ConeGeometry(10, 15, 20, 1, true), new THREE.MeshBasicMaterial({ color: 0xffd86b, transparent: true, opacity: 0.14, side: THREE.DoubleSide, depthWrite: false }));
     beam.position.set(130, 7.5, 0); W.g.add(beam);
-    // Montaña de arena que crece tras cada prueba
-    const sandMound = new THREE.Mesh(new THREE.ConeGeometry(14.5, 1, 24), new THREE.MeshStandardMaterial({ map: sandTex, roughness: 0.92, metalness: 0.02, envMapIntensity: 0.05 }));
-    sandMound.position.set(130, 0.5, 4); W.g.add(sandMound);
+    // Montaña de arena que crece tras cada prueba (rampa hacia la puerta superior)
+    const sandMound = new THREE.Mesh(new THREE.ConeGeometry(21, 1, 24), new THREE.MeshStandardMaterial({ map: sandTex, roughness: 0.92, metalness: 0.02, envMapIntensity: 0.05 }));
+    sandMound.position.set(130, 0.5, 11.5); W.g.add(sandMound);
     const sandFall = new THREE.Mesh(new THREE.CylinderGeometry(0.9, 1.3, 15, 12, 1, true), new THREE.MeshBasicMaterial({ color: 0xf2c66d, transparent: true, opacity: 0.0, side: THREE.DoubleSide, depthWrite: false }));
-    sandFall.position.set(130, 7.5, 0); W.g.add(sandFall);
+    sandFall.position.set(130, 7.5, 11.5); W.g.add(sandFall);
     // Puerta de arriba del todo (solo alcanzable con la montaña de arena completa!)
     const topDoor = mkPortal(130, 8.6, 16.9, Math.PI, 0x52ffca, null, 4.6, () => {
       if (E.sandStage < 3) { say('Está demasiado alto. Completa las 3 pruebas para que la arena suba hasta ahí.', 4); return; }
@@ -8678,7 +8715,7 @@ body.is-fs .keys { display: none; }
     };
     let heldMesh = null;
     const setHeld = (w, col, shapeName) => {
-      if (heldMesh) { P.g.userData.body.remove(heldMesh); heldMesh = null; }
+      if (heldMesh && heldMesh.parent) { heldMesh.parent.remove(heldMesh); heldMesh = null; }
       if (w > 0 || shapeName) {
         heldMesh = new THREE.Mesh(
           shapeName === 'tri' ? new THREE.ConeGeometry(0.45, 0.75, 4)
@@ -8688,7 +8725,7 @@ body.is-fs .keys { display: none; }
             : new THREE.BoxGeometry(0.65, 0.65, 0.65),
           new THREE.MeshStandardMaterial({ color: col, roughness: 0.3, metalness: 0.5 })
         );
-        heldMesh.position.set(0, 2.75, 0); P.g.userData.body.add(heldMesh);
+        heldMesh.position.set(0, 2.75, 0); (P.gm || P.g).userData.body.add(heldMesh);
       }
     };
     addInter(130, -56, 3.2, 'Poner objeto en la báscula', () => {
@@ -8744,6 +8781,7 @@ body.is-fs .keys { display: none; }
     });
     mkPortal(130, 0, -45.5, Math.PI, 0xd49c36, 'Volver a la Cámara Gigante', 3.2, () => {
       E.zone = 'chamber'; camDist = 16; E.t1.active = false;
+      E.t1.held = 0; setHeld(0, 0);
       setZone(130, -14, CHAM_B);
     });
 
@@ -8800,9 +8838,14 @@ body.is-fs .keys { display: none; }
     });
     const t2ToT3 = mkPortal(190, 0, -45.5, Math.PI, 0x3ef0d8, null, 3.6, () => {
       if (!E.t2.done) { say('Coloca primero las 5 formas en sus huecos.', 3); return; }
-      E.zone = 't3'; camDist = 15;
+      E.zone = 't3'; camDist = 15; lightWasCd = P.lightCd;
       setZone(182, 0, T3_B, 'Prueba 3: ASPIRA la arena de los 4 pedestales y ALÚMBRALOS. ¡Cuidado con las cobras!');
       if (!E.t3.done) E.t3.active = true;
+    });
+    mkPortal(177.5, 0, -56, Math.PI / 2, 0xd49c36, 'Volver a la Cámara Gigante', 3.2, () => {
+      E.zone = 'chamber'; camDist = 16; E.t2.active = false;
+      E.t2.held = null; setHeld(0, 0);
+      setZone(130, -14, CHAM_B);
     });
 
     /* ================= ZONA 7: PRUEBA 3 — 4 Pedestales enterrados + serpientes (2 min) ================= */
@@ -8964,6 +9007,12 @@ body.is-fs .keys { display: none; }
         if (E.t2.time <= 0) { E.t2.active = false; die('¡La arena te enterró tras 2 minutos en la Prueba 2!'); }
       }
 
+      // Mantener objeto cogido unido al cuerpo activo (Papita o GOMI)
+      if (heldMesh && P) {
+        const ab = (P.gm || P.g).userData.body;
+        if (heldMesh.parent !== ab) { if (heldMesh.parent) heldMesh.parent.remove(heldMesh); ab.add(heldMesh); }
+      }
+
       // PRUEBA 3: 4 Pedestales enterrados + serpientes (120 s)
       if (E.t3.active && !E.t3.done) {
         E.t3.time -= dt;
@@ -8974,8 +9023,6 @@ body.is-fs .keys { display: none; }
         }
         const flashJustFired = P.lightCd > 3.2 && lightWasCd <= 3.2;
         lightWasCd = P.lightCd;
-        const fx = Math.sin(P.face), fz = Math.cos(P.face);
-        void fx; void fz;
         PEDS.forEach((pd) => {
           const d = Math.hypot(P.x - pd.x, P.z - pd.z);
           if (IN.vac && d < 6.8 && pd.sand > 0) {
@@ -8983,7 +9030,8 @@ body.is-fs .keys { display: none; }
             pd.mound.scale.setScalar(Math.max(0.01, pd.sand));
             if (pd.sand <= 0) { pd.mound.visible = false; SFX.pickup('fuse'); say('¡Pedestal descubierto! Ahora ALÚMBRALO (Q).', 2.6); }
           }
-          if (!pd.lit && pd.sand <= 0.05 && flashJustFired && d < 9.5) {
+          const facing = Math.abs(angDiff(Math.atan2(pd.x - P.x, pd.z - P.z), P.face)) < 1.15;
+          if (!pd.lit && pd.sand <= 0.05 && flashJustFired && d < 9.5 && facing) {
             pd.lit = true; pd.beam.visible = true;
             pd.orb.material.color.setHex(0xffe85e);
             pd.orb.material.emissive.setHex(0xffc83b);
@@ -8992,7 +9040,7 @@ body.is-fs .keys { display: none; }
             E.t3.lit++;
             if (E.t3.lit >= 4) {
               E.t3.done = true; E.t3.active = false;
-              E.sandStage = 3; E.targetSandH = 9.4;
+              E.sandStage = 3; E.targetSandH = 12.2;
               spawnTreasureCluster(190, 0, ['goldbar', 'pearl']);
               showCard('¡AVALANCHA DE ARENA!', 'La montaña llega hasta la puerta de arriba');
               say('¡4/4 pedestales encendidos! Vuelve a la cámara gigante y sube la montaña de arena.', 6);
@@ -9531,6 +9579,9 @@ body.is-fs .keys { display: none; }
     if (W && W.keyLight && P) {
       W.keyLight.position.set(P.x + 12, 22, P.z + 14);
       W.keyLight.target.position.set(P.x, 0, P.z);
+    }
+    if (W && W.playerLight && P) {
+      W.playerLight.position.set(P.x, (W.hgt ? P.y : 0) + 4.2, P.z);
     }
     updCamera(dt);
   }
@@ -10560,15 +10611,18 @@ body.is-fs .keys { display: none; }
   window.addEventListener('keydown', (e) => {
     SFX.init();
     const k = e.key.toLowerCase();
-    if (['arrowup', 'arrowdown', 'arrowleft', 'arrowright', ' '].indexOf(k) >= 0 && S.mode === 'play' && !menuOpen) e.preventDefault();
-    IN.keys[k] = true;
+    const modalOpen = anyModalOpen();
+    if (['arrowup', 'arrowdown', 'arrowleft', 'arrowright', ' '].indexOf(k) >= 0 && S.mode === 'play' && !modalOpen) e.preventDefault();
+    if (!modalOpen) IN.keys[k] = true;
     if (e.repeat) return;
     if (k === 'escape' && menuOpen) { SFX.ui(); closeMenu(); return; }
+    if (k === 'escape' && $('shopModal') && !$('shopModal').hidden) { SFX.ui(); $('shopModal').hidden = true; return; }
+    if (k === 'escape' && $('galModal') && !$('galModal').hidden) { SFX.ui(); $('galModal').hidden = true; return; }
     if (k === 'escape') { const mm = document.getElementById('msMap'); if (mm && mm.classList.contains('big')) { SFX.ui(); mm.classList.remove('big'); return; } }
-    if (k === 'tab' && S.mode === 'play' && !menuOpen) { const mm = document.getElementById('msMap'); if (mm) { e.preventDefault(); SFX.ui(); mm.click(); return; } }
+    if (k === 'tab' && S.mode === 'play' && !modalOpen) { const mm = document.getElementById('msMap'); if (mm) { e.preventDefault(); SFX.ui(); mm.click(); return; } }
     if (k === 'escape' && pseudoFs && !getFsEl()) { pseudoFs = false; syncFs(); }
     if (k === 'm') SFX.toggleMute();
-    if (menuOpen) return;
+    if (modalOpen) return;
     if (k === 'f' || k === 'j') IN.vac = true;
     if (k === 'g' || k === 'k') IN.blow = true;
     if (k === 'q' || k === 'r') IN.light = true;
@@ -10649,7 +10703,7 @@ body.is-fs .keys { display: none; }
   function frame() {
     try {
       const dt = Math.min(0.05, clock.getDelta());
-      if (!menuOpen) {
+      if (!anyModalOpen()) {
         TT += dt;
         if (S.mode === 'cine' && cine) cineUpdate(dt);
         else if (S.mode === 'play') playUpdate(dt);
