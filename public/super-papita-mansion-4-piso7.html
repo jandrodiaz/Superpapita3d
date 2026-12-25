@@ -459,6 +459,12 @@ body.pad-on .ctrl{opacity:.16;transition:opacity .4s}
 .pad-row.listening .pad-chip{background:#ff8fa3}
 .pad-fixed{display:flex;justify-content:space-between;gap:12px;margin:7px 0;padding:13px 15px;border-radius:14px;border:2px dashed rgba(255,255,255,.3);color:#d7d0f5;font:700 1rem var(--fb,sans-serif)}
 .pad-foot{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
+.pad-diag{margin:10px 0 14px;border:2px solid rgba(255,211,107,.45);border-radius:14px;padding:12px 14px;background:rgba(0,0,0,.28)}
+.pad-diag h3{margin:0 0 6px;font-size:1.05rem;color:#ffd36b}
+.pad-diag p{margin:0 0 8px;font-size:.88rem}
+.pad-diag .dg-line{font:700 .82rem/1.5 ui-monospace,Menlo,Consolas,monospace;color:#cfc8f5;word-break:break-word}
+.pad-diag .dg-chip{display:inline-block;margin:2px 3px 2px 0;padding:2px 7px;border-radius:7px;background:rgba(255,255,255,.08);font:700 .82rem ui-monospace,Menlo,Consolas,monospace}
+.pad-diag .dg-chip.hot{background:#ffd36b;color:#14102a}
 </style>
 <div class="wrap">
   <div class="head">
@@ -580,7 +586,15 @@ body.pad-on .ctrl{opacity:.16;transition:opacity .4s}
       <div class="pad-panel">
         <h2 id="padTitle">Botones del mando</h2>
         <p id="padStatus">Sin mando detectado.</p>
-        <p>Toca una acción y pulsa el botón físico que quieras usar para ella. Se guarda en este aparato. Con el mando: cruceta o stick izquierdo para elegir, A para asignar, B para cerrar.</p>
+        <div class="pad-diag" id="padDiag">
+          <h3>Diagnóstico del mando</h3>
+          <p>Aprieta LT y RT y mira qué número se pone amarillo. Si los gatillos siguen sin ir, mándame una captura de esta pantalla apretando un gatillo.</p>
+          <div class="dg-line" id="padDiagInfo">Sin mando detectado.</div>
+          <div id="padDiagAxes"></div>
+          <div id="padDiagBtns"></div>
+          <div class="dg-line" id="padDiagKey">Última tecla recibida: ninguna</div>
+        </div>
+        <p>Toca una acción y pulsa el botón o gatillo físico que quieras usar para ella (también vale si tu consola lo manda como eje o como tecla). Se guarda en este aparato. Con el mando: cruceta o stick izquierdo para elegir, A para asignar, B para cerrar.</p>
         <div class="pad-fixed"><span>Moverse</span><span>Stick izquierdo (o cruceta)</span></div>
         <div class="pad-fixed"><span>Cámara</span><span>Stick derecho</span></div>
         <div id="padRows"></div>
@@ -9231,7 +9245,7 @@ body.pad-on .ctrl{opacity:.16;transition:opacity .4s}
     const startBoss = () => {
       E.boss.active = true; E.boss.phase = 1; E.boss.sandHp = 100; E.boss.maskHp = 100;
       const bg = spawnGhost('hat', 0, 22, { boss: true, bk: 'king', name: 'Tutankfantasmón', hp: 220, atk: 12, speed: 2.2, scale: 2.1, aggro: 50, acc: 0xffd236 });
-      bg.inv = true; bg.ext = true; bg.dormant = false;
+      bg.inv = true; bg.ext = true; bg.dormant = false; bg.fd = Math.PI; bg.face = Math.PI;
       bg.x = 0; bg.z = 26;
       E.boss.g = bg;
       // Montaña de arena del jefe (Fase 1)
@@ -9424,6 +9438,7 @@ body.pad-on .ctrl{opacity:.16;transition:opacity .4s}
       // JEFE FINAL: Tutankfantasmón
       if (E.boss.active && E.boss.g && !E.boss.g.dead && !E.boss.g.dying) {
         const bg = E.boss.g;
+        bg.fd = Math.atan2(P.x - bg.x, P.z - bg.z);
         if (E.boss.phase === 1) {
           bg.inv = true;
           const ang = TT * 0.45;
@@ -9471,7 +9486,10 @@ body.pad-on .ctrl{opacity:.16;transition:opacity .4s}
           }
         } else if (E.boss.phase === 3) {
           E.boss.stunT -= dt;
+          /* sin máscara: bien visible y cazable, mirando a Papita */
           bg.inv = false; bg.stun = Math.max(bg.stun, 0.2);
+          bg.g.visible = true; bg.bm.opacity = 0.96;
+          bg.fd = Math.atan2(P.x - bg.x, P.z - bg.z);
           if (E.boss.stunT <= 0) {
             E.boss.phase = 2; E.boss.maskHp = 60; E.boss.mask.visible = true; bg.inv = true;
             say('¡Recuperó la máscara! Saca a GOMI y vuelve a tirar con el CHUPÓN.', 4);
@@ -10350,7 +10368,12 @@ body.pad-on .ctrl{opacity:.16;transition:opacity .4s}
       if (gh.x !== gh.x) gh.x = 0;
       if (active && d < gh.r + 0.75 && gh.cool <= 0 && gh.stun <= 0 && !gh.dormant) { hurt(gh.atk); gh.cool = 1.1; }
       gh.g.position.set(gh.x, 1 + Math.sin(gh.t * 2.2) * 0.18, gh.z);
-      gh.face += angDiff((gh.pbf || gh.ext) ? gh.fd : Math.atan2(dx, dz), gh.face) * Math.min(1, dt * 6); gh.g.rotation.y = gh.face;
+      /* fantasmas externos (jefes) sin fd definido: mirar a Papita. Sin esto,
+         angDiff(undefined) daba NaN, la rotación se volvía NaN y el fantasma
+         desaparecía de la pantalla (pasaba con Tutankfantasmón sin máscara). */
+      const faceTgt = ((gh.pbf || gh.ext) && isFinite(gh.fd)) ? gh.fd : Math.atan2(dx, dz);
+      if (!isFinite(gh.face)) gh.face = faceTgt;
+      gh.face += angDiff(faceTgt, gh.face) * Math.min(1, dt * 6); gh.g.rotation.y = gh.face;
       gh.g.rotation.z = gh.tele > 0 ? Math.sin(TT * 60) * 0.12 : 0;
       gh.bm.emissive.setHex(gh.tele > 0 ? 0xff2222 : gh.flash > 0 ? 0xff7777 : 0x1a2a3a);
       gh.bm.opacity = gh.dormant ? 0.55 : 0.96;
@@ -11564,31 +11587,68 @@ body.pad-on .ctrl{opacity:.16;transition:opacity .4s}
   ];
   const PAD_BTN_NAMES = ['A', 'B', 'X', 'Y', 'LB', 'RB', 'LT', 'RT', 'Select', 'Start', 'L3 (stick izq.)', 'R3 (stick der.)', 'Cruceta ↑', 'Cruceta ↓', 'Cruceta ←', 'Cruceta →', 'Botón 16', 'Botón 17'];
   function padBtnName(i) { return PAD_BTN_NAMES[i] || ('Botón ' + i); }
+  /* una acción puede estar asignada a un botón (número), a un eje-gatillo
+     ('ax5:-1:+1' = eje 5, reposo -1, apretar sube) o a una tecla ('key:F10')
+     para consolas que mandan los gatillos como teclas Android. */
+  function padMapName(v) {
+    if (typeof v === 'number') return v >= 0 ? padBtnName(v) : 'Sin botón';
+    if (typeof v === 'string' && v.startsWith('ax')) return 'Eje ' + v.slice(2).split(':')[0] + ' (gatillo)';
+    if (typeof v === 'string' && v.startsWith('key:')) return 'Tecla ' + v.slice(4);
+    return 'Sin botón';
+  }
   let padMap = {};
   PAD_ACTIONS.forEach((a) => { padMap[a.id] = a.def; });
   try {
     const saved = JSON.parse(localStorage.getItem('spm4_padmap') || 'null');
-    if (saved) PAD_ACTIONS.forEach((a) => { if (Number.isInteger(saved[a.id]) && saved[a.id] >= 0 && saved[a.id] < 24) padMap[a.id] = saved[a.id]; });
+    if (saved) PAD_ACTIONS.forEach((a) => {
+      const v = saved[a.id];
+      if (Number.isInteger(v) && v >= -1 && v < 24) padMap[a.id] = v;
+      else if (typeof v === 'string' && (/^ax\d+:-?[\d.]+:[+-]1$/.test(v) || /^key:.{1,24}$/.test(v))) padMap[a.id] = v;
+    });
   } catch (e) {}
   function padSaveMap() { try { localStorage.setItem('spm4_padmap', JSON.stringify(padMap)); } catch (e) {} }
-  let padIndex = null, padPrev = [], padListen = null, padListenWait = null, padDriving = false, padNavCd = 0, padToastT = null, padScrollT = 0;
-  let padAxisMode = {}, padLastBtns = [], padLastVals = [];
+  let padIndex = null, padPrev = [], padListen = null, padListenWait = null, padListenAxes = null, padDriving = false, padNavCd = 0, padToastT = null, padScrollT = 0;
+  let padAxisMode = {}, padLayout = null, padLastBtns = [], padLastVals = [], padActPrev = {}, padDiagT = 0, padDiagSig = '', padShiftDown = false;
+  const padKeysDown = new Set();
+  let padLastKey = '';
   /* valores analógicos 0..1 por botón. En consolas Android los gatillos a veces
-     no llegan como buttons[6]/[7] con pressed, sino como ejes extra (axes[4]/[5],
-     en reposo a -1 o a 0 según el mando): se fusionan en LT/RT. */
+     no llegan como buttons[6]/[7], sino como ejes extra: axes[4]/[5] (Xbox/Android,
+     reposo -1 o 0) o axes[2]/[5] (tipo PlayStation sin mapping estándar, donde
+     axes[4] es el stick derecho vertical). Se fusionan en LT/RT sea cual sea el
+     mapping, y la asignación también puede capturar el eje directamente. */
+  function padAxisAmt(ax, v) {
+    if (padAxisMode[ax] === undefined) padAxisMode[ax] = v < -0.5 ? 'bipolar' : 'uni';
+    return padAxisMode[ax] === 'bipolar' ? (v + 1) / 2 : Math.max(0, v);
+  }
   function padValues(gp) {
     const vals = gp.buttons.map((b) => Math.max(b.value || 0, b.pressed ? 1 : 0));
     while (vals.length < 8) vals.push(0);
-    if (gp.mapping !== 'standard' && gp.axes.length > 4) {
-      [[4, 6], [5, 7]].forEach(([ax, btn]) => {
-        const v = gp.axes[ax];
-        if (typeof v !== 'number') return;
-        if (padAxisMode[ax] === undefined) padAxisMode[ax] = v < -0.5 ? 'bipolar' : 'uni';
-        const amt = padAxisMode[ax] === 'bipolar' ? (v + 1) / 2 : Math.max(0, v);
-        if (amt > vals[btn]) vals[btn] = amt;
-      });
-    }
+    const ax = gp.axes || [];
+    const fuse = (a, btn) => {
+      if (typeof ax[a] !== 'number') return;
+      const amt = padAxisAmt(a, ax[a]);
+      if (amt > vals[btn]) vals[btn] = amt;
+    };
+    /* layout fijado al conectar: si se detectara en cada frame, al apretar RT
+       el eje 5 ya no reposa a -1 y se perdería el layout PlayStation */
+    if (padLayout === null) padLayout = (ax.length > 5 && ax[2] < -0.5) ? 'ps' : 'std';
+    if (padLayout === 'ps') { fuse(2, 6); fuse(5, 7); }
+    else { fuse(4, 6); fuse(5, 7); }
     return vals;
+  }
+  /* cuánto está apretada la entrada asignada a una acción: 0..1 */
+  function padActAmt(id, gp, vals) {
+    const m = padMap[id];
+    if (typeof m === 'number') return m >= 0 ? (vals[m] || 0) : 0;
+    if (typeof m === 'string' && m.startsWith('ax')) {
+      const p = m.slice(2).split(':'); const idx = +p[0], rest = +p[1], dir = +p[2];
+      const v = gp && gp.axes ? gp.axes[idx] : undefined;
+      if (typeof v !== 'number') return 0;
+      const amt = dir > 0 ? (v - rest) / Math.max(0.2, 1 - rest) : (rest - v) / Math.max(0.2, rest + 1);
+      return Math.max(0, Math.min(1, amt));
+    }
+    if (typeof m === 'string' && m.startsWith('key:')) return padKeysDown.has(m.slice(4)) ? 1 : 0;
+    return 0;
   }
   /* umbral bajo con histéresis: el gatillo cuenta apretado a media presión,
      sin depender de que el navegador ponga pressed=true solo a fondo */
@@ -11602,7 +11662,7 @@ body.pad-on .ctrl{opacity:.16;transition:opacity .4s}
   function padStatusText() {
     if (padIndex === null) return 'Sin mando detectado. Pulsa cualquier botón del mando para que el navegador lo reconozca.';
     const gp = navigator.getGamepads && navigator.getGamepads()[padIndex];
-    return 'Mando conectado: ' + (gp ? String(gp.id).slice(0, 60) + ' · ' + gp.buttons.length + ' botones · ' + gp.axes.length + ' ejes' : '');
+    return 'Mando conectado: ' + (gp ? String(gp.id).slice(0, 60) + ' · mapping: ' + (gp.mapping || 'sin mapping') + ' · ' + gp.buttons.length + ' botones · ' + gp.axes.length + ' ejes' : '');
   }
   function padRenderRows() {
     const box = $('padRows'); if (!box) return;
@@ -11611,7 +11671,7 @@ body.pad-on .ctrl{opacity:.16;transition:opacity .4s}
       const row = document.createElement('button');
       row.type = 'button'; row.className = 'pad-row' + (padListen === a.id ? ' listening' : '');
       row.dataset.act = a.id;
-      row.innerHTML = '<span>' + a.label + '</span><span class="pad-chip">' + (padListen === a.id ? 'Pulsa un botón…' : padBtnName(padMap[a.id])) + '</span>';
+      row.innerHTML = '<span>' + a.label + '</span><span class="pad-chip">' + (padListen === a.id ? 'Pulsa un botón o gatillo…' : padMapName(padMap[a.id])) + '</span>';
       row.addEventListener('click', () => padStartListen(a.id));
       box.appendChild(row);
     });
@@ -11622,26 +11682,41 @@ body.pad-on .ctrl{opacity:.16;transition:opacity .4s}
     padListen = actId;
     const gp = padIndex !== null && navigator.getGamepads ? navigator.getGamepads()[padIndex] : null;
     padListenWait = gp ? padValues(gp).map((v) => v > 0.25) : [];
+    padListenAxes = gp ? Array.from(gp.axes || []) : [];
     padRenderRows();
   }
-  function padAssign(actId, btn) {
-    PAD_ACTIONS.forEach((a) => { if (a.id !== actId && padMap[a.id] === btn) padMap[a.id] = -1; });
-    padMap[actId] = btn; padListen = null; padSaveMap(); padRenderRows(); SFX.ui();
+  function padAssign(actId, val) {
+    PAD_ACTIONS.forEach((a) => { if (a.id !== actId && padMap[a.id] === val) padMap[a.id] = -1; });
+    padMap[actId] = val; padListen = null; padListenAxes = null; padSaveMap(); padRenderRows(); SFX.ui();
+    padToast('Asignado: ' + padMapName(val));
   }
-  function padOpenModal() { SFX.init(); padListen = null; padRenderRows(); $('padModal').hidden = false; const r = $('padRows').querySelector('.pad-row'); if (r) r.focus(); }
+  /* diagnóstico en vivo: qué ejes/botones cambian al apretar (para los gatillos) */
+  function padDiagUpdate(gp, vals) {
+    const info = $('padDiagInfo'); if (!info) return;
+    if (!gp) { info.textContent = 'Sin mando detectado. Pulsa cualquier botón del mando.'; return; }
+    info.textContent = String(gp.id).slice(0, 70) + ' · mapping: ' + (gp.mapping || 'sin mapping') + ' · ' + gp.buttons.length + ' botones · ' + gp.axes.length + ' ejes';
+    const axBox = $('padDiagAxes'), btBox = $('padDiagBtns');
+    if (axBox) axBox.innerHTML = 'Ejes: ' + (gp.axes || []).map((v, i) =>
+      '<span class="dg-chip' + (v > 0.25 ? ' hot' : '') + '">A' + i + ' ' + v.toFixed(2) + '</span>').join('');
+    if (btBox) btBox.innerHTML = 'Botones: ' + vals.map((v, i) =>
+      '<span class="dg-chip' + (v > 0.25 ? ' hot' : '') + '">B' + i + ' ' + v.toFixed(2) + '</span>').join('');
+    const k = $('padDiagKey');
+    if (k) k.textContent = 'Última tecla recibida: ' + (padLastKey || 'ninguna');
+  }
+  function padOpenModal() { SFX.init(); padListen = null; padRenderRows(); $('padModal').hidden = false; padDiagT = 0; const gp = padIndex !== null && navigator.getGamepads ? navigator.getGamepads()[padIndex] : null; padDiagUpdate(gp, gp ? padValues(gp) : []); const r = $('padRows').querySelector('.pad-row'); if (r) r.focus(); }
   function padCloseModal() { padListen = null; $('padModal').hidden = true; padRenderRows(); }
   $('padOpenBtn').addEventListener('click', padOpenModal);
   $('padClose').addEventListener('click', () => { SFX.ui(); padCloseModal(); });
   $('padReset').addEventListener('click', () => { PAD_ACTIONS.forEach((a) => { padMap[a.id] = a.def; }); padListen = null; padSaveMap(); padRenderRows(); SFX.ui(); });
   $('padModal').addEventListener('click', (e) => { if (e.target === $('padModal')) padCloseModal(); });
   window.addEventListener('gamepadconnected', (e) => {
-    padIndex = e.gamepad.index; padPrev = []; padAxisMode = {};
+    padIndex = e.gamepad.index; padPrev = []; padAxisMode = {}; padLayout = null;
     padToast('Mando conectado. Stick izquierdo para moverte; asigna botones en Menú → Mando físico.');
     padRenderRows();
   });
   window.addEventListener('gamepaddisconnected', (e) => {
     if (padIndex === e.gamepad.index) {
-      padIndex = null; padPrev = []; padAxisMode = {}; IN.vac = false; IN.padRun = false;
+      padIndex = null; padPrev = []; padAxisMode = {}; padLayout = null; padLayout = null; IN.vac = false; IN.padRun = false;
       if (padDriving) { IN.joy.x = 0; IN.joy.y = 0; padDriving = false; }
       document.body.classList.remove('pad-on');
       padToast('Mando desconectado.');
@@ -11650,13 +11725,28 @@ body.pad-on .ctrl{opacity:.16;transition:opacity .4s}
   });
   /* tocar la pantalla recupera los controles táctiles atenuados */
   window.addEventListener('pointerdown', (e) => { if (e.pointerType === 'touch') document.body.classList.remove('pad-on'); }, { passive: true });
-  /* consolas Android que envían teclas en vez de Gamepad: Enter = actuar, Shift = correr */
+  /* consolas Android que envían teclas en vez de Gamepad: Enter = actuar, Shift = correr.
+     Además se registra la última tecla (diagnóstico) y, mientras se asigna una
+     acción, la tecla que llegue queda asignada a esa acción: así un gatillo que
+     la consola manda como tecla también se puede asignar apretándolo. */
   window.addEventListener('keydown', (e) => {
+    const code = e.code || e.key;
+    if (code) padKeysDown.add(code);
+    padLastKey = (e.key || '') + ' (' + code + ')';
+    if (padListen && !$('padModal').hidden) {
+      if (e.key === 'Escape') { padListen = null; padListenAxes = null; padRenderRows(); return; }
+      if (!['Enter', ' ', 'Tab'].includes(e.key) && code) { e.preventDefault(); padAssign(padListen, 'key:' + code); return; }
+    }
+    if (e.key === 'Shift') { padShiftDown = true; IN.padRun = true; }
     if (anyModalOpen()) return;
     if (e.key === 'Enter' && S.mode === 'play') IN.act = true;
-    if (e.key === 'Shift') IN.padRun = true;
   });
-  window.addEventListener('keyup', (e) => { if (e.key === 'Shift') IN.padRun = false; });
+  window.addEventListener('keyup', (e) => {
+    const code = e.code || e.key;
+    if (code) padKeysDown.delete(code);
+    if (e.key === 'Shift') { padShiftDown = false; IN.padRun = false; }
+  });
+  window.addEventListener('blur', () => { padKeysDown.clear(); padShiftDown = false; });
   function padDead(v, dz) { return Math.abs(v) < dz ? 0 : (v - Math.sign(v) * dz) / (1 - dz); }
   function padPoll(dt) {
     if (!navigator.getGamepads) return;
@@ -11664,22 +11754,45 @@ body.pad-on .ctrl{opacity:.16;transition:opacity .4s}
     if (!gp || !gp.connected) {
       gp = null;
       const all = navigator.getGamepads();
-      for (let i = 0; i < all.length; i++) if (all[i] && all[i].connected) { gp = all[i]; padIndex = i; padPrev = []; padAxisMode = {}; padRenderRows(); break; }
+      for (let i = 0; i < all.length; i++) if (all[i] && all[i].connected) { gp = all[i]; padIndex = i; padPrev = []; padAxisMode = {}; padLayout = null; padLayout = null; padRenderRows(); break; }
       if (!gp) { padIndex = null; return; }
     }
     const vals = padValues(gp);
     const btns = padBtnsFrom(vals);
     padLastVals = vals; padLastBtns = btns;
     const pressed = (i) => i >= 0 && btns[i] && !padPrev[i];
-    const released = (i) => i >= 0 && !btns[i] && padPrev[i];
-    const anyPad = btns.some(Boolean) || gp.axes.slice(0, 4).some((v) => Math.abs(v) > 0.25);
+    /* estado por acción, sea botón, eje-gatillo o tecla */
+    const actHeld = {};
+    PAD_ACTIONS.forEach((a) => { actHeld[a.id] = padActAmt(a.id, gp, vals) > (padActPrev[a.id] ? 0.15 : 0.25); });
+    const pressedAct = (id) => actHeld[id] && !padActPrev[id];
+    const releasedAct = (id) => !actHeld[id] && padActPrev[id];
+    const anyPad = btns.some(Boolean) || gp.axes.slice(0, 4).some((v) => Math.abs(v) > 0.25) || Object.values(actHeld).some(Boolean);
     if (anyPad) { document.body.classList.add('pad-on'); SFX.init(); }
-    /* pantalla de asignación abierta: escuchar botón o navegar */
+    /* pantalla de asignación abierta: escuchar botón/gatillo o navegar */
     if (!$('padModal').hidden) {
+      const dgSig = gp.id + '|' + gp.axes.length + '|' + gp.buttons.length;
+      if (dgSig !== padDiagSig || performance.now() - padDiagT > 120) { padDiagSig = dgSig; padDiagT = performance.now(); padDiagUpdate(gp, vals); }
       if (padListen) {
-        for (let i = 0; i < btns.length; i++) {
+        let assigned = false;
+        for (let i = 0; i < btns.length && !assigned; i++) {
           if (padListenWait && padListenWait[i] && !btns[i]) padListenWait[i] = false;
-          else if (btns[i] && !(padListenWait && padListenWait[i]) && pressed(i)) { padAssign(padListen, i); break; }
+          else if (btns[i] && !(padListenWait && padListenWait[i]) && pressed(i)) { padAssign(padListen, i); assigned = true; }
+        }
+        /* gatillo que llega como eje y no se fusionó en un botón: capturarlo */
+        if (!assigned && padListenAxes) {
+          let bestAx = -1, bestCh = 0.45;
+          (gp.axes || []).forEach((v, i) => {
+            if (i < 2 || typeof v !== 'number') return;
+            const rest = padListenAxes[i];
+            if (typeof rest !== 'number') return;
+            if (i < 4 && rest > -0.5) return; /* ejes 2/3 solo si reposan como gatillo */
+            const ch = Math.abs(v - rest);
+            if (ch > bestCh) { bestCh = ch; bestAx = i; }
+          });
+          if (bestAx >= 0) {
+            const rest = padListenAxes[bestAx], dir = gp.axes[bestAx] > rest ? 1 : -1;
+            padAssign(padListen, 'ax' + bestAx + ':' + rest.toFixed(2) + ':' + (dir > 0 ? '+1' : '-1'));
+          }
         }
       } else {
         padNavCd -= dt;
@@ -11694,13 +11807,13 @@ body.pad-on .ctrl{opacity:.16;transition:opacity .4s}
         if (pressed(0) && document.activeElement && document.activeElement.classList.contains('pad-row')) padStartListen(document.activeElement.dataset.act);
         if (pressed(1)) padCloseModal();
       }
-      padPrev = btns; return;
+      padPrev = btns; padActPrev = actHeld; return;
     }
-    if (pressed(padMap.menu)) { if (menuOpen) { SFX.ui(); closeMenu(); } else if (!anyModalOpen()) openMenu(); }
+    if (pressedAct('menu')) { if (menuOpen) { SFX.ui(); closeMenu(); } else if (!anyModalOpen()) openMenu(); }
     if (anyModalOpen()) {
       if (pressed(1)) { if (menuOpen) closeMenu(); const sm = $('shopModal'); if (sm && !sm.hidden) sm.hidden = true; const gm = $('galModal'); if (gm && !gm.hidden) gm.hidden = true; }
       /* desplazar el panel abierto con cruceta o sticks */
-      const panel = document.querySelector('.shop-modal:not([hidden]) .shop-panel, .gal-modal:not([hidden]) .gal-panel, .menu-modal:not([hidden]) .menu-panel');
+      const panel = document.querySelector('.shop-modal:not([hidden]) .shop-panel, .gal-modal:not([hidden]) .gal-panel, .menu-modal:not([hidden]) .menu-panel, .pad-modal:not([hidden]) .pad-panel');
       if (panel) {
         let sy = padDead(gp.axes[1] || 0, 0.25) + padDead(gp.axes[3] || 0, 0.25);
         if (btns[12]) sy -= 1; if (btns[13]) sy += 1;
@@ -11709,10 +11822,10 @@ body.pad-on .ctrl{opacity:.16;transition:opacity .4s}
         padScrollT = nowMs;
         if (sy) panel.scrollTop += sy * 760 * sdt;
       }
-      padPrev = btns; return;
+      padPrev = btns; padActPrev = actHeld; return;
     }
-    if (S.mode === 'cine' && (pressed(0) || pressed(9))) { SFX.ui(); nextScene(); padPrev = btns; return; }
-    if (S.mode !== 'play') { padPrev = btns; return; }
+    if (S.mode === 'cine' && (pressed(0) || pressed(9))) { SFX.ui(); nextScene(); padPrev = btns; padActPrev = actHeld; return; }
+    if (S.mode !== 'play') { padPrev = btns; padActPrev = actHeld; return; }
     /* movimiento: stick izquierdo + cruceta */
     let mx = padDead(gp.axes[0] || 0, 0.18), my = padDead(gp.axes[1] || 0, 0.18);
     if (btns[14]) mx -= 1; if (btns[15]) mx += 1; if (btns[12]) my -= 1; if (btns[13]) my += 1;
@@ -11725,20 +11838,20 @@ body.pad-on .ctrl{opacity:.16;transition:opacity .4s}
       if (camMode === 'behind' && P) P.face -= cx * 2.6 * dt;
       else { camYaw -= cx * 2.4 * dt; camPitch = clamp(camPitch + cy * 1.5 * dt, 0.25, 1.2); }
     }
-    if (pressed(padMap.cam) && P) { camYaw = P.face + Math.PI; camPitch = 0.65; }
+    if (pressedAct('cam') && P) { camYaw = P.face + Math.PI; camPitch = 0.65; }
     /* acciones */
-    if (padMap.vac >= 0) { if (btns[padMap.vac]) IN.vac = true; else if (released(padMap.vac)) IN.vac = false; }
-    if (pressed(padMap.blow)) IN.blow = true;
-    if (pressed(padMap.light)) IN.light = true;
-    if (pressed(padMap.act)) IN.act = true;
-    if (pressed(padMap.plg)) plgFire();
-    if (pressed(padMap.gomi)) gomiDown();
-    if (released(padMap.gomi)) gomiUp();
-    IN.padRun = padMap.run >= 0 && !!btns[padMap.run];
-    padPrev = btns;
+    if (actHeld.vac) IN.vac = true; else if (releasedAct('vac')) IN.vac = false;
+    if (pressedAct('blow')) IN.blow = true;
+    if (pressedAct('light')) IN.light = true;
+    if (pressedAct('act')) IN.act = true;
+    if (pressedAct('plg')) plgFire();
+    if (pressedAct('gomi')) gomiDown();
+    if (releasedAct('gomi')) gomiUp();
+    IN.padRun = !!actHeld.run || padShiftDown;
+    padPrev = btns; padActPrev = actHeld;
   }
   padRenderRows();
-  window.SPM4_PAD = { get map() { return padMap; }, poll: padPoll, IN: IN, spawnPickup: spawnPickup, freeSpot: pickupFreeSpot, insideSolid: pickupInsideSolid, get pickups() { return W.pickups; }, get colliders() { return W.colliders; }, get btns() { return padLastBtns; }, get vals() { return padLastVals; }, get cam() { return { yaw: camYaw, pitch: camPitch }; }, get pos() { return P ? { x: P.x, z: P.z, face: P.face, landing: !!P.landing, dead: !!P.dead } : null; } };
+  window.SPM4_PAD = { get map() { return padMap; }, poll: padPoll, IN: IN, spawnPickup: spawnPickup, freeSpot: pickupFreeSpot, insideSolid: pickupInsideSolid, get pickups() { return W.pickups; }, get colliders() { return W.colliders; }, get btns() { return padLastBtns; }, get vals() { return padLastVals; }, get cam() { return { yaw: camYaw, pitch: camPitch }; }, values: padValues, actAmt: (id, gp, vals) => padActAmt(id, gp, vals || padValues(gp)), assign: padAssign, startListen: padStartListen, get pos() { return P ? { x: P.x, z: P.z, face: P.face, landing: !!P.landing, dead: !!P.dead } : null; } };
 
   /* ================= arranque ================= */
   startTitle();
