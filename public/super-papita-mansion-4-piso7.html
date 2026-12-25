@@ -1838,7 +1838,8 @@ body.pad-on .ctrl{opacity:.16;transition:opacity .4s}
       { root: 48, bpm: 108, beats: 4, lead: 'triangle', pad: 0.3, orn: 'grada',   verb: 0.5, perc: 'grada' },// 14 Fútbol: tambor de grada
       { root: 55, bpm: 86,  beats: 3, lead: 'sine',     pad: 0.6, orn: 'magia',   verb: 0.6, arp: 1 },        // 15 Suites mágicas: celesta
       { root: 45, bpm: 122, beats: 4, lead: 'sawtooth', pad: 0.35, orn: 'disco',  verb: 0.15, perc: 'disco' },// 16 Discoteca: bombo y bajo
-      { root: 49, bpm: 84,  beats: 4, lead: 'sawtooth', pad: 0.5, orn: 'tambor',  verb: 0.55, scale: 'frigio' } // 17 Suites egipcias: escala frigia
+      { root: 49, bpm: 84,  beats: 4, lead: 'sawtooth', pad: 0.5, orn: 'tambor',  verb: 0.55, scale: 'frigio' }, // 17 Suites egipcias: escala frigia
+      { root: 50, bpm: 92,  beats: 3, lead: 'triangle', pad: 0.5, orn: 'esqui',   verb: 0.5,  scale: 'jardin' } // 18 Pista de esquiar: cascabeles y viento alpino
     ];
     const MUS_DEFAULT = { root: 50, bpm: 88, beats: 3, lead: 'triangle', pad: 0.6, orn: 'campana', verb: 0.4 };
     // Progresión i – VI – iv – V (semitonos desde la raíz y tipo de acorde)
@@ -1955,6 +1956,11 @@ body.pad-on .ctrl{opacity:.16;transition:opacity .4s}
           break;
         case 'magia': // destellos de celesta
           [24, 31, 36].forEach((iv, i) => mNote(chordRoot + iv, t0 + beatDur * (0.5 + i * 0.5), 0.5, 'sine', v * 0.75, { verb: 0.8 }));
+          break;
+        case 'esqui': // cascabeles de trineo y viento alpino
+          for (let b = 0; b < cfg.beats * 2; b++) mNoise(t0 + b * beatDur * 0.5, 0.05, 'highpass', 6500, 6500, 0.8, b % 2 ? 0.012 : 0.02);
+          mNoise(t0, barDur, 'bandpass', 380, 760, 0.7, 0.014);
+          mNote(chordRoot + 24, t0 + beatDur * 2, 0.5, 'sine', v * 0.7, { verb: 0.7 });
           break;
         case 'disco': // charles en contratiempo
           for (let b = 0; b < cfg.beats; b++) mNoise(t0 + (b + 0.5) * beatDur, 0.05, 'highpass', 7000, 7000, 0.8, 0.02);
@@ -2528,7 +2534,7 @@ body.pad-on .ctrl{opacity:.16;transition:opacity .4s}
     W.hint = 'Sopla (SOPLAR) mirando al carrito para empujarlo hasta la placa roja del suelo.';
   }
 
-  const NAMES = ['Lavandería', 'El vestíbulo', 'El comedor', 'El centro comercial', 'El auditorio', 'Las suites VIP', 'El castillo medieval', 'El jardín botánico', 'El cine', 'Clase de matemáticas', 'El museo arqueológico', 'La piscina', 'El gym', 'El parque de atracciones', 'El campo de fútbol', 'Las suites mágicas', 'La discoteca', 'Las suites egipcias', 'La heladería gigante', 'El taller de juguetes', 'El spa', 'El acuario', 'La estación de tren', 'El bosque nevado', 'El barco pirata', 'La estación espacial', 'La cocina suprema', 'La azotea jardín', 'El cuarto del terror', 'La sala del trono'];
+  const NAMES = ['Lavandería', 'El vestíbulo', 'El comedor', 'El centro comercial', 'El auditorio', 'Las suites VIP', 'El castillo medieval', 'El jardín botánico', 'El cine', 'Clase de matemáticas', 'El museo arqueológico', 'La piscina', 'El gym', 'El parque de atracciones', 'El campo de fútbol', 'Las suites mágicas', 'La discoteca', 'Las suites egipcias', 'La pista de esquiar', 'El taller de juguetes', 'El spa', 'El acuario', 'La estación de tren', 'El bosque nevado', 'El barco pirata', 'La estación espacial', 'La cocina suprema', 'La azotea jardín', 'El cuarto del terror', 'La sala del trono'];
   /* ================= Piso 3: El centro comercial (6 tiendas, 6 llaves) ================= */
   const MALL_SHOPS = ['ZAPATERÍA', 'PASTELERÍA', 'TECNOLOGÍA', 'LIBRERÍA', 'JUGUETERÍA', 'FLORISTERÍA'];
   function mallKeys() { let n = 0; for (let i = 0; i < 6; i++) if ((S.mall | 0) & (1 << i)) n++; return n; }
@@ -9424,7 +9430,490 @@ body.pad-on .ctrl{opacity:.16;transition:opacity .4s}
     });
   }
 
-  const BUILD = [buildLaundry, buildLobby, buildDining, buildMall, buildAuditorium, buildSuites, buildCastle, buildGarden, buildCinema, buildMaths, buildMuseum, buildSwim, buildGym, buildPark, buildStadium, buildMagicSuites, buildDisco, buildEgyptianSuites];
+  /* ================= Piso 18: La pista de esquiar (Herman Mayente) =================
+     Cola del telesilla -> subida a la montaña altísima -> descenso esquiando
+     entre árboles y rampas -> el jefe sale volando y lo aspiras media vida ->
+     otra vez a esquiar la montaña -> cuadro y botón 19. */
+  let skiSave = { queue: false, cycles: 0, done: false, cuadro: false };
+  function buildSkiSlope(retry) {
+    if (!retry) skiSave = { queue: false, cycles: 0, done: false, cuadro: false };
+    newWorld(0x2c527a); shell(64, 40, checkerTex('#f4faff', '#dceefb', 8), 0x7fa8c9);
+    const B = {
+      phase: skiSave.done ? 'done' : 'queue', boss: null, queueGhosts: [], chairs: [],
+      ride: null, summitT: 0, camSet: false, msgCd: 0,
+      ski: { speed: 0, vy: 0, jumpY: 0, invT: 0, slowT: 0 },
+      bossT: 0, throwCd: 2, hpFloor: 120, cuadroInter: null,
+    };
+    W.flags.ski = B;
+    const mesh = (geo, color, x, y, z, parent, o) => { const m = part(geo, color, o); m.position.set(x, y, z); (parent || W.g).add(m); return m; };
+    const accCols = [0xd92038, 0x2a6ad9, 0x2ea85c, 0xffd23f, 0xff7a2e, 0xb48ce8];
+    const hud = () => {
+      $('floorname').textContent = 'Piso 18 · La pista de esquiar' +
+        (B.phase === 'queue' ? ' · Cola del telesilla ' + (6 - B.queueGhosts.filter((g) => !g.dead && !g.dying).length) + '/6'
+          : B.phase === 'descent' ? ' · ¡Descenso! ' + Math.round(clamp((P.x + 266) / 216, 0, 1) * 100) + '%'
+          : B.phase === 'boss' ? ' · ¡Herman Mayente!' : '');
+    };
+    [[20, 0], [0, 0], [-20, 0]].forEach((q) => { const pl = new THREE.PointLight(0xeaf6ff, 0.85, 42); pl.position.set(q[0], 10, q[1]); W.g.add(pl); });
+    const slopeY = (x) => clamp((-50 - x) / 216, 0, 1) * 36;
+
+    /* ================= ZONA BASE: pista, refugio y telesilla ================= */
+    const sign = sprite('PISTA DE ESQUIAR', '#bfe4ff', 2.6, 40); sign.position.set(0, 6.2, -19.2); W.g.add(sign);
+    for (let i = 0; i < 4; i++) {
+      const lane = new THREE.Mesh(new THREE.PlaneGeometry(58, 5.6), new THREE.MeshLambertMaterial({ color: i % 2 ? 0xdceefb : 0xf4faff }));
+      lane.rotation.x = -Math.PI / 2; lane.position.set(-1, 0.03, -12 + i * 8); W.g.add(lane);
+    }
+    const pine = (x, z, s, y, col) => {
+      y = y || 0;
+      mesh(new THREE.CylinderGeometry(0.32 * s, 0.42 * s, 1.4 * s, 7), 0x6b4423, x, y + 0.7 * s, z);
+      for (let i = 0; i < 3; i++) {
+        const r = (2.0 - i * 0.5) * s, yy = y + (1.6 + i * 1.25) * s;
+        mesh(new THREE.ConeGeometry(r, 2.2 * s, 10), 0x2e6b46, x, yy, z);
+        const snow = mesh(new THREE.ConeGeometry(r * 0.72, 1.1 * s, 10), 0xffffff, x, yy + 0.62 * s, z);
+        snow.rotation.y = i * 0.8;
+      }
+      if (col !== false && !y) W.colliders.push({ x0: x - 0.9 * s, x1: x + 0.9 * s, z0: z - 0.9 * s, z1: z + 0.9 * s, on: true });
+    };
+    [[16, 7, 1.1], [4, -13, 0.9], [4, 13, 1], [-14, 13, 1.1], [-14, -13, 1]].forEach((q) => pine(q[0], q[1], q[2]));
+    for (let x = -28; x <= 28; x += 7) { pine(x, 18.2, 0.9, 0, false); if (x < 8) pine(x + 3.5, -18.2, 0.85, 0, false); }
+    [[24, 13], [-4, -15], [-4, 15], [-20, -15], [-20, 15]].forEach((q) => {
+      const mound = mesh(new THREE.SphereGeometry(2.2, 14, 10), 0xffffff, q[0], -0.7, q[1]); mound.scale.y = 0.55;
+    });
+    /* refugio */
+    box(29.5, 0, -12, 4, 3.4, 7, 0x8a5632, true);
+    const roof = mesh(new THREE.ConeGeometry(4.6, 2.0, 4), 0xffffff, 29.5, 4.4, -12); roof.rotation.y = Math.PI / 4;
+    for (let i = 0; i < 5; i++) {
+      const ski = mesh(new THREE.BoxGeometry(0.16, 2.6, 0.3), accCols[i % accCols.length], 27.2, 1.3, -14.5 + i * 1.2);
+      ski.rotation.z = 0.28;
+    }
+    const lodgeLbl = sprite('REFUGIO', '#ffd36b', 1.2, 44); lodgeLbl.position.set(28.6, 5.6, -12); W.g.add(lodgeLbl);
+    addInterDrawer(25.2, -9.5, -Math.PI / 2, 'coin');
+    spawnPickup('heart', 28, 13); spawnPickup('coin', 6, -3); spawnPickup('coin', 6, 3);
+    spawnPickup('bill', -4, 14); spawnPickup('coin', -20, -6); spawnPickup('bill', -24, 8); spawnPickup('coin', 12, -13);
+
+    /* telesilla: torres, cable y sillas en marcha */
+    [-22, 0, 22].forEach((x) => {
+      mesh(new THREE.CylinderGeometry(0.4, 0.55, 8.5, 8), 0x8a93a8, x, 4.25, -16.8);
+      mesh(new THREE.BoxGeometry(0.4, 0.4, 4.4), 0x8a93a8, x, 8.5, -16.8);
+      W.colliders.push({ x0: x - 0.7, x1: x + 0.7, z0: -17.5, z1: -16.1, on: true });
+    });
+    [-18.2, -15.4].forEach((z) => {
+      const cable = mesh(new THREE.CylinderGeometry(0.05, 0.05, 60, 5), 0x3a3f55, 0, 8.5, z, null, { noHull: true });
+      cable.rotation.z = Math.PI / 2;
+    });
+    const mkChair = (withGhost, i) => {
+      const ch = new THREE.Group();
+      mesh(new THREE.CylinderGeometry(0.06, 0.06, 1.6, 5), 0x8a93a8, 0, -0.8, 0, ch);
+      mesh(new THREE.BoxGeometry(1.7, 0.16, 0.8), 0xd92038, 0, -1.7, 0, ch);
+      mesh(new THREE.BoxGeometry(1.7, 1.0, 0.14), 0xd92038, 0, -1.2, -0.42, ch);
+      if (withGhost) {
+        mesh(new THREE.SphereGeometry(0.42, 10, 8), 0xbff3ea, 0, -0.85, 0.1, ch);
+        mesh(new THREE.ConeGeometry(0.4, 0.7, 8), accCols[i % accCols.length], 0, -0.25, 0.1, ch);
+      }
+      return ch;
+    };
+    for (let i = 0; i < 6; i++) {
+      const ch = mkChair(i % 2 === 0, i);
+      const side = i % 2 ? -18.2 : -15.4;
+      ch.position.set(-27 + i * 10, 8.5, side);
+      if (side < -17) ch.rotation.y = Math.PI;
+      W.g.add(ch);
+      B.chairs.push({ g: ch, dir: side < -17 ? -1 : 1 });
+    }
+    const stationLbl = sprite('TELESILLA', '#ffd36b', 1.5, 44); stationLbl.position.set(22, 5.4, -14.6); W.g.add(stationLbl);
+    mesh(new THREE.BoxGeometry(5.5, 0.3, 3.4), 0x8a5632, 22, 0.15, -14.6);
+
+    /* ================= COLA DEL TELESILLA ================= */
+    const mkSkier = (x, z, i, queue) => {
+      const gh = spawnGhost(i % 2 ? 'blob' : 'hat', x, z, { acc: accCols[i % accCols.length], hp: 30, speed: 2.7, aggro: queue ? 0 : 90, atk: queue ? 5 : 10 });
+      [-0.3, 0.3].forEach((ox) => mesh(new THREE.BoxGeometry(0.16, 0.07, 2.1), accCols[(i + 2) % accCols.length], ox, -0.95, 0.25, gh.g));
+      [-1, 1].forEach((s) => {
+        const pole = mesh(new THREE.CylinderGeometry(0.035, 0.035, 1.5, 5), 0x8a93a8, s * 0.85, -0.25, 0.2, gh.g);
+        pole.rotation.x = 0.5;
+      });
+      if (queue) { gh.ext = true; gh.fd = Math.PI; gh.face = Math.PI; }
+      return gh;
+    };
+    if (!skiSave.queue && !skiSave.done) {
+      for (let i = 0; i < 6; i++) B.queueGhosts.push(mkSkier(22 + (i % 2 ? 0.7 : -0.7), -11.5 + i * 2.1, i, true));
+    }
+
+    /* ================= LA MONTAÑA ALTÍSIMA Y EL DESCENSO ================= */
+    /* ladera: de x=-266 (cima, y=36) a x=-50 (abajo, y=0) */
+    const slope = new THREE.Mesh(new THREE.BoxGeometry(228, 1.2, 26),
+      new THREE.MeshStandardMaterial({ color: 0xeaf4fd, roughness: 0.9, metalness: 0.02, envMapIntensity: 0.08 }));
+    slope.position.set(-158, slopeY(-158) - 0.6, 0); slope.rotation.z = -Math.atan2(36, 216);
+    slope.receiveShadow = !isSoftwareGl; W.g.add(slope);
+    /* cima */
+    const summit = new THREE.Mesh(new THREE.BoxGeometry(34, 1.2, 30),
+      new THREE.MeshStandardMaterial({ color: 0xf4faff, roughness: 0.9, metalness: 0.02, envMapIntensity: 0.08 }));
+    summit.position.set(-278, 35.4, 0); W.g.add(summit);
+    const summitLbl = sprite('¡LA CIMA!', '#bfe4ff', 2.2, 44); summitLbl.position.set(-278, 43, -12); W.g.add(summitLbl);
+    pine(-288, -11, 1.6, 36, false); pine(-288, 11, 1.6, 36, false); pine(-270, -12.5, 1.2, 36, false); pine(-270, 12.5, 1.2, 36, false);
+    [-4.5, 4.5].forEach((z) => mesh(new THREE.CylinderGeometry(0.3, 0.3, 6.5, 8), 0xd92038, -264, slopeY(-264) + 3.2, z));
+    mesh(new THREE.BoxGeometry(0.5, 1.1, 10), 0xffffff, -264, slopeY(-264) + 6.6, 0);
+    const downLbl = sprite('¡A ESQUIAR!', '#d92038', 1.6, 44); downLbl.position.set(-264, slopeY(-264) + 8.2, 0); W.g.add(downLbl);
+    /* llegada abajo */
+    const finish = new THREE.Mesh(new THREE.BoxGeometry(22, 1.0, 30),
+      new THREE.MeshStandardMaterial({ color: 0xf4faff, roughness: 0.9, metalness: 0.02, envMapIntensity: 0.08 }));
+    finish.position.set(-41, -0.5, 0); W.g.add(finish);
+    [-5, 5].forEach((z) => mesh(new THREE.CylinderGeometry(0.3, 0.3, 6.5, 8), 0x2a6ad9, -50, 3.2, z));
+    mesh(new THREE.BoxGeometry(0.5, 1.1, 11), 0xffffff, -50, 6.6, 0);
+    const finLbl = sprite('META', '#2a6ad9', 1.6, 44); finLbl.position.set(-50, 8.2, 0); W.g.add(finLbl);
+    pine(-36, -12.5, 1.3, 0, false); pine(-36, 12.5, 1.3, 0, false); pine(-46, -13, 1.1, 0, false); pine(-46, 13, 1.1, 0, false);
+
+    /* obstáculos difíciles: filas de pinos y rocas con un hueco, rampas y dinero */
+    const obstacles = [], ramps = [], coins = [];
+    const gaps = [-6, 3, 7, -3, 0, -8, 5, -5, 8, 1, -7, 4, -2, 6, -9, 2, 7, -4, 0, -6, 5, -3];
+    for (let row = 0; row < gaps.length; row++) {
+      const x = -256 + row * 9.2, gap = gaps[row];
+      [-9.5, -6, -2.5, 1, 4.5, 8].forEach((z, zi) => {
+        if (Math.abs(z - gap) < 3.4) return;
+        if ((row + zi) % 4 === 3) {
+          const rock = mesh(new THREE.DodecahedronGeometry(1.25), 0x8a93a8, x, slopeY(x) + 0.7, z);
+          rock.rotation.set(row, zi * 1.7, 0);
+          mesh(new THREE.SphereGeometry(0.9, 10, 8), 0xffffff, x, slopeY(x) + 1.55, z).scale.y = 0.5;
+        } else pine(x, z, 1.05, slopeY(x), false);
+        obstacles.push({ x: x, z: z, r: 1.05, hit: false });
+      });
+      /* banderas de slalom marcando el hueco */
+      [-2.6, 2.6].forEach((dz) => {
+        mesh(new THREE.CylinderGeometry(0.08, 0.08, 2.6, 6), row % 2 ? 0x2a6ad9 : 0xd92038, x, slopeY(x) + 1.3, gap + dz);
+      });
+      if (row % 2 === 0) {
+        for (let k = 0; k < 3; k++) {
+          const cx = x + 2.2 + k * 2.0, cz = gap + Math.sin(k * 1.4 + row) * 1.2;
+          const coin = mesh(new THREE.CylinderGeometry(0.42, 0.42, 0.1, 14), 0xffd02e, cx, slopeY(cx) + 1.0, cz, null, { roughness: 0.25, metalness: 0.85 });
+          coin.rotation.x = Math.PI / 2;
+          coins.push({ g: coin, x: cx, z: cz, taken: false });
+        }
+      }
+    }
+    [[-238, -4], [-200, 5], [-164, -6], [-128, 4], [-96, -3], [-70, 6]].forEach((q) => {
+      const ramp = mesh(new THREE.BoxGeometry(4.6, 0.35, 3.6), 0x7ec8ff, q[0], slopeY(q[0]) + 0.75, q[1]);
+      ramp.rotation.z = -0.42;
+      mesh(new THREE.BoxGeometry(0.4, 1.5, 3.6), 0x2a6ad9, q[0] + 2.1, slopeY(q[0]) + 0.75, q[1]);
+      const rl = sprite('RAMPA', '#2a6ad9', 0.95, 44); rl.position.set(q[0], slopeY(q[0]) + 3.4, q[1]); W.g.add(rl);
+      ramps.push({ x: q[0], z: q[1], used: false });
+      for (let k = 0; k < 3; k++) {
+        const cx = q[0] + 5 + k * 2.4;
+        const coin = mesh(new THREE.CylinderGeometry(0.42, 0.42, 0.1, 14), 0xffd02e, cx, slopeY(cx) + 2.6 + Math.sin(k / 2 * Math.PI) * 1.6, q[1], null, { roughness: 0.25, metalness: 0.85 });
+        coin.rotation.x = Math.PI / 2;
+        coins.push({ g: coin, x: cx, z: q[1], taken: false, air: true });
+      }
+    });
+    /* pinos de los laterales de la ladera */
+    for (let x = -262; x <= -56; x += 11) { pine(x, -14.5, 1.25, slopeY(x), false); pine(x + 5, 14.5, 1.15, slopeY(x + 5), false); }
+
+    /* ================= HERMAN MAYENTE ================= */
+    const mkBossModel = () => {
+      const g = new THREE.Group();
+      mesh(new THREE.SphereGeometry(1.35, 16, 12), 0xf2f8ff, 0, 0.55, 0, g).scale.y = 0.9;
+      mesh(new THREE.SphereGeometry(1.05, 16, 12), 0xffffff, 0, 1.95, 0, g);
+      mesh(new THREE.SphereGeometry(0.78, 14, 12), 0xffffff, 0, 3.15, 0, g);
+      const nose = mesh(new THREE.ConeGeometry(0.2, 1.0, 8), 0xff7a2e, 0, 3.05, 1.05, g); nose.rotation.x = Math.PI / 2;
+      eyes(g, 3.42, 0.7, 0.3, true);
+      const scarf = mesh(new THREE.TorusGeometry(0.72, 0.24, 8, 18), 0xd92038, 0, 2.55, 0, g); scarf.rotation.x = Math.PI / 2;
+      /* gafas de esquí */
+      mesh(new THREE.BoxGeometry(1.15, 0.34, 0.22), 0x22222c, 0, 3.5, 0.72, g);
+      mesh(new THREE.BoxGeometry(1.0, 0.22, 0.1), 0x7ec8ff, 0, 3.5, 0.85, g, { emissive: 0x2a6ad9, emissiveIntensity: 0.6 });
+      [-1, 1].forEach((s) => {
+        const arm = mesh(new THREE.CylinderGeometry(0.07, 0.05, 2.2, 5), 0x6b4423, s * 1.55, 2.2, 0, g);
+        arm.rotation.z = s * 1.0;
+        mesh(new THREE.BoxGeometry(0.2, 0.08, 2.8), 0xd92038, s * 0.45, -0.62, 0.3, g);
+        const pole = mesh(new THREE.CylinderGeometry(0.04, 0.04, 2.0, 5), 0x8a93a8, s * 2.3, 1.2, 0.3, g);
+        pole.rotation.x = 0.5;
+      });
+      return g;
+    };
+    const spawnBoss = (x, z, dormant) => {
+      const hp = 240 - skiSave.cycles * 120;
+      const g = spawnGhost('blob', x, z, { boss: true, name: 'Herman Mayente', hp: hp, atk: 0, scale: 1.35, speed: 0, aggro: 90, dormant: !!dormant });
+      g.ext = true; g.fd = Math.PI / 2; g.r = 1.7; g.max = 240; g.hp = hp; B.boss = g;
+      B.hpFloor = hp - 120;
+      g.g.children.forEach((c) => { c.visible = false; }); g.g.add(mkBossModel());
+      return g;
+    };
+    /* cuadro de recompensa en la meta */
+    const cuadroG = new THREE.Group(); cuadroG.position.set(-40, 0, -12.6); W.g.add(cuadroG);
+    const easel = mesh(new THREE.BoxGeometry(0.18, 3.2, 0.18), 0x6b4423, -1.1, 1.6, 0, cuadroG); easel.rotation.z = 0.16;
+    const easel2 = mesh(new THREE.BoxGeometry(0.18, 3.2, 0.18), 0x6b4423, 1.1, 1.6, 0, cuadroG); easel2.rotation.z = -0.16;
+    const frame = mesh(new THREE.BoxGeometry(3.1, 2.5, 0.18), 0xb98a3a, 0, 2.9, 0, cuadroG);
+    const canvasP = new THREE.Mesh(new THREE.PlaneGeometry(2.7, 2.1), new THREE.MeshBasicMaterial({ color: 0x9fd4ff }));
+    canvasP.position.z = 0.12; frame.add(canvasP);
+    const pHead = new THREE.Mesh(new THREE.CircleGeometry(0.55, 16), new THREE.MeshBasicMaterial({ color: 0xffffff }));
+    pHead.position.set(0, 0.25, 0.14); frame.add(pHead);
+    const pNose = new THREE.Mesh(new THREE.CircleGeometry(0.16, 10), new THREE.MeshBasicMaterial({ color: 0xff7a2e }));
+    pNose.position.set(0, 0.1, 0.15); frame.add(pNose);
+    const pScarf = new THREE.Mesh(new THREE.PlaneGeometry(1.3, 0.3), new THREE.MeshBasicMaterial({ color: 0xd92038 }));
+    pScarf.position.set(0, -0.5, 0.14); frame.add(pScarf);
+    cuadroG.visible = skiSave.done && !skiSave.cuadro;
+    const showCuadro = () => {
+      if (skiSave.cuadro) return;
+      cuadroG.visible = true;
+      if (!B.cuadroInter) {
+        B.cuadroInter = addInter(-40, -10.6, 3, 'Coger el cuadro', () => {
+          B.cuadroInter.label = null; skiSave.cuadro = true; cuadroG.visible = false;
+          S.money = (S.money | 0) + 100; hudPips(); SFX.pickup('button'); showCard('¡EL CUADRO!', 'Herman Mayente en la pista');
+          say('¡Cuadro conseguido! Y dentro del marco había 100 € escondidos.', 6);
+        });
+      }
+    };
+    W.onKill = (gh) => {
+      if (gh !== B.boss) return;
+      B.phase = 'done'; skiSave.done = true; hud();
+      spawnPickup('button', gh.x + 3, gh.z, 19);
+      spawnPickup('bill', gh.x + 3, gh.z + 3); spawnPickup('goldbar', gh.x + 3, gh.z - 3);
+      say('¡Herman Mayente derrotado! Te da su cuadro, el botón 19 y su dinero. ¡Cógelo todo!', 7);
+      showCuadro();
+    };
+
+    /* ================= flujo: cola -> telesilla -> cima -> descenso -> jefe ================= */
+    const setZone = (x, z, bnds) => {
+      W.bounds = { x0: bnds[0], x1: bnds[1], z0: bnds[2], z1: bnds[3] };
+      P.x = x; P.z = z; P.y = 0; P.g.position.set(x, 0, z); snapCamera();
+    };
+    const rideChair = mkChair(false, 0); rideChair.visible = false; W.g.add(rideChair);
+    const startRide = () => {
+      B.phase = 'ride'; W.ride = true; IN.vac = false; SFX.setVacuum(false); vacGroup.visible = false;
+      rideChair.visible = true;
+      B.ride = { t: 0, dur: 7, from: { x: 22, y: 6.8, z: -15.4 }, to: { x: -262, y: 43.5, z: -15.4 } };
+      say('¡Subiendo en el telesilla a la montaña altísima!', 4);
+      SFX.gateOpen();
+    };
+    const arriveSummit = () => {
+      W.ride = false; rideChair.visible = false;
+      setZone(-276, 0, [-292, -258, -14, 14]);
+      P.face = Math.PI / 2; camYaw = -Math.PI / 2; camPitch = 0.55;
+      const g = spawnBoss(-268, 0, true);
+      g.g.position.set(-268, 37, 0);
+      B.phase = 'summit'; B.summitT = 4.2;
+      showCard('¡HERMAN MAYENTE!', 'El rey de la pista'); SFX.card(true); shake = 0.6;
+      say(skiSave.cycles === 0
+        ? '¡Soy Herman Mayente! Baja esquiando hasta la meta si te atreves… ¡allí te estaré esperando!'
+        : '¡Otra vez tú! Baja esquiando otra vez… ¡y esta vez no me aspiras!', 6);
+      hud();
+    };
+    const startDescent = () => {
+      B.phase = 'descent';
+      obstacles.forEach((o) => { o.hit = false; });
+      ramps.forEach((r) => { r.used = false; });
+      B.ski = { speed: 13, vy: 0, jumpY: 0, invT: 0, slowT: 0 };
+      W.ride = true; IN.vac = false; SFX.setVacuum(false); vacGroup.visible = false;
+      W.bounds = { x0: -292, x1: -30, z0: -14, z1: 14 };
+      P.x = -266; P.z = 0; P.face = Math.PI / 2; P.inv = 0;
+      /* esquís para Papita */
+      if (!P.g.userData.skis) {
+        const skis = new THREE.Group();
+        [-0.32, 0.32].forEach((ox) => {
+          const sk = mesh(new THREE.BoxGeometry(0.2, 0.07, 2.3), 0xd92038, ox, 0.04, 0.25, skis);
+          sk.rotation.x = -0.04;
+        });
+        P.g.add(skis); P.g.userData.skis = skis;
+      }
+      P.g.userData.skis.visible = true;
+      say('¡A esquiar! Gira con el joystick o el stick izquierdo. Árboles y rocas quitan vida; las rampas te hacen saltar.', 6);
+      hud();
+    };
+    const finishDescent = () => {
+      W.ride = false;
+      if (P.g.userData.skis) P.g.userData.skis.visible = false;
+      setZone(-44, 0, [-52, -30, -14, 14]);
+      P.face = -Math.PI / 2; camYaw = Math.PI / 2; camPitch = 0.72;
+      const g = spawnBoss(-38, 6, false);
+      g.g.position.set(-38, 3.5, 6);
+      B.phase = 'boss'; B.bossT = 0; B.throwCd = 1.8;
+      showCard('¡HERMAN MAYENTE!', 'Sale volando'); SFX.card(true); shake = 0.5;
+      say('¡Herman Mayente sale volando! ¡ASPÍRALO para quitarle media vida!', 6);
+      hud();
+    };
+    const liftInter = addInter(22, -13.2, 3.4, 'Subir en el telesilla', () => {
+      if (B.phase === 'queue') {
+        const left = B.queueGhosts.filter((g) => !g.dead && !g.dying).length;
+        if (left > 0) { SFX.locked(); say('Primero aspira a los ' + left + ' fantasmas de la cola del telesilla.', 4); return; }
+      }
+      if (B.phase !== 'queue' && B.phase !== 'return') return;
+      startRide();
+    });
+    const returnInter = addInter(-38, -10.6, 3.4, 'Volver a subir en el telesilla', () => {
+      if (B.phase !== 'return') return;
+      /* telesilla de vuelta: misma subida desde la meta */
+      B.phase = 'ride'; W.ride = true; IN.vac = false; SFX.setVacuum(false); vacGroup.visible = false;
+      rideChair.visible = true;
+      B.ride = { t: 0, dur: 7, from: { x: -44, y: 6.8, z: -11 }, to: { x: -262, y: 43.5, z: -15.4 } };
+      say('¡Otra vez a esquiar la montaña! Subiendo en el telesilla…', 4);
+      SFX.gateOpen();
+    });
+    returnInter.label = null;
+    const stationChairLbl = sprite('TELESILLA', '#ffd36b', 1.3, 44); stationChairLbl.position.set(-38, 5.2, -11.5); W.g.add(stationChairLbl);
+    mesh(new THREE.BoxGeometry(5.5, 0.3, 3.4), 0x8a5632, -38, 0.15, -11.5);
+    mesh(new THREE.CylinderGeometry(0.4, 0.55, 8.5, 8), 0x8a93a8, -38, 4.25, -13.2);
+
+    elevator(30.3, 9, -Math.PI / 2, 18);
+    W.start = { x: 25, z: 2 };
+    W.bounds = { x0: -32, x1: 32, z0: -20, z1: 20 };
+    W.hint = skiSave.done
+      ? 'La pista está en calma. El ascensor te espera.'
+      : skiSave.queue
+        ? 'La cola está despejada: sube en el telesilla a la montaña altísima.'
+        : 'Hay fantasmas haciendo cola en el telesilla. ¡Aspíralos a todos para poder subir!';
+    if (skiSave.done) {
+      if (!S.buttons.has(19)) spawnPickup('button', -16, 0, 19);
+      showCuadro();
+    }
+
+    anim((dt) => {
+      if (S.mode !== 'play' || !P || P.dead) return false;
+      if (!B.camSet) { B.camSet = true; camYaw = Math.PI / 2; camPitch = 0.72; hud(); }
+      B.msgCd = Math.max(0, B.msgCd - dt);
+      /* sillas del telesilla de la base */
+      B.chairs.forEach((ch) => {
+        ch.g.position.x += ch.dir * 2.6 * dt;
+        ch.g.position.y = 8.5 + Math.sin(TT * 1.7 + ch.g.position.x * 0.2) * 0.08;
+        if (ch.g.position.x > 29) ch.g.position.x = -29;
+        if (ch.g.position.x < -29) ch.g.position.x = 29;
+      });
+      coins.forEach((c) => { if (!c.taken) c.g.rotation.y += dt * 4; });
+
+      if (B.phase === 'queue') {
+        const left = B.queueGhosts.filter((g) => !g.dead && !g.dying).length;
+        hud();
+        if (!left && !skiSave.queue) {
+          skiSave.queue = true;
+          say('¡Cola despejada! Sube en el telesilla a la montaña altísima.', 5);
+          SFX.gateOpen();
+        }
+        return false;
+      }
+
+      if (B.phase === 'ride' && B.ride) {
+        const r = B.ride; r.t += dt;
+        const k = clamp(r.t / r.dur, 0, 1), e = k * k * (3 - 2 * k);
+        const x = r.from.x + (r.to.x - r.from.x) * e;
+        const y = r.from.y + (r.to.y - r.from.y) * e + Math.sin(k * Math.PI) * 2;
+        const z = r.from.z + (r.to.z - r.from.z) * e;
+        P.x = x; P.z = z; P.face = -Math.PI / 2;
+        P.g.position.set(x, y - 1.75, z); P.g.rotation.y = -Math.PI / 2;
+        P.shadow.position.set(x, 0.04, z);
+        rideChair.position.set(x, y, z); rideChair.rotation.y = Math.PI / 2;
+        camera.position.set(x + 9, y + 3.5, z + 13);
+        camera.lookAt(x, y - 1, z);
+        if (k >= 1) { B.ride = null; arriveSummit(); }
+        return false;
+      }
+
+      if (B.phase === 'summit') {
+        const g = B.boss;
+        if (g) { g.g.position.y = 37 + Math.sin(TT * 2.4) * 0.3; g.fd = Math.atan2(P.x - g.x, P.z - g.z); }
+        B.summitT -= dt;
+        if (B.summitT <= 0) {
+          if (g) { g.dead = true; W.g.remove(g.g); W.boss = null; B.boss = null; }
+          say('¡Herman Mayente baja volando a la meta! ¡A esquiar!', 4);
+          startDescent();
+        }
+        return false;
+      }
+
+      if (B.phase === 'descent') {
+        const sk = B.ski;
+        const steer = clamp(IN.joy.x + (IN.keys.d || IN.keys.arrowright ? 1 : 0) - (IN.keys.a || IN.keys.arrowleft ? 1 : 0), -1, 1);
+        const brake = IN.joy.y > 0.35 || IN.keys.s || IN.keys.arrowdown;
+        const tuck = IN.joy.y < -0.35 || IN.keys.w || IN.keys.arrowup;
+        const prog = clamp((P.x + 266) / 216, 0, 1);
+        const target = (15 + prog * 9 + skiSave.cycles * 2) * (brake ? 0.62 : tuck ? 1.22 : 1) * (sk.slowT > 0 ? 0.45 : 1);
+        sk.speed += (target - sk.speed) * Math.min(1, dt * 1.6);
+        sk.slowT = Math.max(0, sk.slowT - dt);
+        sk.invT = Math.max(0, sk.invT - dt); P.inv = sk.invT;
+        P.x += sk.speed * dt;
+        P.z = clamp(P.z + steer * 14.5 * dt, -10.6, 10.6);
+        /* rampas y salto */
+        if (sk.jumpY <= 0 && sk.vy <= 0) {
+          ramps.forEach((r) => {
+            if (!r.used && Math.abs(P.x - r.x) < 2.2 && Math.abs(P.z - r.z) < 1.9) {
+              r.used = true; sk.vy = 10.5; SFX.ghostDash();
+              say('¡RAMPA! ¡A volar!', 1.6);
+            }
+          });
+        }
+        if (sk.vy !== 0 || sk.jumpY > 0) {
+          sk.vy -= 26 * dt; sk.jumpY += sk.vy * dt;
+          if (sk.jumpY <= 0) { sk.jumpY = 0; sk.vy = 0; SFX.land(); shake = Math.max(shake, 0.18); }
+        }
+        const gy = slopeY(P.x);
+        P.g.position.set(P.x, gy + sk.jumpY, P.z);
+        P.g.rotation.y = Math.PI / 2 - steer * 0.45;
+        P.g.rotation.z = -steer * 0.28;
+        P.g.rotation.x = sk.jumpY > 0 ? -0.18 : 0.1;
+        P.shadow.position.set(P.x, gy + 0.06, P.z);
+        P.face = Math.PI / 2;
+        /* cámara detrás, mirando cuesta abajo */
+        camera.position.set(P.x - 11, gy + 7.2 + sk.jumpY * 0.5, P.z * 0.78);
+        camera.lookAt(P.x + 7, slopeY(P.x + 7) + 1.0, P.z * 0.92);
+        if (shake > 0 && !RM) { camera.position.x += (Math.random() - 0.5) * shake * 0.6; camera.position.y += (Math.random() - 0.5) * shake * 0.6; }
+        shake = Math.max(0, shake - dt);
+        /* choques con árboles y rocas: quitan vida */
+        if (sk.jumpY < 0.9 && sk.invT <= 0) {
+          for (let i = 0; i < obstacles.length; i++) {
+            const o = obstacles[i];
+            if (Math.abs(o.x - P.x) < 1.0 && Math.abs(o.z - P.z) < 1.0) {
+              o.hit = true; sk.invT = 1.3; sk.slowT = 0.9; P.inv = 0;
+              hurt(12); shake = 0.55; SFX.bonk();
+              say('¡CHOQUE! Los árboles y rocas quitan vida. ¡Esquiva por los huecos de las banderas!', 2.6);
+              P.z += (P.z < o.z ? -1.6 : 1.6);
+              break;
+            }
+          }
+        }
+        /* dinero en la bajada */
+        coins.forEach((c) => {
+          if (c.taken) return;
+          if (Math.abs(c.x - P.x) < 1.5 && Math.abs(c.z - P.z) < 1.5 && (!c.air || sk.jumpY > 0.7)) {
+            c.taken = true; c.g.visible = false;
+            S.money = (S.money | 0) + 5; hudPips(); SFX.pickup('fuse');
+          }
+        });
+        hud();
+        if (P.x >= -50) { P.g.rotation.z = 0; P.g.rotation.x = 0; finishDescent(); }
+        return false;
+      }
+
+      if (B.phase === 'boss') {
+        const g = B.boss;
+        if (!g || g.dead || g.dying) return false;
+        B.bossT += dt;
+        /* sale volando en círculos sobre la meta, acercándose a Papita */
+        const a = B.bossT * 0.85;
+        const cx = -42 + Math.cos(a) * 6.5, cz = Math.sin(a) * 7.5;
+        g.x += (cx - g.x) * Math.min(1, dt * 1.8);
+        g.z += (cz - g.z) * Math.min(1, dt * 1.8);
+        g.fd = Math.atan2(P.x - g.x, P.z - g.z);
+        g.g.position.set(g.x, 3.4 + Math.sin(TT * 3) * 0.45, g.z);
+        g.g.rotation.z = Math.sin(TT * 2.6) * 0.12;
+        B.throwCd -= dt;
+        if (B.throwCd <= 0) {
+          B.throwCd = 2.4;
+          const dx = P.x - g.x, dz = P.z - g.z, d = Math.max(0.01, Math.hypot(dx, dz));
+          const bg = mesh(new THREE.SphereGeometry(0.45, 12, 10), 0xffffff, g.x, 3.6, g.z, null, { emissive: 0x9fd4ff, emissiveIntensity: 0.45 });
+          W.proj.push({ g: bg, x: g.x, z: g.z, vx: dx / d * 8.5, vz: dz / d * 8.5, life: 4, onBlow: () => beep(880, 0.1, 'sine', 0.05) });
+          SFX.plateThrow();
+        }
+        /* media vida por ciclo: al llegar al suelo de vida, escapa montaña arriba */
+        if (g.hp <= B.hpFloor && B.hpFloor > 0) {
+          g.hp = B.hpFloor; skiSave.cycles++;
+          g.dead = true; W.g.remove(g.g); W.boss = null; B.boss = null;
+          $('boss').hidden = true;
+          spawnPickup('heart', -44, 4); spawnPickup('bill', -44, -4);
+          B.phase = 'return'; returnInter.label = 'Volver a subir en el telesilla';
+          say('¡Media vida fuera! Herman Mayente escapa montaña arriba. ¡Vuelve a esquiar la montaña: sube en el telesilla de la meta!', 7);
+          showCard('¡MEDIA VIDA!', 'Otra vez a esquiar');
+          hud();
+        }
+        return false;
+      }
+      return false;
+    });
+  }
+
+  const BUILD = [buildLaundry, buildLobby, buildDining, buildMall, buildAuditorium, buildSuites, buildCastle, buildGarden, buildCinema, buildMaths, buildMuseum, buildSwim, buildGym, buildPark, buildStadium, buildMagicSuites, buildDisco, buildEgyptianSuites, buildSkiSlope];
 
   /* ================= jugador y física ================= */
   function resolveCirc(e, r, skipSelf, onlyWalls) {
