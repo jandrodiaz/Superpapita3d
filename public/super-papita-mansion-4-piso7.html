@@ -991,7 +991,7 @@ body.pad-on .ctrl{opacity:.16;transition:opacity .4s}
   if (window.visualViewport) window.visualViewport.addEventListener('resize', schedResize, { passive: true });
   resize();
 
-  const S = { mode: 'title', hp: 100, maxhp: 100, floor: 0, buttons: new Set(), friends: new Set(), mall: 0, gomi: false, plg: false, hasCase: false, money: 0, goldHearts: 0, upgVac: false, upgGomi4: false, upgLight: false, tomateLab: false, caught: {}, time: 0 };
+  const S = { mode: 'title', hp: 100, maxhp: 100, floor: 0, buttons: new Set(), friends: new Set(), mall: 0, gomi: false, plg: false, hasCase: false, money: 0, goldHearts: 0, upgVac: false, upgGomi4: false, upgLight: false, tomateLab: false, xmasTreeLoot: false, caught: {}, time: 0 };
   let W = null, P = null, camYaw = 0.0, camPitch = 0.72, camDist = 12.5, shake = 0, TT = 0;
   const IN = { keys: {}, vac: false, blow: false, light: false, act: false, joy: { x: 0, y: 0 } };
 
@@ -1909,7 +1909,7 @@ body.pad-on .ctrl{opacity:.16;transition:opacity .4s}
       { root: 45, bpm: 122, beats: 4, lead: 'sawtooth', pad: 0.35, orn: 'disco',  verb: 0.15, perc: 'disco' },// 16 Discoteca: bombo y bajo
       { root: 49, bpm: 84,  beats: 4, lead: 'sawtooth', pad: 0.5, orn: 'tambor',  verb: 0.55, scale: 'frigio' }, // 17 Suites egipcias: escala frigia
       { root: 50, bpm: 92,  beats: 3, lead: 'triangle', pad: 0.5, orn: 'esqui',   verb: 0.5,  scale: 'jardin' }, // 18 Pista de esquiar: cascabeles y viento alpino
-      { root: 55, bpm: 132, beats: 2, lead: 'triangle', pad: 0.5, orn: 'villancico', verb: 0.35, villancico: 1 } // 19 La Navidad: villancico alegre con cascabeles
+      { root: 55, bpm: 152, beats: 2, lead: 'triangle', pad: 0.5, orn: 'aguinaldo', verb: 0.3, villancico: 1 } // 19 La Navidad: aguinaldo con campanas
     ];
     const MUS_DEFAULT = { root: 50, bpm: 88, beats: 3, lead: 'triangle', pad: 0.6, orn: 'campana', verb: 0.4 };
     // Progresión i – VI – iv – V (semitonos desde la raíz y tipo de acorde)
@@ -2041,34 +2041,57 @@ body.pad-on .ctrl{opacity:.16;transition:opacity .4s}
       const cfg = mCfg;
       const beatDur = 60 / cfg.bpm, barDur = beatDur * cfg.beats;
       if (cfg.villancico) {
-        /* Villancico original alegre en sol mayor: melodía cantable doblada
-           por campanillas, coro sintetizado, bajo de fiesta y cascabeles
-           en cada corchea. Se nota villancico desde el primer compás. */
-        const VILL_CHORDS = [0, 7, 0, 5, 0, 7, 7, 0]; // I V I IV I V V I
-        const VILL_MEL = [
-          [[0, 19, 0.5], [0.5, 16, 0.5], [1, 12, 0.5], [1.5, 16, 0.5]],
-          [[0, 19, 1], [1, 21, 0.5], [1.5, 19, 0.5]],
-          [[0, 16, 0.5], [0.5, 19, 0.5], [1, 24, 1]],
-          [[0, 21, 1], [1, 19, 1]],
-          [[0, 19, 0.5], [0.5, 16, 0.5], [1, 12, 0.5], [1.5, 16, 0.5]],
-          [[0, 19, 0.5], [0.5, 16, 0.5], [1, 14, 0.5], [1.5, 16, 0.5]],
-          [[0, 12, 0.5], [0.5, 14, 0.5], [1, 16, 0.5], [1.5, 14, 0.5]],
-          [[0, 12, 2]]
+        /* Aguinaldo venezolano original, aire de parranda: ritmo alegre en
+           2/4, cuatro rasgueado sincopado, maracas en semicorcheas, coro
+           alegre y MUCHAS campanas protagonistas (melodía doblada por
+           campanillas dos octavas y arpegio de campanas en cada corchea).
+           Sin copiar melodía ni letra de ningún villancico conocido. */
+        const AG_CHORDS = [0, 7, 0, 5, 0, 7, 7, 0]; // I V I IV I V V I
+        const AG_MEL = [
+          [[0, 16, 0.5], [0.5, 19, 0.5], [1, 21, 0.5], [1.5, 19, 0.5]],
+          [[0, 16, 0.75], [0.75, 14, 0.25], [1, 12, 1]],
+          [[0, 14, 0.5], [0.5, 16, 0.5], [1, 19, 0.5], [1.5, 21, 0.5]],
+          [[0, 19, 1.5], [1.5, 16, 0.5]],
+          [[0, 16, 0.5], [0.5, 19, 0.5], [1, 21, 0.5], [1.5, 24, 0.5]],
+          [[0, 21, 0.75], [0.75, 19, 0.25], [1, 16, 0.5], [1.5, 14, 0.5]],
+          [[0, 12, 0.5], [0.5, 14, 0.5], [1, 16, 0.5], [1.5, 19, 0.5]],
+          [[0, 12, 1], [1, 16, 0.5], [1.5, 12, 0.5]]
         ];
-        const bar = mBar % 8, chRoot = cfg.root + VILL_CHORDS[bar];
+        const bar = mBar % 8, chRoot = cfg.root + AG_CHORDS[bar];
+        const eighth = beatDur * 0.5;
         if (mVerbIn) mVerbIn.gain.setTargetAtTime(cfg.verb, t0, 0.4);
-        // Bajo de fiesta: raíz y quinta alternando
-        mNote(chRoot - 12, t0, beatDur * 0.95, 'triangle', 0.07, { verb: 0.15 });
-        mNote(chRoot - 5, t0 + beatDur, beatDur * 0.95, 'triangle', 0.055, { verb: 0.15 });
-        // Coro sintetizado: acorde mayor con ataque suave
-        [0, 4, 7, 12].forEach((iv) => mNote(chRoot + iv, t0, barDur * 1.05, 'sawtooth', 0.013, { attack: barDur * 0.35, lp: 950, verb: 0.65 }));
-        // Melodía + campanillas una octava arriba
-        VILL_MEL[bar].forEach((n) => {
-          mNote(cfg.root + n[1], t0 + n[0] * beatDur, Math.max(0.1, n[2] * beatDur * 0.95), 'triangle', 0.045, { verb: 0.4 });
-          mNote(cfg.root + n[1] + 12, t0 + n[0] * beatDur, Math.max(0.1, n[2] * beatDur * 0.8), 'sine', 0.022, { verb: 0.7 });
+        // Bajo de parranda: raíz y quinta en corcheas
+        [0, -5, 0, -5].forEach((iv, i) => mNote(chRoot - 12 + (i % 2 ? 7 : 0) + (iv === -5 ? 0 : 0), t0 + i * eighth, eighth * 0.92, 'triangle', 0.062, { verb: 0.12 }));
+        // Cuatro rasgueado: patrón sincopado de aguinaldo, cuerdas escalonadas
+        const strums = [0, 1, 1.5, 2, 3, 3.5];
+        strums.forEach((st, si) => {
+          [12, 16, 19, 24].forEach((iv, ci) => {
+            mNote(chRoot + iv, t0 + st * eighth + ci * 0.014, eighth * 0.85, si % 2 ? 'square' : 'triangle', 0.016, { lp: 2100, verb: 0.18 });
+          });
         });
-        // Cascabeles en cada corchea, acento en el pulso
-        for (let i = 0; i < 4; i++) mNoise(t0 + i * beatDur * 0.5, 0.055, 'highpass', 6800, 6800, 0.8, i % 2 ? 0.014 : 0.024);
+        // Maracas en semicorcheas, acento en el contratiempo
+        for (let i = 0; i < 8; i++) mNoise(t0 + i * eighth * 0.5, 0.045, 'highpass', 6200, 6200, 0.8, i % 2 ? 0.02 : 0.011);
+        // Coro alegre de fondo
+        [0, 4, 7, 12].forEach((iv) => mNote(chRoot + iv, t0, barDur * 1.02, 'sawtooth', 0.011, { attack: barDur * 0.22, lp: 1050, verb: 0.6 }));
+        // Melodía cantable
+        AG_MEL[bar].forEach((n) => {
+          mNote(cfg.root + n[1], t0 + n[0] * beatDur, Math.max(0.09, n[2] * beatDur * 0.92), 'triangle', 0.042, { verb: 0.35 });
+        });
+        // CAMPANAS protagonistas: la melodía en campanillas dos octavas
+        // (fundamental + armónico de quinta) y arpegio de campanas continuo.
+        AG_MEL[bar].forEach((n) => {
+          const tt = t0 + n[0] * beatDur, dd = Math.max(0.22, n[2] * beatDur * 1.4);
+          mNote(cfg.root + n[1] + 12, tt, dd, 'sine', 0.036, { verb: 0.75 });
+          mNote(cfg.root + n[1] + 19, tt, dd * 0.6, 'sine', 0.016, { verb: 0.75 });
+          mNote(cfg.root + n[1] + 24, tt, dd * 0.45, 'sine', 0.014, { verb: 0.8 });
+        });
+        [24, 28, 31, 36, 31, 28, 24, 28].forEach((iv, i) => {
+          mNote(chRoot + iv, t0 + i * eighth * 0.5 + eighth * 0.25, 0.34, 'sine', 0.015, { verb: 0.8 });
+        });
+        // Cascabeles de trineo en cada corchea
+        for (let i = 0; i < 4; i++) mNoise(t0 + i * eighth, 0.06, 'highpass', 7600, 7600, 0.8, i % 2 ? 0.016 : 0.026);
+        // Remate de campanas al cerrar la frase (compás 8)
+        if (bar === 7) [36, 31, 28, 24].forEach((iv, i) => mNote(cfg.root + iv, t0 + beatDur + i * eighth * 0.5, 0.5, 'sine', 0.02, { verb: 0.85 }));
         mBar++;
         return barDur;
       }
@@ -2162,7 +2185,7 @@ body.pad-on .ctrl{opacity:.16;transition:opacity .4s}
         mBus.gain.linearRampToValueAtTime(0.0001, t + 0.5);
       }
     }
-    function musicInfo() { return { floor: mFloor, pending: mPending, playing: !!mTimer, bar: mBar, bpm: mCfg.bpm, orn: mCfg.orn }; }
+    function musicInfo() { return { floor: mFloor, pending: mPending, playing: !!mTimer, bar: mBar, bpm: mCfg.bpm, orn: mCfg.orn, mode: mCfg.villancico ? 'aguinaldo' : 'misterio' }; }
 
 
     syncBtn();
@@ -10033,6 +10056,7 @@ body.pad-on .ctrl{opacity:.16;transition:opacity .4s}
       placed: xmasSave.placed, held: 0, balls: [], ghosts: [], spawnT: 0, placeT: 0,
       boss: null, bossState: 'chase', parT: 0, caneHits: 0, heldCanes: 0,
       canes: [], thrown: [], stealCd: 0, coalCd: 3, hinted: false, bossT: 1.2,
+      treeLoot: !!S.xmasTreeLoot, treeVac: 0,
     };
     W.flags.xmas = B;
     const mesh = (geo, color, x, y, z, parent, o) => { const m = part(geo, color, o); m.position.set(x, y, z); (parent || W.g).add(m); return m; };
@@ -10118,6 +10142,15 @@ body.pad-on .ctrl{opacity:.16;transition:opacity .4s}
     const pic = painting(-27.5, 3.6, 8, Math.PI / 2, 2.4, 1.8, 0x1e6b3a);
     const picBall = mesh(new THREE.SphereGeometry(0.4, 12, 10), 0xd92038, -27.1, 3.6, 8, null, { emissive: 0xd92038, emissiveIntensity: 0.4 });
     picBall.visible = B.phase === 'done';
+    /* botín del árbol tras Kranpus: 500 € aspirables, una sola vez */
+    const lootSign = sprite('¡500 €!', '#ffe45e', 1.7, 52); lootSign.position.set(TX, 9.6, TZ); W.g.add(lootSign);
+    lootSign.visible = B.phase === 'done' && !B.treeLoot;
+    const lootCoins = [];
+    for (let i = 0; i < 10; i++) {
+      const a = i / 10 * Math.PI * 2;
+      const c = mesh(new THREE.CylinderGeometry(0.34, 0.34, 0.09, 14), 0xffd23f, TX + Math.cos(a) * 2.5, 2.2 + (i % 3) * 1.1, TZ + Math.sin(a) * 2.5, null, { metalness: 0.85, roughness: 0.2, emissive: 0xffb03a, emissiveIntensity: 0.55 });
+      c.rotation.x = Math.PI / 2; c.visible = lootSign.visible; lootCoins.push(c);
+    }
 
     /* ================= fantasmas con luces ================= */
     const spawnLightGhost = () => {
@@ -10203,7 +10236,8 @@ body.pad-on .ctrl{opacity:.16;transition:opacity .4s}
         picBall.visible = true;
         if (W.elev) W.elev.open = true;
         showCard('¡KRANPUS DERROTADO!', '¡El espíritu navideño está a salvo! Botón 20');
-        say('¡Kranpus soltó el botón 20 y un cuadro navideño! ¡Feliz Navidad, Papita!', 7);
+        lootSign.visible = !B.treeLoot; lootCoins.forEach((c) => { c.visible = !B.treeLoot; });
+        say(B.treeLoot ? '¡Kranpus soltó el botón 20 y un cuadro navideño! ¡Feliz Navidad, Papita!' : '¡Kranpus derrotado! Y el árbol deja aspirar 500 €: acércate y ASPIRA el árbol.', 8);
         hud();
       }
     };
@@ -10218,7 +10252,7 @@ body.pad-on .ctrl{opacity:.16;transition:opacity .4s}
     };
     if (B.phase === 'balls') for (let i = 0; i < 7; i++) spawnLightGhost();
     W.start = { x: 0, z: 14 };
-    W.hint = B.phase === 'done' ? '¡Feliz Navidad! El botón 20 te espera en el ascensor.'
+    W.hint = B.phase === 'done' ? (B.treeLoot ? '¡Feliz Navidad! El botón 20 te espera en el ascensor.' : '¡Feliz Navidad! Aspira el árbol para llevarte los 500 € y luego al ascensor con el botón 20.')
       : 'Los fantasmas llevan luces de colores: aspíralos en ROJO para que dejen una bola y coloca 6 en el árbol.';
     hud();
     anim((dt) => {
@@ -10357,6 +10391,29 @@ body.pad-on .ctrl{opacity:.16;transition:opacity .4s}
         $('bossname').textContent = B.bossState === 'paralyzed' ? 'Kranpus (¡paralizado! ¡Aspíralo!)' : 'Kranpus';
         $('bossbar').style.width = clamp(g.hp / g.max * 100, 0, 100) + '%';
       }
+      /* aspirar los 500 € del árbol tras derrotar a Kranpus (una sola vez) */
+      if (B.phase === 'done' && !B.treeLoot) {
+        lootSign.position.y = 9.6 + Math.sin(TT * 3) * 0.18;
+        lootCoins.forEach((c, i) => { c.rotation.z += dt * 3; c.position.y += Math.sin(TT * 4 + i) * dt * 0.35; });
+        const dTree = Math.hypot(P.x - TX, P.z - TZ);
+        if (IN.vac && dTree < 7.5) {
+          B.treeVac += dt;
+          if (Math.random() < 0.65) burstAt(TX + (Math.random() - 0.5) * 4, TZ + 2.5, 0xffd23f);
+          if (B.treeVac > 0.2 && B.treeVac < 0.9) say('¡Aspirando los 500 € del árbol… sigue aspirando!', 1.6);
+          if (B.treeVac >= 0.9) {
+            B.treeLoot = true; S.xmasTreeLoot = true;
+            S.money = (S.money | 0) + 500; hudPips(); saveGame();
+            lootSign.visible = false; lootCoins.forEach((c) => { c.visible = false; });
+            burstAt(TX, TZ + 3, 0xffd23f); burstAt(TX, TZ + 3, 0x2ee66b);
+            SFX.pickup('button'); SFX.card(true);
+            showCard('¡500 € DEL ÁRBOL!', 'El espíritu navideño paga bien');
+            say('¡500 € aspirados del árbol de Navidad! Ahora tienes ' + (S.money | 0) + ' €.', 6);
+            hud();
+          }
+        } else {
+          B.treeVac = Math.max(0, B.treeVac - dt * 1.5);
+        }
+      }
       return false;
     });
   }
@@ -10393,7 +10450,7 @@ body.pad-on .ctrl{opacity:.16;transition:opacity .4s}
         bf: S.bf || null, mall: S.mall | 0, gomi: S.gomi ? 1 : 0, plg: S.plg ? 1 : 0, hasCase: S.hasCase ? 1 : 0,
         money: Math.max(0, S.money | 0), goldHearts: Math.max(0, S.goldHearts | 0),
         upgVac: S.upgVac ? 1 : 0, upgGomi4: S.upgGomi4 ? 1 : 0, upgLight: S.upgLight ? 1 : 0,
-        tomateLab: S.tomateLab ? 1 : 0, caught: S.caught || {}
+        tomateLab: S.tomateLab ? 1 : 0, xmasTreeLoot: S.xmasTreeLoot ? 1 : 0, caught: S.caught || {}
       }));
     } catch (e) {}
   }
@@ -10414,7 +10471,7 @@ body.pad-on .ctrl{opacity:.16;transition:opacity .4s}
         bf: bf, mall: clamp(d.mall | 0, 0, 63), gomi: d.gomi ? 1 : 0, plg: d.plg ? 1 : 0, hasCase: d.hasCase ? 1 : 0,
         money: Math.max(0, d.money | 0), goldHearts: Math.max(0, d.goldHearts | 0),
         upgVac: d.upgVac ? 1 : 0, upgGomi4: d.upgGomi4 ? 1 : 0, upgLight: d.upgLight ? 1 : 0,
-        tomateLab: d.tomateLab ? 1 : 0, caught: caught
+        tomateLab: d.tomateLab ? 1 : 0, xmasTreeLoot: d.xmasTreeLoot ? 1 : 0, caught: caught
       };
     } catch (e) { return null; }
   }
@@ -10855,8 +10912,8 @@ body.pad-on .ctrl{opacity:.16;transition:opacity .4s}
     $('screen').hidden = false;
     $('screen').innerHTML = '<h2>Super Papita Mansion 4</h2><p>Aspira fantasmas, sopla aire, abre cajones y rescata a tus 15 amigos en el hotel de 30 pisos.</p>' + (sv ? '<button class="btn" id="contBtn" type="button">CONTINUAR · ' + (sv.floor ? 'piso ' + sv.floor : 'lavandería') + '</button>' : '') + '<button class="btn' + (sv ? ' alt' : '') + '" id="playBtn" type="button">' + (sv ? 'NUEVA PARTIDA' : 'JUGAR') + '</button><button class="btn alt" id="skipCine" type="button">Saltar la intro</button>';
     $('playBtn').onclick = () => { SFX.ui(); $('screen').hidden = true; startCinematic(); };
-    $('skipCine').onclick = () => { SFX.ui(); $('screen').hidden = true; S.buttons = new Set(); S.friends = new Set(); S.bf = null; S.bfDeaths = {}; S.mall = 0; S.gomi = false; S.plg = false; S.hasCase = false; S.money = 0; S.goldHearts = 0; S.upgVac = false; S.upgGomi4 = false; S.upgLight = false; S.tomateLab = false; S.caught = {}; loadFloor(0); };
-    if (sv) $('contBtn').onclick = () => { SFX.ui(); $('screen').hidden = true; S.buttons = new Set(sv.buttons); S.friends = new Set(sv.friends); S.bf = sv.bf; S.bfDeaths = {}; S.mall = sv.mall | 0; S.gomi = !!sv.gomi; S.plg = !!sv.plg; S.hasCase = !!sv.hasCase; S.money = sv.money | 0; S.goldHearts = sv.goldHearts | 0; S.upgVac = !!sv.upgVac; S.upgGomi4 = !!sv.upgGomi4; S.upgLight = !!sv.upgLight; S.tomateLab = !!sv.tomateLab; S.caught = sv.caught || {}; resumeHp = sv.hp; loadFloor(sv.floor); };
+    $('skipCine').onclick = () => { SFX.ui(); $('screen').hidden = true; S.buttons = new Set(); S.friends = new Set(); S.bf = null; S.bfDeaths = {}; S.mall = 0; S.gomi = false; S.plg = false; S.hasCase = false; S.money = 0; S.goldHearts = 0; S.upgVac = false; S.upgGomi4 = false; S.upgLight = false; S.tomateLab = false; S.xmasTreeLoot = false; S.caught = {}; loadFloor(0); };
+    if (sv) $('contBtn').onclick = () => { SFX.ui(); $('screen').hidden = true; S.buttons = new Set(sv.buttons); S.friends = new Set(sv.friends); S.bf = sv.bf; S.bfDeaths = {}; S.mall = sv.mall | 0; S.gomi = !!sv.gomi; S.plg = !!sv.plg; S.hasCase = !!sv.hasCase; S.money = sv.money | 0; S.goldHearts = sv.goldHearts | 0; S.upgVac = !!sv.upgVac; S.upgGomi4 = !!sv.upgGomi4; S.upgLight = !!sv.upgLight; S.tomateLab = !!sv.tomateLab; S.xmasTreeLoot = !!sv.xmasTreeLoot; S.caught = sv.caught || {}; resumeHp = sv.hp; loadFloor(sv.floor); };
   }
   function titleUpdate(dt) {
     const o = titleObj; o.p.rotation.y = Math.sin(TT * 0.8) * 0.5; runAnim(o.p, TT, 0.0); o.p.userData.body.position.y = Math.abs(Math.sin(TT * 3)) * 0.12;
@@ -11632,7 +11689,7 @@ body.pad-on .ctrl{opacity:.16;transition:opacity .4s}
   function endCinematic() {
     SFX.setWind(false);
     Narrator.stop();
-    cine = null; $('cine').hidden = true; $('flash').style.opacity = 0; S.buttons = new Set(); S.friends = new Set(); S.bf = null; S.bfDeaths = {}; S.mall = 0; S.gomi = false; S.plg = false; S.hasCase = false; S.money = 0; S.goldHearts = 0; S.upgVac = false; S.upgGomi4 = false; S.upgLight = false; S.tomateLab = false; S.caught = {}; loadFloor(0);
+    cine = null; $('cine').hidden = true; $('flash').style.opacity = 0; S.buttons = new Set(); S.friends = new Set(); S.bf = null; S.bfDeaths = {}; S.mall = 0; S.gomi = false; S.plg = false; S.hasCase = false; S.money = 0; S.goldHearts = 0; S.upgVac = false; S.upgGomi4 = false; S.upgLight = false; S.tomateLab = false; S.xmasTreeLoot = false; S.caught = {}; loadFloor(0);
   }
   function cineUpdate(dt) {
     cine.t += dt; const c = cine.cur;
@@ -12226,7 +12283,7 @@ body.pad-on .ctrl{opacity:.16;transition:opacity .4s}
     padPrev = btns; padActPrev = actHeld;
   }
   padRenderRows();
-  window.SPM4_PAD = { get map() { return padMap; }, poll: padPoll, IN: IN, spawnPickup: spawnPickup, freeSpot: pickupFreeSpot, insideSolid: pickupInsideSolid, get pickups() { return W.pickups; }, get colliders() { return W.colliders; }, get btns() { return padLastBtns; }, get vals() { return padLastVals; }, get cam() { return { yaw: camYaw, pitch: camPitch }; }, values: padValues, actAmt: (id, gp, vals) => padActAmt(id, gp, vals || padValues(gp)), assign: padAssign, startListen: padStartListen, get pos() { return P ? { x: P.x, z: P.z, face: P.face, landing: !!P.landing, dead: !!P.dead } : null; } };
+  window.SPM4_PAD = { get map() { return padMap; }, poll: padPoll, IN: IN, spawnPickup: spawnPickup, freeSpot: pickupFreeSpot, insideSolid: pickupInsideSolid, get pickups() { return W.pickups; }, get colliders() { return W.colliders; }, get btns() { return padLastBtns; }, get vals() { return padLastVals; }, get cam() { return { yaw: camYaw, pitch: camPitch }; }, values: padValues, actAmt: (id, gp, vals) => padActAmt(id, gp, vals || padValues(gp)), assign: padAssign, startListen: padStartListen, get pos() { return P ? { x: P.x, z: P.z, face: P.face, landing: !!P.landing, dead: !!P.dead } : null; }, music: () => SFX.musicInfo(), get money() { return S.money | 0; }, get xmas() { const b = (typeof W !== 'undefined' && W && W.flags) ? W.flags.xmas : null; return b ? { phase: b.phase, treeLoot: !!b.treeLoot, treeVac: b.treeVac } : null; } };
 
   /* ================= arranque ================= */
   startTitle();
