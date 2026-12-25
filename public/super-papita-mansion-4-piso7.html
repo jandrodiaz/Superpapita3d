@@ -1908,7 +1908,8 @@ body.pad-on .ctrl{opacity:.16;transition:opacity .4s}
       { root: 55, bpm: 86,  beats: 3, lead: 'sine',     pad: 0.6, orn: 'magia',   verb: 0.6, arp: 1 },        // 15 Suites mágicas: celesta
       { root: 45, bpm: 122, beats: 4, lead: 'sawtooth', pad: 0.35, orn: 'disco',  verb: 0.15, perc: 'disco' },// 16 Discoteca: bombo y bajo
       { root: 49, bpm: 84,  beats: 4, lead: 'sawtooth', pad: 0.5, orn: 'tambor',  verb: 0.55, scale: 'frigio' }, // 17 Suites egipcias: escala frigia
-      { root: 50, bpm: 92,  beats: 3, lead: 'triangle', pad: 0.5, orn: 'esqui',   verb: 0.5,  scale: 'jardin' } // 18 Pista de esquiar: cascabeles y viento alpino
+      { root: 50, bpm: 92,  beats: 3, lead: 'triangle', pad: 0.5, orn: 'esqui',   verb: 0.5,  scale: 'jardin' }, // 18 Pista de esquiar: cascabeles y viento alpino
+      { root: 55, bpm: 132, beats: 2, lead: 'triangle', pad: 0.5, orn: 'villancico', verb: 0.35, villancico: 1 } // 19 La Navidad: villancico alegre con cascabeles
     ];
     const MUS_DEFAULT = { root: 50, bpm: 88, beats: 3, lead: 'triangle', pad: 0.6, orn: 'campana', verb: 0.4 };
     // Progresión i – VI – iv – V (semitonos desde la raíz y tipo de acorde)
@@ -2039,6 +2040,38 @@ body.pad-on .ctrl{opacity:.16;transition:opacity .4s}
     function mScheduleBar(t0) {
       const cfg = mCfg;
       const beatDur = 60 / cfg.bpm, barDur = beatDur * cfg.beats;
+      if (cfg.villancico) {
+        /* Villancico original alegre en sol mayor: melodía cantable doblada
+           por campanillas, coro sintetizado, bajo de fiesta y cascabeles
+           en cada corchea. Se nota villancico desde el primer compás. */
+        const VILL_CHORDS = [0, 7, 0, 5, 0, 7, 7, 0]; // I V I IV I V V I
+        const VILL_MEL = [
+          [[0, 19, 0.5], [0.5, 16, 0.5], [1, 12, 0.5], [1.5, 16, 0.5]],
+          [[0, 19, 1], [1, 21, 0.5], [1.5, 19, 0.5]],
+          [[0, 16, 0.5], [0.5, 19, 0.5], [1, 24, 1]],
+          [[0, 21, 1], [1, 19, 1]],
+          [[0, 19, 0.5], [0.5, 16, 0.5], [1, 12, 0.5], [1.5, 16, 0.5]],
+          [[0, 19, 0.5], [0.5, 16, 0.5], [1, 14, 0.5], [1.5, 16, 0.5]],
+          [[0, 12, 0.5], [0.5, 14, 0.5], [1, 16, 0.5], [1.5, 14, 0.5]],
+          [[0, 12, 2]]
+        ];
+        const bar = mBar % 8, chRoot = cfg.root + VILL_CHORDS[bar];
+        if (mVerbIn) mVerbIn.gain.setTargetAtTime(cfg.verb, t0, 0.4);
+        // Bajo de fiesta: raíz y quinta alternando
+        mNote(chRoot - 12, t0, beatDur * 0.95, 'triangle', 0.07, { verb: 0.15 });
+        mNote(chRoot - 5, t0 + beatDur, beatDur * 0.95, 'triangle', 0.055, { verb: 0.15 });
+        // Coro sintetizado: acorde mayor con ataque suave
+        [0, 4, 7, 12].forEach((iv) => mNote(chRoot + iv, t0, barDur * 1.05, 'sawtooth', 0.013, { attack: barDur * 0.35, lp: 950, verb: 0.65 }));
+        // Melodía + campanillas una octava arriba
+        VILL_MEL[bar].forEach((n) => {
+          mNote(cfg.root + n[1], t0 + n[0] * beatDur, Math.max(0.1, n[2] * beatDur * 0.95), 'triangle', 0.045, { verb: 0.4 });
+          mNote(cfg.root + n[1] + 12, t0 + n[0] * beatDur, Math.max(0.1, n[2] * beatDur * 0.8), 'sine', 0.022, { verb: 0.7 });
+        });
+        // Cascabeles en cada corchea, acento en el pulso
+        for (let i = 0; i < 4; i++) mNoise(t0 + i * beatDur * 0.5, 0.055, 'highpass', 6800, 6800, 0.8, i % 2 ? 0.014 : 0.024);
+        mBar++;
+        return barDur;
+      }
       const scale = MUS_SCALES[cfg.scale] || MUS_SCALES.menor;
       const chord = MUS_CHORDS[mBar % 4];
       const chordRoot = cfg.root + chord[0];
@@ -2603,7 +2636,7 @@ body.pad-on .ctrl{opacity:.16;transition:opacity .4s}
     W.hint = 'Sopla (SOPLAR) mirando al carrito para empujarlo hasta la placa roja del suelo.';
   }
 
-  const NAMES = ['Lavandería', 'El vestíbulo', 'El comedor', 'El centro comercial', 'El auditorio', 'Las suites VIP', 'El castillo medieval', 'El jardín botánico', 'El cine', 'Clase de matemáticas', 'El museo arqueológico', 'La piscina', 'El gym', 'El parque de atracciones', 'El campo de fútbol', 'Las suites mágicas', 'La discoteca', 'Las suites egipcias', 'La pista de esquiar', 'El taller de juguetes', 'El spa', 'El acuario', 'La estación de tren', 'El bosque nevado', 'El barco pirata', 'La estación espacial', 'La cocina suprema', 'La azotea jardín', 'El cuarto del terror', 'La sala del trono'];
+  const NAMES = ['Lavandería', 'El vestíbulo', 'El comedor', 'El centro comercial', 'El auditorio', 'Las suites VIP', 'El castillo medieval', 'El jardín botánico', 'El cine', 'Clase de matemáticas', 'El museo arqueológico', 'La piscina', 'El gym', 'El parque de atracciones', 'El campo de fútbol', 'Las suites mágicas', 'La discoteca', 'Las suites egipcias', 'La pista de esquiar', 'La Navidad', 'El spa', 'El acuario', 'La estación de tren', 'El bosque nevado', 'El barco pirata', 'La estación espacial', 'La cocina suprema', 'La azotea jardín', 'El cuarto del terror', 'La sala del trono'];
   /* ================= Piso 3: El centro comercial (6 tiendas, 6 llaves) ================= */
   const MALL_SHOPS = ['ZAPATERÍA', 'PASTELERÍA', 'TECNOLOGÍA', 'LIBRERÍA', 'JUGUETERÍA', 'FLORISTERÍA'];
   function mallKeys() { let n = 0; for (let i = 0; i < 6; i++) if ((S.mall | 0) & (1 << i)) n++; return n; }
@@ -9986,7 +10019,349 @@ body.pad-on .ctrl{opacity:.16;transition:opacity .4s}
     });
   }
 
-  const BUILD = [buildLaundry, buildLobby, buildDining, buildMall, buildAuditorium, buildSuites, buildCastle, buildGarden, buildCinema, buildMaths, buildMuseum, buildSwim, buildGym, buildPark, buildStadium, buildMagicSuites, buildDisco, buildEgyptianSuites, buildSkiSlope];
+  /* ================= Piso 19: La Navidad (Kranpus) =================
+     Fantasmas con luces de colores: solo en ROJO dejan bola de árbol.
+     Coloca 6 bolas en el árbol y viene Kranpus a quitarte el espíritu
+     navideño: tírale bastones de caramelo, el dulce lo paraliza 5 s y
+     entonces lo aspiras y le quitas vida. Repetir hasta derrotarlo. */
+  let xmasSave = { placed: 0, bossHp: 240, done: false };
+  function buildChristmas(retry) {
+    if (!retry) xmasSave = { placed: S.buttons.has(20) ? 6 : 0, bossHp: 240, done: S.buttons.has(20) };
+    newWorld(0x1d2b52); shell(56, 38, checkerTex('#274b73', '#1e3a5c', 8), 0x5a2e35);
+    const B = {
+      phase: xmasSave.done ? 'done' : (xmasSave.placed >= 6 ? 'bossWait' : 'balls'),
+      placed: xmasSave.placed, held: 0, balls: [], ghosts: [], spawnT: 0, placeT: 0,
+      boss: null, bossState: 'chase', parT: 0, caneHits: 0, heldCanes: 0,
+      canes: [], thrown: [], stealCd: 0, coalCd: 3, hinted: false, bossT: 1.2,
+    };
+    W.flags.xmas = B;
+    const mesh = (geo, color, x, y, z, parent, o) => { const m = part(geo, color, o); m.position.set(x, y, z); (parent || W.g).add(m); return m; };
+    const COLS = [0xff2a3c, 0x2ee66b, 0x2a9dff, 0xffd23f];
+    const COLN = ['rojo', 'verde', 'azul', 'dorado'];
+    const hud = () => {
+      $('floorname').textContent = 'Piso 19 · La Navidad' +
+        (B.phase === 'balls' ? ' · Bolas en el árbol ' + B.placed + '/6' + (B.held ? ' · llevas ' + B.held : ' · ¡aspíralos en ROJO!')
+          : B.phase === 'boss' ? ' · ¡Kranpus! Bastones ' + B.caneHits + '/3 · llevas ' + B.heldCanes
+          : B.phase === 'done' ? ' · ¡Feliz Navidad!' : '');
+    };
+    [[-18, 0], [0, -6], [18, 0]].forEach((q) => { const pl = new THREE.PointLight(0xffe2b0, 0.8, 40); pl.position.set(q[0], 9, q[1]); W.g.add(pl); });
+    const sign = sprite('LA NAVIDAD', '#ffd9e0', 2.6, 44); sign.position.set(0, 6.0, -18.2); W.g.add(sign);
+    /* alfombra roja hacia el árbol */
+    const carpet = new THREE.Mesh(new THREE.PlaneGeometry(7, 30), new THREE.MeshLambertMaterial({ color: 0x9e1b32 })); carpet.rotation.x = -Math.PI / 2; carpet.position.set(0, 0.03, 2); W.g.add(carpet);
+    /* nieve en los rincones */
+    [[-24, -15], [24, -15], [-24, 15], [24, 15], [-13, 16], [13, 16]].forEach((q) => { const m = mesh(new THREE.SphereGeometry(2.4, 14, 10), 0xffffff, q[0], -0.8, q[1]); m.scale.y = 0.5; });
+    /* guirnaldas de luces en las paredes */
+    const garland = [];
+    for (let x = -26; x <= 26; x += 2) {
+      [-18.4, 18.4].forEach((z) => {
+        const b = new THREE.Mesh(new THREE.SphereGeometry(0.16, 8, 6), new THREE.MeshBasicMaterial({ color: COLS[Math.abs(x / 2) % 4] }));
+        b.position.set(x, 5.2 - Math.abs(Math.sin(x * 0.6)) * 0.7, z); W.g.add(b); garland.push(b);
+      });
+    }
+    for (let z = -16; z <= 16; z += 2) {
+      [-27.4, 27.4].forEach((x) => {
+        const b = new THREE.Mesh(new THREE.SphereGeometry(0.16, 8, 6), new THREE.MeshBasicMaterial({ color: COLS[Math.abs(z / 2 + 1) % 4] }));
+        b.position.set(x, 5.2 - Math.abs(Math.cos(z * 0.6)) * 0.7, z); W.g.add(b); garland.push(b);
+      });
+    }
+    /* chimenea con fuego */
+    box(-24.5, 0, -8, 4.5, 4.2, 3, 0x8a4a3a, true);
+    box(-24.5, 0, -8, 2.6, 2.2, 3.2, 0x2a1608, false);
+    const flames = [];
+    for (let i = 0; i < 3; i++) { const f = mesh(new THREE.ConeGeometry(0.5 - i * 0.1, 1.5, 8), [0xff7a2e, 0xffb03a, 0xffe45e][i], -24.5 + (i - 1) * 0.6, 1.0, -6.6, null, { emissive: 0xff7a2e, emissiveIntensity: 0.8, noHull: true }); flames.push(f); }
+    [[-26.5, -4.5], [-22.5, -4.5]].forEach((q) => { const s = mesh(new THREE.ConeGeometry(0.42, 1.1, 8), 0xd92038, q[0], 3.2, q[1]); s.rotation.x = Math.PI; });
+    /* mesas con regalos y dinero */
+    const gift = (x, z, c, s) => {
+      s = s || 1;
+      box(x, 0, z, 1.5 * s, 1.1 * s, 1.5 * s, c, true);
+      box(x, 1.1 * s, z, 1.7 * s, 0.28 * s, 1.7 * s, 0xffd23f, false);
+      box(x, 0, z, 0.34 * s, 1.42 * s, 1.74 * s, 0xffffff, false);
+    };
+    gift(-18, -13, 0xd92038); gift(-15.5, -12, 0x2a9dff, 0.8); gift(18, -13, 0x2ee66b); gift(15.5, -12, 0xb48ce8, 0.8);
+    gift(-20, 10, 0xff7a2e, 0.9); gift(20, 10, 0xd92038, 0.9); gift(-9, 15, 0x2a9dff, 0.75); gift(9, 15, 0x2ee66b, 0.75);
+    box(-18, 0, 2, 5, 1.1, 2.2, 0x6b4423, true); box(18, 0, 2, 5, 1.1, 2.2, 0x6b4423, true);
+    spawnPickup('coin', -19, 2); spawnPickup('bill', 19, 2); spawnPickup('coin', -12, -15); spawnPickup('coin', 12, -15);
+    spawnPickup('bill', -24, 6); spawnPickup('bill', 24, 6); spawnPickup('heart', 0, 16.5);
+    /* bastones de caramelo decorativos gigantes */
+    const caneMesh = (s) => {
+      const g = new THREE.Group();
+      for (let i = 0; i < 6; i++) mesh(new THREE.CylinderGeometry(0.16 * s, 0.16 * s, 0.34 * s, 8), i % 2 ? 0xffffff : 0xd92038, 0, (i * 0.34 + 0.17) * s, 0, g);
+      for (let i = 0; i < 4; i++) { const a = i / 3 * Math.PI * 0.9; mesh(new THREE.SphereGeometry(0.17 * s, 8, 6), i % 2 ? 0xd92038 : 0xffffff, Math.sin(a) * 0.55 * s, (2.05 + Math.cos(a) * 0.55) * s, 0, g); }
+      return g;
+    };
+    [[-6.5, -3], [6.5, -3], [-6.5, 9], [6.5, 9]].forEach((q) => { const c = caneMesh(1.5); c.position.set(q[0], 0, q[1]); W.g.add(c); W.colliders.push({ x0: q[0] - 0.5, x1: q[0] + 0.5, z0: q[1] - 0.5, z1: q[1] + 0.5, on: true }); });
+    /* ================= EL ÁRBOL ================= */
+    const TX = 0, TZ = -9;
+    cyl(TX, 0, TZ, 0.55, 1.6, 0x6b4423, true, 10);
+    const treeCols = [0x1e6b3a, 0x27804a, 0x2f9e57];
+    [[3.6, 3.4, 2.6], [2.8, 3.0, 4.6], [1.9, 2.6, 6.4]].forEach((t, i) => { mesh(new THREE.ConeGeometry(t[0], t[1], 14), treeCols[i], TX, t[2], TZ); });
+    const star = mesh(new THREE.OctahedronGeometry(0.62), 0xffd23f, TX, 8.4, TZ, null, { emissive: 0xffb03a, emissiveIntensity: 0.9, noHull: true });
+    W.colliders.push({ x0: TX - 2.2, x1: TX + 2.2, z0: TZ - 2.2, z1: TZ + 2.2, on: true });
+    /* luces del árbol parpadeando */
+    const treeLights = [];
+    for (let i = 0; i < 42; i++) {
+      const hgt = 1.6 + (i / 42) * 5.6, rad = 3.4 - (hgt - 1.6) * 0.42, a = i * 2.4;
+      const b = new THREE.Mesh(new THREE.SphereGeometry(0.15, 8, 6), new THREE.MeshBasicMaterial({ color: COLS[i % 4] }));
+      b.position.set(TX + Math.cos(a) * rad, hgt, TZ + Math.sin(a) * rad); W.g.add(b); treeLights.push(b);
+    }
+    /* huecos para las 6 bolas (frente del árbol) */
+    const slots = [[-1.9, 2.4, 2.5], [1.9, 2.4, 2.5], [-1.35, 4.1, 1.95], [1.35, 4.1, 1.95], [-0.8, 5.7, 1.35], [0.8, 5.7, 1.35]];
+    const slotMeshes = slots.map((s, i) => {
+      const m = mesh(new THREE.SphereGeometry(0.42, 14, 12), COLS[i % 4], TX + s[0], s[1], TZ + s[2], null, { roughness: 0.15, metalness: 0.7, emissive: COLS[i % 4], emissiveIntensity: 0.35 });
+      m.visible = i < B.placed;
+      const cap = mesh(new THREE.CylinderGeometry(0.14, 0.14, 0.22, 8), 0xffd23f, TX + s[0], s[1] + 0.48, TZ + s[2]);
+      cap.visible = m.visible;
+      return { ball: m, cap: cap };
+    });
+    elevator(27, 4, -Math.PI / 2, 19);
+    /* cuadro de recompensa */
+    const pic = painting(-27.5, 3.6, 8, Math.PI / 2, 2.4, 1.8, 0x1e6b3a);
+    const picBall = mesh(new THREE.SphereGeometry(0.4, 12, 10), 0xd92038, -27.1, 3.6, 8, null, { emissive: 0xd92038, emissiveIntensity: 0.4 });
+    picBall.visible = B.phase === 'done';
+
+    /* ================= fantasmas con luces ================= */
+    const spawnLightGhost = () => {
+      const spots = [[-20, -6], [20, -6], [-16, 8], [16, 8], [-8, -15], [8, -15], [0, 6], [-22, 13], [22, 13]];
+      const s = spots[Math.floor(Math.random() * spots.length)];
+      const gh = spawnGhost(Math.random() < 0.5 ? 'hat' : 'blob', s[0], s[1], { hp: 30, atk: 8, speed: 2.0, aggro: 10, acc: 0xd92038, name: 'Fantasma de luces' });
+      gh.xmas = true; gh.xmasCol = Math.floor(Math.random() * 4); gh.xmasT = Math.random() * 1.6;
+      gh.bulbs = [];
+      for (let i = 0; i < 8; i++) {
+        const a = i / 8 * Math.PI * 2;
+        const b = new THREE.Mesh(new THREE.SphereGeometry(0.17, 8, 6), new THREE.MeshBasicMaterial({ color: COLS[gh.xmasCol] }));
+        b.position.set(Math.cos(a) * 0.85, 1.15 + Math.sin(a * 2) * 0.45, Math.sin(a) * 0.85);
+        gh.g.add(b); gh.bulbs.push(b);
+      }
+      const halo = new THREE.Sprite(new THREE.SpriteMaterial({ map: _glowTex, color: COLS[gh.xmasCol], blending: THREE.AdditiveBlending, transparent: true, opacity: 0.75, depthWrite: false }));
+      halo.scale.set(3.2, 3.2, 1); halo.position.y = 1.2; gh.g.add(halo); gh.halo = halo;
+      B.ghosts.push(gh);
+      return gh;
+    };
+    const dropBall = (x, z) => {
+      const spot = pickupFreeSpot(x, z);
+      const g = new THREE.Group();
+      const b = mesh(new THREE.SphereGeometry(0.42, 14, 12), 0xd92038, 0, 0, 0, g, { roughness: 0.15, metalness: 0.7, emissive: 0xd92038, emissiveIntensity: 0.45 });
+      mesh(new THREE.CylinderGeometry(0.14, 0.14, 0.22, 8), 0xffd23f, 0, 0.48, 0, g);
+      const halo = new THREE.Sprite(new THREE.SpriteMaterial({ map: _glowTex, color: 0xff5e7a, blending: THREE.AdditiveBlending, transparent: true, opacity: 0.8, depthWrite: false }));
+      halo.scale.set(2.4, 2.4, 1); g.add(halo);
+      g.position.set(spot[0], 1.2, spot[1]); W.g.add(g);
+      B.balls.push({ g: g, x: spot[0], z: spot[1], t: 0 });
+    };
+    /* ================= bastones para tirar ================= */
+    const caneSpots = [[-14, -2], [14, -2], [-14, 12], [14, 12], [0, 12], [-22, -12], [22, -12]];
+    const spawnCane = (s) => {
+      const g = caneMesh(0.85); g.position.set(s[0], 0.5, s[1]); g.rotation.z = 0.5; W.g.add(g);
+      const halo = new THREE.Sprite(new THREE.SpriteMaterial({ map: _glowTex, color: 0xff8fa8, blending: THREE.AdditiveBlending, transparent: true, opacity: 0.65, depthWrite: false }));
+      halo.scale.set(2.2, 2.2, 1); halo.position.y = 1.1; g.add(halo);
+      B.canes.push({ g: g, x: s[0], z: s[1], spot: s, t: 0, respawn: 0 });
+    };
+    caneSpots.forEach(spawnCane);
+    /* ================= KRANPUS ================= */
+    const spawnKranpus = () => {
+      const g = spawnGhost('hat', 0, -14, { boss: true, name: 'Kranpus', hp: xmasSave.bossHp, atk: 12, speed: 2.6, scale: 2.2, aggro: 60, acc: 0x2a1a12 });
+      g.max = 240; g.ext = true; g.inv = true; g.fd = Math.PI; g.face = Math.PI; g.r = 1.7;
+      g.bm.color.setHex(0x8a6a55);
+      /* cuernos, barba, capa y cadenas */
+      [-1, 1].forEach((s) => {
+        const horn = mesh(new THREE.ConeGeometry(0.22, 1.15, 8), 0xe8dcc0, s * 0.62, 2.15, 0, g.g); horn.rotation.z = -s * 0.55;
+        const chain = mesh(new THREE.TorusGeometry(0.34, 0.07, 6, 12), 0x9aa0aa, s * 0.95, 0.75, 0.25, g.g, { metalness: 0.8, roughness: 0.3 }); chain.rotation.x = 0.5;
+      });
+      const beard = mesh(new THREE.ConeGeometry(0.55, 1.5, 10), 0xf2f2f2, 0, 0.55, 0.55, g.g); beard.rotation.x = Math.PI;
+      const cloak = mesh(new THREE.ConeGeometry(1.05, 2.3, 12, 1, true), 0x7a1020, 0, 1.05, -0.35, g.g, { noHull: true });
+      const sack = mesh(new THREE.SphereGeometry(0.62, 12, 10), 0x5a4028, 0.95, 1.5, -0.55, g.g); sack.scale.y = 1.25;
+      B.boss = g; B.phase = 'boss'; B.bossState = 'chase'; B.caneHits = 0;
+      showCard('¡KRANPUS!', '¡Quiere quitarte el espíritu navideño!');
+      say('¡KRANPUS! Coge bastones de caramelo y tírale 3 con ACTUAR: el dulce lo paraliza 5 segundos y entonces ¡ASPÍRALO!', 7);
+      SFX.shriek(); shake = 0.6;
+      hud();
+    };
+    /* tirar bastón con ACTUAR (el interactuable sigue a Papita) */
+    const throwInter = addInter(0, 0, 1.2, null, () => {
+      if (B.phase !== 'boss' || !B.boss || B.boss.dead || B.heldCanes <= 0) return;
+      B.heldCanes--;
+      const g = caneMesh(0.8); g.position.set(P.x, 1.6, P.z); W.g.add(g);
+      B.thrown.push({ g: g, x: P.x, z: P.z, t: 0 });
+      SFX.plateThrow(); hud();
+    });
+    W.onKill = (gh) => {
+      if (gh.xmas) {
+        if (gh.xmasCol === 0 && B.phase === 'balls') {
+          dropBall(gh.x, gh.z);
+          say('¡En ROJO! Ha dejado una bola de árbol. Cógela y llévala al árbol.', 4);
+          SFX.pickup('fuse');
+        } else if (B.phase === 'balls') {
+          say('Estaba en ' + COLN[gh.xmasCol] + '… sin bola. ¡Aspíralos cuando estén en ROJO!', 4);
+          if (!B.hinted) B.hinted = true;
+        }
+        hud();
+      }
+      if (gh.boss && gh.name === 'Kranpus') {
+        B.phase = 'done'; xmasSave.done = true; xmasSave.bossHp = 0;
+        burstAt(gh.x, gh.z, 0xffd23f);
+        spawnPickup('button', gh.x, gh.z, 20);
+        spawnPickup('goldbar', gh.x + 2, gh.z + 1); spawnPickup('bill', gh.x - 2, gh.z + 1); spawnPickup('heart', gh.x, gh.z + 2.5);
+        picBall.visible = true;
+        if (W.elev) W.elev.open = true;
+        showCard('¡KRANPUS DERROTADO!', '¡El espíritu navideño está a salvo! Botón 20');
+        say('¡Kranpus soltó el botón 20 y un cuadro navideño! ¡Feliz Navidad, Papita!', 7);
+        hud();
+      }
+    };
+    const burstAt = (x, z, col) => {
+      for (let i = 0; i < 18; i++) {
+        const m = new THREE.Mesh(new THREE.SphereGeometry(0.13, 6, 5), new THREE.MeshBasicMaterial({ color: col }));
+        m.position.set(x, 1.8, z); W.g.add(m);
+        const a = Math.random() * 6.28, sp = 2 + Math.random() * 4;
+        let vx = Math.cos(a) * sp, vz = Math.sin(a) * sp, vy = 3 + Math.random() * 3, t = 0;
+        anim((dt) => { t += dt; vy -= 12 * dt; m.position.x += vx * dt; m.position.z += vz * dt; m.position.y += vy * dt; if (t > 0.8) { W.g.remove(m); return true; } return false; });
+      }
+    };
+    if (B.phase === 'balls') for (let i = 0; i < 7; i++) spawnLightGhost();
+    W.start = { x: 0, z: 14 };
+    W.hint = B.phase === 'done' ? '¡Feliz Navidad! El botón 20 te espera en el ascensor.'
+      : 'Los fantasmas llevan luces de colores: aspíralos en ROJO para que dejen una bola y coloca 6 en el árbol.';
+    hud();
+    anim((dt) => {
+      star.rotation.y += dt * 2.2;
+      flames.forEach((fl, i) => { fl.scale.y = 0.85 + Math.sin(TT * 11 + i * 2.1) * 0.22; });
+      garland.forEach((b, i) => { b.material.color.setHex(COLS[(i + Math.floor(TT * 2)) % 4]); });
+      treeLights.forEach((b, i) => { b.material.color.setHex(COLS[(i + Math.floor(TT * 3)) % 4]); });
+      if (P.dead) return false;
+      /* fantasmas de luces: cambian de color */
+      B.ghosts = B.ghosts.filter((g) => !g.dead);
+      B.ghosts.forEach((gh) => {
+        if (gh.dying) return;
+        gh.xmasT += dt;
+        if (gh.xmasT >= 1.6) {
+          gh.xmasT = 0; gh.xmasCol = (gh.xmasCol + 1) % 4;
+          gh.bulbs.forEach((b) => b.material.color.setHex(COLS[gh.xmasCol]));
+          if (gh.halo) gh.halo.material.color.setHex(COLS[gh.xmasCol]);
+          gh.bm.color.setHex(gh.xmasCol === 0 ? 0xffb3ba : 0xdcf2ff);
+        }
+      });
+      if (B.phase === 'balls') {
+        /* que nunca falten fantasmas para conseguir las bolas */
+        const potential = B.placed + B.held + B.balls.length;
+        B.spawnT -= dt;
+        if (potential < 6 && B.ghosts.filter((g) => !g.dying).length < 6 && B.spawnT <= 0) { B.spawnT = 1.2; spawnLightGhost(); }
+        /* recoger bolas (con imán) */
+        B.balls = B.balls.filter((b) => {
+          b.t += dt;
+          const d = Math.hypot(b.x - P.x, b.z - P.z);
+          if (d < 3.4 && d > 0.01) { const pull = Math.min(d, 5.5 * dt); b.x += (P.x - b.x) / d * pull; b.z += (P.z - b.z) / d * pull; }
+          b.g.position.set(b.x, 1.2 + Math.sin(b.t * 3) * 0.12, b.z); b.g.rotation.y += dt * 2.5;
+          if (d < 1.5) {
+            B.held++; W.g.remove(b.g); SFX.pickup('fuse');
+            say('¡Bola cogida! Llévala al árbol (' + B.placed + '/6 colocadas).', 3);
+            hud(); return false;
+          }
+          return true;
+        });
+        /* colocar bolas al acercarse al árbol */
+        B.placeT -= dt;
+        if (B.held > 0 && Math.hypot(P.x - TX, P.z - TZ) < 6.2 && B.placeT <= 0) {
+          B.placeT = 0.55; B.held--;
+          const slot = slotMeshes[B.placed];
+          if (slot) { slot.ball.visible = true; slot.cap.visible = true; }
+          B.placed++; xmasSave.placed = B.placed;
+          burstAt(TX, TZ + 3, COLS[B.placed % 4]); SFX.card(true);
+          if (B.placed >= 6) {
+            B.phase = 'bossWait'; B.bossT = 1.4;
+            showCard('¡ÁRBOL COMPLETO!', '6/6 bolas… algo se acerca');
+            say('¡6/6 bolas en el árbol! La estrella brilla… ¡pero se oyen cadenas!', 5);
+          } else say('¡Bola colocada! (' + B.placed + '/6)', 3);
+          hud();
+        }
+      }
+      if (B.phase === 'bossWait') {
+        B.bossT -= dt;
+        if (B.bossT <= 0) spawnKranpus();
+      }
+      /* bastones en el suelo: recoger y reaparecer */
+      B.canes.forEach((c) => {
+        if (c.respawn > 0) {
+          c.respawn -= dt;
+          if (c.respawn <= 0) { c.g.visible = true; }
+          return;
+        }
+        c.t += dt; c.g.position.y = 0.5 + Math.sin(c.t * 2.6) * 0.1; c.g.rotation.y += dt * 1.8;
+        if (Math.hypot(c.x - P.x, c.z - P.z) < 1.6) {
+          B.heldCanes++; c.g.visible = false; c.respawn = 7;
+          SFX.pickup('fuse');
+          say(B.phase === 'boss' ? '¡Bastón de caramelo! Tírale a Kranpus con ACTUAR (' + B.caneHits + '/3).' : '¡Bastón de caramelo guardado!', 3);
+          hud();
+        }
+      });
+      /* bastones lanzados: vuelan hacia Kranpus */
+      B.thrown = B.thrown.filter((t) => {
+        t.t += dt;
+        if (!B.boss || B.boss.dead || B.boss.dying) { W.g.remove(t.g); return false; }
+        const dx = B.boss.x - t.x, dz = B.boss.z - t.z, d = Math.max(0.01, Math.hypot(dx, dz));
+        t.x += dx / d * 13 * dt; t.z += dz / d * 13 * dt;
+        t.g.position.set(t.x, 1.8 + Math.sin(t.t * 9) * 0.25, t.z); t.g.rotation.z += dt * 14;
+        if (d < 1.9) {
+          W.g.remove(t.g);
+          if (B.bossState === 'paralyzed') { say('¡Ya está paralizado! ¡ASPÍRALO!', 2.5); return false; }
+          B.caneHits++; burstAt(B.boss.x, B.boss.z, 0xff8fa8); SFX.bonk(); shake = Math.max(shake, 0.3);
+          if (B.caneHits >= 3) {
+            B.bossState = 'paralyzed'; B.parT = 5; B.caneHits = 0;
+            B.boss.inv = false; B.boss.stun = 5; B.boss.g.visible = true; B.boss.bm.opacity = 0.96;
+            showCard('¡PARALIZADO POR EL DULCE!', '5 segundos: ¡ASPÍRALO!');
+            say('¡El dulce lo ha paralizado 5 segundos! ¡ASPÍRALO y quítale vida!', 5);
+          } else say('¡Bastonazo dulce! (' + B.caneHits + '/3) ¡Sigue tirándole!', 3);
+          hud(); return false;
+        }
+        if (t.t > 3) { W.g.remove(t.g); return false; }
+        return true;
+      });
+      /* interactuable de tirar sigue a Papita solo en el jefe */
+      throwInter.x = P.x; throwInter.z = P.z;
+      throwInter.label = (B.phase === 'boss' && B.heldCanes > 0 && B.bossState !== 'paralyzed') ? 'Tirar bastón de caramelo (' + B.heldCanes + ')' : null;
+      /* ================= KRANPUS ================= */
+      if (B.phase === 'boss' && B.boss && !B.boss.dead && !B.boss.dying) {
+        const g = B.boss;
+        g.fd = Math.atan2(P.x - g.x, P.z - g.z);
+        xmasSave.bossHp = Math.max(0, Math.ceil(g.hp));
+        if (B.bossState === 'paralyzed') {
+          B.parT -= dt;
+          g.inv = false; g.stun = Math.max(g.stun, 0.2); g.g.visible = true; g.bm.opacity = 0.96;
+          g.g.rotation.z = Math.sin(TT * 22) * 0.06;
+          if (B.parT <= 0 && !g.dying) {
+            B.bossState = 'chase'; g.inv = true; g.g.rotation.z = 0;
+            say('¡Kranpus se ha recuperado! Tírale otros 3 bastones de caramelo.', 4);
+            hud();
+          }
+        } else {
+          g.inv = true;
+          const dx = P.x - g.x, dz = P.z - g.z, d = Math.max(0.01, Math.hypot(dx, dz));
+          const sp = g.hp < 120 ? 3.1 : 2.6;
+          if (d > 2.6) { g.x += dx / d * sp * dt; g.z += dz / d * sp * dt; }
+          g.x = clamp(g.x, W.bounds.x0 + 1.6, W.bounds.x1 - 1.6);
+          g.z = clamp(g.z, W.bounds.z0 + 1.6, W.bounds.z1 - 1.6);
+          /* intenta quitarte el espíritu navideño de cerca */
+          B.stealCd -= dt;
+          if (d < 3.4 && B.stealCd <= 0) {
+            B.stealCd = 2.2; hurt(8);
+            say('¡Kranpus te roba un poco de espíritu navideño! (-8 de vida) ¡Aléjate y tírale bastones!', 3.5);
+          }
+          /* carbón de lejos */
+          B.coalCd -= dt;
+          if (B.coalCd <= 0 && d > 6) {
+            B.coalCd = 3.0;
+            const cg = mesh(new THREE.SphereGeometry(0.42, 10, 8), 0x1c1c22, g.x, 2.2, g.z, null, { emissive: 0xff5a2e, emissiveIntensity: 0.35 });
+            W.proj.push({ g: cg, x: g.x, z: g.z, vx: dx / d * 8.5, vz: dz / d * 8.5, life: 4 });
+            SFX.plateThrow();
+          }
+        }
+        $('boss').hidden = false;
+        $('bossname').textContent = B.bossState === 'paralyzed' ? 'Kranpus (¡paralizado! ¡Aspíralo!)' : 'Kranpus';
+        $('bossbar').style.width = clamp(g.hp / g.max * 100, 0, 100) + '%';
+      }
+      return false;
+    });
+  }
+
+  const BUILD = [buildLaundry, buildLobby, buildDining, buildMall, buildAuditorium, buildSuites, buildCastle, buildGarden, buildCinema, buildMaths, buildMuseum, buildSwim, buildGym, buildPark, buildStadium, buildMagicSuites, buildDisco, buildEgyptianSuites, buildSkiSlope, buildChristmas];
 
   /* ================= jugador y física ================= */
   function resolveCirc(e, r, skipSelf, onlyWalls) {
