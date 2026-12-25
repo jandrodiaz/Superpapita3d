@@ -42,10 +42,14 @@ h1 {
   font-size: clamp(1.7rem, 6vw, 2.6rem); color: var(--lamp); text-shadow: 3px 3px 0 #000; text-wrap: balance;
 }
 .mute { font-size: 1rem; padding: 5px 12px; line-height: 1.1; }
-html.is-fs, body.is-fs { position: fixed; inset: 0; width: 100%; height: 100%; overflow: hidden; margin: 0; padding: 0; background: #000; }
+html.is-fs, body.is-fs { position: fixed; inset: 0; width: 100%; width: 100dvw; height: 100%; height: 100dvh; overflow: hidden; margin: 0; padding: 0; background: #000; }
+/* En Android, el backdrop de pantalla completa y cualquier hueco sobre el
+   canvas deben ser negros, nunca la franja blanca por defecto. */
+html:fullscreen, body:fullscreen { background: #000; }
+:fullscreen::backdrop { background: #000; }
 body.is-fs .wrap {
-  position: fixed; inset: 0; width: 100%; max-width: none; height: 100%;
-  grid-template-rows: minmax(0, 1fr); gap: 0; padding: 0; margin: 0;
+  position: fixed; inset: 0; width: 100%; width: 100dvw; max-width: none; height: 100%; height: 100dvh;
+  grid-template-rows: minmax(0, 1fr); gap: 0; padding: 0; margin: 0; background: #000;
 }
 body.is-fs .head {
   position: absolute; top: max(4px, env(safe-area-inset-top, 0px)); left: 50%; transform: translateX(-50%);
@@ -54,7 +58,7 @@ body.is-fs .head {
 body.is-fs .head-btns { pointer-events: auto; gap: 6px; opacity: .86; }
 body.is-fs h1 { display: none; }
 body.is-fs .mute { font-size: .78rem; padding: 3px 9px; }
-body.is-fs .stage { position: absolute; inset: 0; height: 100%; width: 100%; min-height: 0; border: 0; border-radius: 0; box-shadow: none; }
+body.is-fs .stage { position: absolute; inset: 0; height: 100%; height: 100dvh; width: 100%; width: 100dvw; min-height: 0; border: 0; border-radius: 0; box-shadow: none; background: #000; }
 body.is-fs .top {
   top: max(36px, calc(env(safe-area-inset-top, 0px) + 34px));
   left: max(10px, env(safe-area-inset-left, 0px));
