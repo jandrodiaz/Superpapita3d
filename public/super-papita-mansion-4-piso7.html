@@ -1029,7 +1029,30 @@ body.pad-on .ctrl{opacity:.16;transition:opacity .4s}
     }
     return _heart;
   }
+  /* punto libre más cercano: que una llave/botón nunca quede dentro de un mueble */
+  function pickupInsideSolid(x, z, r) {
+    for (let i = 0; i < W.colliders.length; i++) {
+      const c = W.colliders[i];
+      if (c.on && x > c.x0 - r && x < c.x1 + r && z > c.z0 - r && z < c.z1 + r) return true;
+    }
+    return false;
+  }
+  function pickupFreeSpot(x, z) {
+    const b = W.bounds;
+    if (b) { x = clamp(x, b.x0 + 0.8, b.x1 - 0.8); z = clamp(z, b.z0 + 0.8, b.z1 - 0.8); }
+    if (!pickupInsideSolid(x, z, 0.55)) return [x, z];
+    for (let rad = 0.6; rad <= 7; rad += 0.4) {
+      for (let a = 0; a < 16; a++) {
+        const ang = a / 16 * Math.PI * 2 + rad;
+        let cx = x + Math.cos(ang) * rad, cz = z + Math.sin(ang) * rad;
+        if (b) { cx = clamp(cx, b.x0 + 0.8, b.x1 - 0.8); cz = clamp(cz, b.z0 + 0.8, b.z1 - 0.8); }
+        if (!pickupInsideSolid(cx, cz, 0.55)) return [cx, cz];
+      }
+    }
+    return [x, z];
+  }
   function spawnPickup(type, x, z, n) {
+    const spot = pickupFreeSpot(x, z); x = spot[0]; z = spot[1];
     let m;
     if (type === 'heart') { m = part(heartGeo(), 0xe0475b); m.scale.setScalar(0.7); }
     else if (type === 'fuse') {
@@ -10317,8 +10340,17 @@ body.pad-on .ctrl{opacity:.16;transition:opacity .4s}
   function updPickups(dt) {
     W.pickups = W.pickups.filter((p) => {
       p.t += dt; p.vy -= 14 * dt; p.y += p.vy * dt; if (p.y < 1.0) { p.y = 1.0; p.vy = p.vy < -2 ? -p.vy * 0.4 : 0; }
+      const important = p.type === 'key' || p.type === 'mkey' || p.type === 'fuse' || (p.type !== 'heart' && p.type !== 'coin' && p.type !== 'bill' && p.type !== 'goldbar' && p.type !== 'pearl');
+      const pd = Math.hypot(p.x - P.x, p.z - P.z);
+      /* imán para lo importante: si quedó junto a/dentro de algo, sale hacia Papita */
+      if (important && !P.dead && !P.landing && p.t > 0.35 && pd > 0.01 && pd < 3.4) {
+        const pull = Math.min(pd, (2.2 + (3.4 - pd) * 2.4) * dt);
+        p.x += (P.x - p.x) / pd * pull; p.z += (P.z - p.z) / pd * pull;
+      } else if (important && p.t > 0.8 && pickupInsideSolid(p.x, p.z, 0.3)) {
+        const spot = pickupFreeSpot(p.x, p.z); p.x = spot[0]; p.z = spot[1];
+      }
       p.g.position.set(p.x, p.y + Math.sin(p.t * 3) * 0.1, p.z); p.g.rotation.y += dt * 2.5;
-      if (!P.dead && !P.landing && Math.hypot(p.x - P.x, p.z - P.z) < 1.3) {
+      if (!P.dead && !P.landing && Math.hypot(p.x - P.x, p.z - P.z) < (important ? 1.6 : 1.3)) {
         if (p.type === 'heart') { S.hp = Math.min(S.maxhp, S.hp + 25); hudHP(); SFX.pickup('heart'); say('+25 de vida'); }
         else if (p.type === 'coin' || p.type === 'bill' || p.type === 'goldbar' || p.type === 'pearl') {
           const val = p.type === 'coin' ? 5 : p.type === 'bill' ? 15 : p.type === 'goldbar' ? 35 : 70;
@@ -11508,6 +11540,27 @@ body.pad-on .ctrl{opacity:.16;transition:opacity .4s}
   } catch (e) {}
   function padSaveMap() { try { localStorage.setItem('spm4_padmap', JSON.stringify(padMap)); } catch (e) {} }
   let padIndex = null, padPrev = [], padListen = null, padListenWait = null, padDriving = false, padNavCd = 0, padToastT = null;
+  let padAxisMode = {}, padLastBtns = [], padLastVals = [];
+  /* valores analógicos 0..1 por botón. En consolas Android los gatillos a veces
+     no llegan como buttons[6]/[7] con pressed, sino como ejes extra (axes[4]/[5],
+     en reposo a -1 o a 0 según el mando): se fusionan en LT/RT. */
+  function padValues(gp) {
+    const vals = gp.buttons.map((b) => Math.max(b.value || 0, b.pressed ? 1 : 0));
+    while (vals.length < 8) vals.push(0);
+    if (gp.mapping !== 'standard' && gp.axes.length > 4) {
+      [[4, 6], [5, 7]].forEach(([ax, btn]) => {
+        const v = gp.axes[ax];
+        if (typeof v !== 'number') return;
+        if (padAxisMode[ax] === undefined) padAxisMode[ax] = v < -0.5 ? 'bipolar' : 'uni';
+        const amt = padAxisMode[ax] === 'bipolar' ? (v + 1) / 2 : Math.max(0, v);
+        if (amt > vals[btn]) vals[btn] = amt;
+      });
+    }
+    return vals;
+  }
+  /* umbral bajo con histéresis: el gatillo cuenta apretado a media presión,
+     sin depender de que el navegador ponga pressed=true solo a fondo */
+  function padBtnsFrom(vals) { return vals.map((v, i) => v > (padPrev[i] ? 0.15 : 0.25)); }
   function padToast(msg) {
     const t = $('padToast'); if (!t) return;
     t.textContent = msg; t.hidden = false;
@@ -11517,7 +11570,7 @@ body.pad-on .ctrl{opacity:.16;transition:opacity .4s}
   function padStatusText() {
     if (padIndex === null) return 'Sin mando detectado. Pulsa cualquier botón del mando para que el navegador lo reconozca.';
     const gp = navigator.getGamepads && navigator.getGamepads()[padIndex];
-    return 'Mando conectado: ' + (gp ? String(gp.id).slice(0, 60) : '');
+    return 'Mando conectado: ' + (gp ? String(gp.id).slice(0, 60) + ' · ' + gp.buttons.length + ' botones · ' + gp.axes.length + ' ejes' : '');
   }
   function padRenderRows() {
     const box = $('padRows'); if (!box) return;
@@ -11536,7 +11589,7 @@ body.pad-on .ctrl{opacity:.16;transition:opacity .4s}
   function padStartListen(actId) {
     padListen = actId;
     const gp = padIndex !== null && navigator.getGamepads ? navigator.getGamepads()[padIndex] : null;
-    padListenWait = gp ? gp.buttons.map((b) => b.pressed) : [];
+    padListenWait = gp ? padValues(gp).map((v) => v > 0.25) : [];
     padRenderRows();
   }
   function padAssign(actId, btn) {
@@ -11550,13 +11603,13 @@ body.pad-on .ctrl{opacity:.16;transition:opacity .4s}
   $('padReset').addEventListener('click', () => { PAD_ACTIONS.forEach((a) => { padMap[a.id] = a.def; }); padListen = null; padSaveMap(); padRenderRows(); SFX.ui(); });
   $('padModal').addEventListener('click', (e) => { if (e.target === $('padModal')) padCloseModal(); });
   window.addEventListener('gamepadconnected', (e) => {
-    padIndex = e.gamepad.index; padPrev = [];
+    padIndex = e.gamepad.index; padPrev = []; padAxisMode = {};
     padToast('Mando conectado. Stick izquierdo para moverte; asigna botones en Menú → Mando físico.');
     padRenderRows();
   });
   window.addEventListener('gamepaddisconnected', (e) => {
     if (padIndex === e.gamepad.index) {
-      padIndex = null; padPrev = []; IN.vac = false; IN.padRun = false;
+      padIndex = null; padPrev = []; padAxisMode = {}; IN.vac = false; IN.padRun = false;
       if (padDriving) { IN.joy.x = 0; IN.joy.y = 0; padDriving = false; }
       document.body.classList.remove('pad-on');
       padToast('Mando desconectado.');
@@ -11579,13 +11632,15 @@ body.pad-on .ctrl{opacity:.16;transition:opacity .4s}
     if (!gp || !gp.connected) {
       gp = null;
       const all = navigator.getGamepads();
-      for (let i = 0; i < all.length; i++) if (all[i] && all[i].connected) { gp = all[i]; padIndex = i; padPrev = []; padRenderRows(); break; }
+      for (let i = 0; i < all.length; i++) if (all[i] && all[i].connected) { gp = all[i]; padIndex = i; padPrev = []; padAxisMode = {}; padRenderRows(); break; }
       if (!gp) { padIndex = null; return; }
     }
-    const btns = gp.buttons.map((b) => b.pressed || b.value > 0.35);
+    const vals = padValues(gp);
+    const btns = padBtnsFrom(vals);
+    padLastVals = vals; padLastBtns = btns;
     const pressed = (i) => i >= 0 && btns[i] && !padPrev[i];
     const released = (i) => i >= 0 && !btns[i] && padPrev[i];
-    const anyPad = btns.some(Boolean) || gp.axes.some((v) => Math.abs(v) > 0.25);
+    const anyPad = btns.some(Boolean) || gp.axes.slice(0, 4).some((v) => Math.abs(v) > 0.25);
     if (anyPad) { document.body.classList.add('pad-on'); SFX.init(); }
     /* pantalla de asignación abierta: escuchar botón o navegar */
     if (!$('padModal').hidden) {
@@ -11641,7 +11696,7 @@ body.pad-on .ctrl{opacity:.16;transition:opacity .4s}
     padPrev = btns;
   }
   padRenderRows();
-  window.SPM4_PAD = { get map() { return padMap; }, poll: padPoll, IN: IN, get cam() { return { yaw: camYaw, pitch: camPitch }; }, get pos() { return P ? { x: P.x, z: P.z, face: P.face, landing: !!P.landing, dead: !!P.dead } : null; } };
+  window.SPM4_PAD = { get map() { return padMap; }, poll: padPoll, IN: IN, spawnPickup: spawnPickup, freeSpot: pickupFreeSpot, insideSolid: pickupInsideSolid, get pickups() { return W.pickups; }, get colliders() { return W.colliders; }, get btns() { return padLastBtns; }, get vals() { return padLastVals; }, get cam() { return { yaw: camYaw, pitch: camPitch }; }, get pos() { return P ? { x: P.x, z: P.z, face: P.face, landing: !!P.landing, dead: !!P.dead } : null; } };
 
   /* ================= arranque ================= */
   startTitle();
