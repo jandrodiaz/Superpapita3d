@@ -431,6 +431,22 @@ body.is-fs .keys { display: none; }
 .vhs-btns { display: flex; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
 </style>
 
+<style>
+#padToast{position:absolute;left:50%;bottom:14%;transform:translateX(-50%);z-index:60;background:rgba(10,10,30,.88);color:#fff6d6;border:2px solid #ffd36b;border-radius:14px;padding:10px 16px;font:700 .95rem/1.35 var(--fb,sans-serif);max-width:88%;text-align:center;pointer-events:none}
+body.pad-on .ctrl{opacity:.16;transition:opacity .4s}
+.ctrl{transition:opacity .4s}
+.pad-modal{position:absolute;inset:0;z-index:70;background:rgba(5,5,20,.72);display:flex;align-items:center;justify-content:center;padding:14px;touch-action:pan-y}
+.pad-modal[hidden]{display:none!important}
+.pad-panel{background:#171738;border:3px solid #ffd36b;border-radius:20px;max-width:560px;width:100%;max-height:92%;overflow-y:auto;padding:18px;color:#fff;font-family:var(--fb,sans-serif)}
+.pad-panel h2{margin:0 0 6px;font-size:1.35rem}
+.pad-panel p{margin:4px 0 12px;color:#d7d0f5;font-size:.92rem;line-height:1.4}
+.pad-row{display:flex;justify-content:space-between;align-items:center;gap:12px;width:100%;margin:7px 0;padding:13px 15px;border-radius:14px;border:2px solid rgba(255,211,107,.45);background:rgba(255,255,255,.06);color:#fff;font:700 1rem var(--fb,sans-serif);cursor:pointer;text-align:left;touch-action:manipulation}
+.pad-row:focus,.pad-row.listening{outline:3px solid #ffd36b;background:rgba(255,211,107,.16)}
+.pad-chip{background:#ffd36b;color:#14102a;border-radius:999px;padding:5px 14px;font-weight:900;white-space:nowrap}
+.pad-row.listening .pad-chip{background:#ff8fa3}
+.pad-fixed{display:flex;justify-content:space-between;gap:12px;margin:7px 0;padding:13px 15px;border-radius:14px;border:2px dashed rgba(255,255,255,.3);color:#d7d0f5;font:700 1rem var(--fb,sans-serif)}
+.pad-foot{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
+</style>
 <div class="wrap">
   <div class="head">
     <h1>Super Papita Mansion 4</h1>
@@ -461,6 +477,7 @@ body.is-fs .keys { display: none; }
       <div class="boss txt" id="boss" hidden><span id="bossname"></span><div class="bar"><i id="bossbar"></i></div></div>
       <div class="toast" id="toast" hidden></div>
       <div class="prompt" id="prompt" hidden></div>
+      <div id="padToast" hidden></div>
       <div class="hurt" id="hurt"></div>
       <div class="flashfx" id="flashfx"></div>
     </div>
@@ -500,6 +517,12 @@ body.is-fs .keys { display: none; }
         </div>
 
         <div class="menu-sec">
+          <h3>Mando físico</h3>
+          <p id="padMenuStatus" style="color:#d7d0f5;font-size:.92rem;line-height:1.4;margin:4px 0 10px">Sin mando detectado.</p>
+          <button class="cam-btn" id="padOpenBtn" type="button">Asignar botones del mando<small>Stick izquierdo: moverte · Stick derecho: cámara · Toca una acción y pulsa el botón físico</small></button>
+        </div>
+
+        <div class="menu-sec">
           <h3>Modo de prueba</h3>
           <button class="cam-btn test-btn" id="testModeBtn" type="button" aria-pressed="false">
             Modo de prueba: OFF<small>Actívalo para poder ir a cualquier piso desde el mapa</small>
@@ -536,6 +559,21 @@ body.is-fs .keys { display: none; }
             <span><i style="background:#231e4d"></i>Pendiente</span>
           </div>
           <div class="hotel-map" id="hotelMap"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="pad-modal" id="padModal" hidden role="dialog" aria-modal="true" aria-labelledby="padTitle">
+      <div class="pad-panel">
+        <h2 id="padTitle">Botones del mando</h2>
+        <p id="padStatus">Sin mando detectado.</p>
+        <p>Toca una acción y pulsa el botón físico que quieras usar para ella. Se guarda en este aparato. Con el mando: cruceta o stick izquierdo para elegir, A para asignar, B para cerrar.</p>
+        <div class="pad-fixed"><span>Moverse</span><span>Stick izquierdo (o cruceta)</span></div>
+        <div class="pad-fixed"><span>Cámara</span><span>Stick derecho</span></div>
+        <div id="padRows"></div>
+        <div class="pad-foot">
+          <button class="btn alt" id="padReset" type="button">Asignación por defecto</button>
+          <button class="btn" id="padClose" type="button">Cerrar</button>
         </div>
       </div>
     </div>
@@ -1193,7 +1231,8 @@ body.is-fs .keys { display: none; }
     return menuOpen
       || ($('shopModal') && !$('shopModal').hidden)
       || ($('galModal') && !$('galModal').hidden)
-      || ($('vhsModal') && !$('vhsModal').hidden);
+      || ($('vhsModal') && !$('vhsModal').hidden)
+      || ($('padModal') && !$('padModal').hidden);
   }
   function openShop() {
     const m = $('shopModal'); if (!m) return;
@@ -9398,7 +9437,7 @@ body.is-fs .keys { display: none; }
     if (k.arrowleft || k.a) jx -= 1; if (k.arrowright || k.d) jx += 1; if (k.arrowup || k.w) jy -= 1; if (k.arrowdown || k.s) jy += 1;
     const len = Math.hypot(jx, jy); if (len > 1) { jx /= len; jy /= len; }
     const vacOn = IN.vac && (!P.gm || !!W.gomiFull);
-    const sp = (vacOn ? 3.4 : 5.6) * (P.slowMul || 1);
+    const sp = (vacOn ? 3.4 : 5.6) * (P.slowMul || 1) * (IN.padRun && !vacOn ? 1.4 : 1);
     if (camMode === 'behind') {
       if (Math.abs(jx) > 0.12 && !vacOn) P.face -= jx * 3.1 * dt;
       else if (Math.abs(jx) > 0.12 && vacOn) P.face -= jx * 1.9 * dt;
@@ -10680,6 +10719,163 @@ body.is-fs .keys { display: none; }
   $('cine').addEventListener('pointerdown', (e) => { if (e.target.id === 'skip') return; if (S.mode === 'cine') { SFX.ui(); nextScene(); } });
   $('cine').style.pointerEvents = 'auto';
 
+  /* ================= mando físico (Gamepad API) ================= */
+  const PAD_ACTIONS = [
+    { id: 'vac',   label: 'Aspirar (mantener)', def: 2 },
+    { id: 'blow',  label: 'Soplar',             def: 1 },
+    { id: 'act',   label: 'Actuar',             def: 0 },
+    { id: 'light', label: 'Alumbrar',           def: 3 },
+    { id: 'gomi',  label: 'GOMI (mantener)',    def: 4 },
+    { id: 'plg',   label: 'Chupón',             def: 5 },
+    { id: 'run',   label: 'Correr (mantener)',  def: 7 },
+    { id: 'cam',   label: 'Centrar cámara',     def: 11 },
+    { id: 'menu',  label: 'Menú',               def: 9 }
+  ];
+  const PAD_BTN_NAMES = ['A', 'B', 'X', 'Y', 'LB', 'RB', 'LT', 'RT', 'Select', 'Start', 'L3 (stick izq.)', 'R3 (stick der.)', 'Cruceta ↑', 'Cruceta ↓', 'Cruceta ←', 'Cruceta →', 'Botón 16', 'Botón 17'];
+  function padBtnName(i) { return PAD_BTN_NAMES[i] || ('Botón ' + i); }
+  let padMap = {};
+  PAD_ACTIONS.forEach((a) => { padMap[a.id] = a.def; });
+  try {
+    const saved = JSON.parse(localStorage.getItem('spm4_padmap') || 'null');
+    if (saved) PAD_ACTIONS.forEach((a) => { if (Number.isInteger(saved[a.id]) && saved[a.id] >= 0 && saved[a.id] < 24) padMap[a.id] = saved[a.id]; });
+  } catch (e) {}
+  function padSaveMap() { try { localStorage.setItem('spm4_padmap', JSON.stringify(padMap)); } catch (e) {} }
+  let padIndex = null, padPrev = [], padListen = null, padListenWait = null, padDriving = false, padNavCd = 0, padToastT = null;
+  function padToast(msg) {
+    const t = $('padToast'); if (!t) return;
+    t.textContent = msg; t.hidden = false;
+    if (padToastT) clearTimeout(padToastT);
+    padToastT = setTimeout(() => { t.hidden = true; }, 3200);
+  }
+  function padStatusText() {
+    if (padIndex === null) return 'Sin mando detectado. Pulsa cualquier botón del mando para que el navegador lo reconozca.';
+    const gp = navigator.getGamepads && navigator.getGamepads()[padIndex];
+    return 'Mando conectado: ' + (gp ? String(gp.id).slice(0, 60) : '');
+  }
+  function padRenderRows() {
+    const box = $('padRows'); if (!box) return;
+    box.innerHTML = '';
+    PAD_ACTIONS.forEach((a) => {
+      const row = document.createElement('button');
+      row.type = 'button'; row.className = 'pad-row' + (padListen === a.id ? ' listening' : '');
+      row.dataset.act = a.id;
+      row.innerHTML = '<span>' + a.label + '</span><span class="pad-chip">' + (padListen === a.id ? 'Pulsa un botón…' : padBtnName(padMap[a.id])) + '</span>';
+      row.addEventListener('click', () => padStartListen(a.id));
+      box.appendChild(row);
+    });
+    const st = $('padStatus'); if (st) st.textContent = padStatusText();
+    const ms = $('padMenuStatus'); if (ms) ms.textContent = padStatusText();
+  }
+  function padStartListen(actId) {
+    padListen = actId;
+    const gp = padIndex !== null && navigator.getGamepads ? navigator.getGamepads()[padIndex] : null;
+    padListenWait = gp ? gp.buttons.map((b) => b.pressed) : [];
+    padRenderRows();
+  }
+  function padAssign(actId, btn) {
+    PAD_ACTIONS.forEach((a) => { if (a.id !== actId && padMap[a.id] === btn) padMap[a.id] = -1; });
+    padMap[actId] = btn; padListen = null; padSaveMap(); padRenderRows(); SFX.ui();
+  }
+  function padOpenModal() { SFX.init(); padListen = null; padRenderRows(); $('padModal').hidden = false; const r = $('padRows').querySelector('.pad-row'); if (r) r.focus(); }
+  function padCloseModal() { padListen = null; $('padModal').hidden = true; padRenderRows(); }
+  $('padOpenBtn').addEventListener('click', padOpenModal);
+  $('padClose').addEventListener('click', () => { SFX.ui(); padCloseModal(); });
+  $('padReset').addEventListener('click', () => { PAD_ACTIONS.forEach((a) => { padMap[a.id] = a.def; }); padListen = null; padSaveMap(); padRenderRows(); SFX.ui(); });
+  $('padModal').addEventListener('click', (e) => { if (e.target === $('padModal')) padCloseModal(); });
+  window.addEventListener('gamepadconnected', (e) => {
+    padIndex = e.gamepad.index; padPrev = [];
+    padToast('Mando conectado. Stick izquierdo para moverte; asigna botones en Menú → Mando físico.');
+    padRenderRows();
+  });
+  window.addEventListener('gamepaddisconnected', (e) => {
+    if (padIndex === e.gamepad.index) {
+      padIndex = null; padPrev = []; IN.vac = false; IN.padRun = false;
+      if (padDriving) { IN.joy.x = 0; IN.joy.y = 0; padDriving = false; }
+      document.body.classList.remove('pad-on');
+      padToast('Mando desconectado.');
+      padRenderRows();
+    }
+  });
+  /* tocar la pantalla recupera los controles táctiles atenuados */
+  window.addEventListener('pointerdown', (e) => { if (e.pointerType === 'touch') document.body.classList.remove('pad-on'); }, { passive: true });
+  /* consolas Android que envían teclas en vez de Gamepad: Enter = actuar, Shift = correr */
+  window.addEventListener('keydown', (e) => {
+    if (anyModalOpen()) return;
+    if (e.key === 'Enter' && S.mode === 'play') IN.act = true;
+    if (e.key === 'Shift') IN.padRun = true;
+  });
+  window.addEventListener('keyup', (e) => { if (e.key === 'Shift') IN.padRun = false; });
+  function padDead(v, dz) { return Math.abs(v) < dz ? 0 : (v - Math.sign(v) * dz) / (1 - dz); }
+  function padPoll(dt) {
+    if (!navigator.getGamepads) return;
+    let gp = padIndex !== null ? navigator.getGamepads()[padIndex] : null;
+    if (!gp || !gp.connected) {
+      gp = null;
+      const all = navigator.getGamepads();
+      for (let i = 0; i < all.length; i++) if (all[i] && all[i].connected) { gp = all[i]; padIndex = i; padPrev = []; padRenderRows(); break; }
+      if (!gp) { padIndex = null; return; }
+    }
+    const btns = gp.buttons.map((b) => b.pressed || b.value > 0.35);
+    const pressed = (i) => i >= 0 && btns[i] && !padPrev[i];
+    const released = (i) => i >= 0 && !btns[i] && padPrev[i];
+    const anyPad = btns.some(Boolean) || gp.axes.some((v) => Math.abs(v) > 0.25);
+    if (anyPad) { document.body.classList.add('pad-on'); SFX.init(); }
+    /* pantalla de asignación abierta: escuchar botón o navegar */
+    if (!$('padModal').hidden) {
+      if (padListen) {
+        for (let i = 0; i < btns.length; i++) {
+          if (padListenWait && padListenWait[i] && !btns[i]) padListenWait[i] = false;
+          else if (btns[i] && !(padListenWait && padListenWait[i]) && pressed(i)) { padAssign(padListen, i); break; }
+        }
+      } else {
+        padNavCd -= dt;
+        const rows = Array.from($('padRows').querySelectorAll('.pad-row'));
+        const cur = rows.indexOf(document.activeElement);
+        const up = pressed(12) || gp.axes[1] < -0.6, dn = pressed(13) || gp.axes[1] > 0.6;
+        if ((up || dn) && padNavCd <= 0 && rows.length) {
+          padNavCd = 0.22;
+          const nxt = rows[(cur + (dn ? 1 : -1) + rows.length) % rows.length] || rows[0];
+          nxt.focus();
+        }
+        if (pressed(0) && document.activeElement && document.activeElement.classList.contains('pad-row')) padStartListen(document.activeElement.dataset.act);
+        if (pressed(1)) padCloseModal();
+      }
+      padPrev = btns; return;
+    }
+    if (pressed(padMap.menu)) { if (menuOpen) { SFX.ui(); closeMenu(); } else if (!anyModalOpen()) openMenu(); }
+    if (anyModalOpen()) {
+      if (pressed(1)) { if (menuOpen) closeMenu(); const sm = $('shopModal'); if (sm && !sm.hidden) sm.hidden = true; const gm = $('galModal'); if (gm && !gm.hidden) gm.hidden = true; }
+      padPrev = btns; return;
+    }
+    if (S.mode === 'cine' && (pressed(0) || pressed(9))) { SFX.ui(); nextScene(); padPrev = btns; return; }
+    if (S.mode !== 'play') { padPrev = btns; return; }
+    /* movimiento: stick izquierdo + cruceta */
+    let mx = padDead(gp.axes[0] || 0, 0.18), my = padDead(gp.axes[1] || 0, 0.18);
+    if (btns[14]) mx -= 1; if (btns[15]) mx += 1; if (btns[12]) my -= 1; if (btns[13]) my += 1;
+    const ml = Math.hypot(mx, my); if (ml > 1) { mx /= ml; my /= ml; }
+    if (ml > 0.05) { IN.joy.x = mx; IN.joy.y = my; padDriving = true; }
+    else if (padDriving) { IN.joy.x = 0; IN.joy.y = 0; padDriving = false; }
+    /* cámara: stick derecho */
+    const cx = padDead(gp.axes[2] || 0, 0.18), cy = padDead(gp.axes[3] || 0, 0.18);
+    if (cx || cy) {
+      if (camMode === 'behind' && P) P.face -= cx * 2.6 * dt;
+      else { camYaw -= cx * 2.4 * dt; camPitch = clamp(camPitch + cy * 1.5 * dt, 0.25, 1.2); }
+    }
+    if (pressed(padMap.cam) && P) { camYaw = P.face + Math.PI; camPitch = 0.65; }
+    /* acciones */
+    if (padMap.vac >= 0) { if (btns[padMap.vac]) IN.vac = true; else if (released(padMap.vac)) IN.vac = false; }
+    if (pressed(padMap.blow)) IN.blow = true;
+    if (pressed(padMap.light)) IN.light = true;
+    if (pressed(padMap.act)) IN.act = true;
+    if (pressed(padMap.plg)) plgFire();
+    if (pressed(padMap.gomi)) gomiDown();
+    if (released(padMap.gomi)) gomiUp();
+    IN.padRun = padMap.run >= 0 && !!btns[padMap.run];
+    padPrev = btns;
+  }
+  padRenderRows();
+  window.SPM4_PAD = { get map() { return padMap; }, poll: padPoll, IN: IN, get cam() { return { yaw: camYaw, pitch: camPitch }; }, get pos() { return P ? { x: P.x, z: P.z, face: P.face, landing: !!P.landing, dead: !!P.dead } : null; } };
+
   /* ================= arranque ================= */
   startTitle();
   const clock = new THREE.Clock();
@@ -10703,6 +10899,7 @@ body.is-fs .keys { display: none; }
   function frame() {
     try {
       const dt = Math.min(0.05, clock.getDelta());
+      padPoll(dt);
       if (!anyModalOpen()) {
         TT += dt;
         if (S.mode === 'cine' && cine) cineUpdate(dt);
