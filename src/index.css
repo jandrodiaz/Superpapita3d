@@ -33,3 +33,17 @@ iframe {
 :fullscreen::backdrop {
   background: #10102a;
 }
+
+/* App instalada (PWA): sin franja clara arriba; fondo oscuro también
+   bajo la barra de estado y altura completa real. */
+@media (display-mode: standalone), (display-mode: fullscreen) {
+  html,
+  body,
+  #root,
+  main,
+  iframe {
+    background: #10102a;
+    height: 100%;
+    height: 100dvh;
+  }
+}

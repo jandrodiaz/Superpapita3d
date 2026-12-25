@@ -31,6 +31,7 @@ export default defineConfig(() => {
           background_color: '#10102a',
           display: 'fullscreen',
           display_override: ['fullscreen', 'standalone'],
+          orientation: 'landscape',
           start_url: '.',
           scope: '.',
           icons: [

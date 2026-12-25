@@ -1,4 +1,4 @@
-<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><style>:root{color-scheme:dark;box-sizing:border-box}html{height:100%;width:100%;touch-action:manipulation;-webkit-text-size-adjust:100%;background:#10102a}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#10102a;color:#fff;touch-action:manipulation;overscroll-behavior:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta name="theme-color" content="#10102a"><meta name="color-scheme" content="dark"><style>:root{color-scheme:dark;box-sizing:border-box}html{height:100%;width:100%;touch-action:manipulation;-webkit-text-size-adjust:100%;background:#10102a}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#10102a;color:#fff;touch-action:manipulation;overscroll-behavior:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
 <title>Super Papita Mansion 4</title>
 <meta name="theme-color" content="#10102a">
 <meta name="mobile-web-app-capable" content="yes">
@@ -1804,6 +1804,259 @@ body.pad-on .ctrl{opacity:.16;transition:opacity .4s}
     function faaaSlide() { tone(580, 240, 1.9, 'triangle', 0.09); }
     function stopAll() { setVacuum(false); setWind(false); stopVoice(); }
 
+
+    /* ================= música de misterio por planta =================
+       Tema común de la mansión (re menor, aire de vals) sintetizado con
+       WebAudio. Cada planta cambia tempo, escala, instrumento y un adorno
+       temático. El cambio de planta entra al siguiente compás con un
+       pequeño fundido, sin cortes ni temas duplicados. */
+    const MUS_SCALES = {
+      menor: [0, 2, 3, 5, 7, 8, 11],       // menor armónica: misterio clásico
+      dorio: [0, 2, 3, 5, 7, 9, 10],       // medieval
+      frigio: [0, 1, 4, 5, 7, 8, 10],      // egipcio / exótico
+      jardin: [0, 2, 3, 5, 7, 9, 11],      // menor melódica: más luminosa
+      feria: [0, 2, 3, 5, 7, 8, 10]        // menor natural: feria inquietante
+    };
+    // root: nota base MIDI · bpm · beats: pulsos por compás · lead: onda de la melodía
+    // pad: colchón de acordes · orn: adorno temático · verb: cantidad de eco (0-1)
+    // arp: arpegio extra · perc: patrón de percusión · detune: desafino en cents
+    const MUS_FLOORS = [
+      { root: 50, bpm: 84,  beats: 3, lead: 'sine',     pad: 0.5, orn: 'gota',    verb: 0.45 },              // 0 Lavandería: goteos y burbujas
+      { root: 50, bpm: 92,  beats: 3, lead: 'triangle', pad: 0.7, orn: 'campana', verb: 0.35 },              // 1 Vestíbulo: piano y campanilla
+      { root: 48, bpm: 96,  beats: 3, lead: 'triangle', pad: 0.4, orn: 'cristal', verb: 0.25, staccato: 1 },// 2 Comedor: pizzicato y cubiertos
+      { root: 53, bpm: 104, beats: 4, lead: 'square',   pad: 0.5, orn: 'caja',    verb: 0.15, arp: 1 },      // 3 Centro comercial: hilo musical
+      { root: 46, bpm: 72,  beats: 3, lead: 'triangle', pad: 1.0, orn: 'cuerda',  verb: 0.7, leadOct: -1 },  // 4 Auditorio: cuerdas graves
+      { root: 51, bpm: 88,  beats: 3, lead: 'sine',     pad: 0.6, orn: 'vibra',   verb: 0.3 },               // 5 Suites VIP: vibráfono lounge
+      { root: 47, bpm: 80,  beats: 3, lead: 'square',   pad: 0.3, orn: 'tambor',  verb: 0.4, scale: 'dorio' },// 6 Castillo medieval: laúd y tambor
+      { root: 52, bpm: 90,  beats: 3, lead: 'sine',     pad: 0.5, orn: 'pajaro',  verb: 0.35, scale: 'jardin', arp: 1 }, // 7 Jardín botánico: arpa y pájaros
+      { root: 45, bpm: 68,  beats: 4, lead: 'triangle', pad: 1.0, orn: 'cuerda',  verb: 0.8, leadOct: -1 },  // 8 Cine: orquesta oscura
+      { root: 50, bpm: 100, beats: 4, lead: 'square',   pad: 0.25, orn: 'tic',    verb: 0.1, staccato: 1 },  // 9 Matemáticas: metrónomo
+      { root: 43, bpm: 64,  beats: 3, lead: 'sine',     pad: 1.0, orn: 'campana', verb: 0.85, leadOct: -1 },  // 10 Museo: drone y campana lejana
+      { root: 50, bpm: 82,  beats: 3, lead: 'sine',     pad: 0.6, orn: 'gota',    verb: 0.8 },               // 11 Piscina: agua y eco
+      { root: 48, bpm: 116, beats: 4, lead: 'square',   pad: 0.2, orn: 'silbato', verb: 0.1, perc: 'gym' },  // 12 Gym: percusión y silbato
+      { root: 53, bpm: 132, beats: 3, lead: 'square',   pad: 0.3, orn: 'feria',   verb: 0.2, scale: 'feria', arp: 1, detune: 9 }, // 13 Parque: organillo desafinado
+      { root: 48, bpm: 108, beats: 4, lead: 'triangle', pad: 0.3, orn: 'grada',   verb: 0.5, perc: 'grada' },// 14 Fútbol: tambor de grada
+      { root: 55, bpm: 86,  beats: 3, lead: 'sine',     pad: 0.6, orn: 'magia',   verb: 0.6, arp: 1 },        // 15 Suites mágicas: celesta
+      { root: 45, bpm: 122, beats: 4, lead: 'sawtooth', pad: 0.35, orn: 'disco',  verb: 0.15, perc: 'disco' },// 16 Discoteca: bombo y bajo
+      { root: 49, bpm: 84,  beats: 4, lead: 'sawtooth', pad: 0.5, orn: 'tambor',  verb: 0.55, scale: 'frigio' } // 17 Suites egipcias: escala frigia
+    ];
+    const MUS_DEFAULT = { root: 50, bpm: 88, beats: 3, lead: 'triangle', pad: 0.6, orn: 'campana', verb: 0.4 };
+    // Progresión i – VI – iv – V (semitonos desde la raíz y tipo de acorde)
+    const MUS_CHORDS = [[0, 0], [8, 1], [5, 0], [7, 1]];
+    // Melodía común (grados de la escala) por compás: [pulso, grado, duración en pulsos]
+    const MUS_MELODY = [
+      [[0, 7, 1.5], [2, 6, 0.5], [2.5, 5, 0.5]],
+      [[0, 4, 2], [2, 3, 1]],
+      [[0, 5, 1], [1, 6, 1], [2, 7, 1]],
+      [[0, 8, 1.5], [1.5, 7, 0.5], [2, 6, 1]]
+    ];
+    let mBus = null, mVerb = null, mVerbIn = null;
+    let mFloor = -1, mPending = -1, mTimer = null, mNextBar = 0, mBar = 0, mCfg = MUS_DEFAULT;
+    const mFreq = (midi) => 440 * Math.pow(2, (midi - 69) / 12);
+    function musicInit() {
+      if (mBus || !AC || !comp) return;
+      try {
+        mBus = AC.createGain(); mBus.gain.value = 0.9; mBus.connect(comp);
+        // Eco de sala compartido: impulso de ruido decreciente, una sola vez.
+        const len = Math.floor(AC.sampleRate * 1.6);
+        const imp = AC.createBuffer(2, len, AC.sampleRate);
+        for (let c = 0; c < 2; c++) {
+          const d = imp.getChannelData(c);
+          for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 2.6);
+        }
+        mVerb = AC.createConvolver(); mVerb.buffer = imp;
+        const vg = AC.createGain(); vg.gain.value = 0.5;
+        mVerbIn = AC.createGain(); mVerbIn.gain.value = 0.4;
+        mVerbIn.connect(mVerb); mVerb.connect(vg); vg.connect(mBus);
+      } catch (e) { mBus = null; }
+    }
+    function mNote(midi, t0, dur, type, vol, o) {
+      o = o || {};
+      try {
+        const os = AC.createOscillator(), g = AC.createGain();
+        os.type = type || 'sine';
+        os.frequency.setValueAtTime(Math.max(24, mFreq(midi)), t0);
+        if (o.glide) os.frequency.exponentialRampToValueAtTime(Math.max(24, mFreq(midi + o.glide)), t0 + dur);
+        if (o.detune) os.detune.value = o.detune;
+        let node = os;
+        if (o.lp) { const f = AC.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = o.lp; os.connect(f); node = f; }
+        const atk = o.attack || 0.012;
+        g.gain.setValueAtTime(0.0001, t0);
+        g.gain.linearRampToValueAtTime(vol, t0 + atk);
+        g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+        node.connect(g); g.connect(mBus);
+        if (mVerbIn && (o.verb === undefined || o.verb > 0)) {
+          const s = AC.createGain(); s.gain.value = o.verb === undefined ? 0.4 : o.verb;
+          g.connect(s); s.connect(mVerbIn);
+        }
+        os.start(t0); os.stop(t0 + dur + 0.05);
+        os.onended = () => { try { g.disconnect(); } catch (e) {} };
+      } catch (e) {}
+    }
+    function mNoise(t0, dur, fType, f0, f1, q, vol) {
+      try {
+        const src = AC.createBufferSource(); src.buffer = noiseBuf; src.loop = true;
+        const flt = AC.createBiquadFilter(); flt.type = fType; flt.Q.value = q || 1;
+        flt.frequency.setValueAtTime(Math.max(40, f0), t0);
+        if (f1 && f1 !== f0) flt.frequency.exponentialRampToValueAtTime(Math.max(40, f1), t0 + dur);
+        const g = AC.createGain();
+        g.gain.setValueAtTime(0.0001, t0);
+        g.gain.linearRampToValueAtTime(vol, t0 + Math.min(0.04, dur * 0.3));
+        g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+        src.connect(flt); flt.connect(g); g.connect(mBus);
+        src.start(t0, Math.random() * 1.2); src.stop(t0 + dur + 0.05);
+        src.onended = () => { try { g.disconnect(); } catch (e) {} };
+      } catch (e) {}
+    }
+    function mOrnament(cfg, t0, beatDur, barDur, chordRoot) {
+      const v = 0.028; // adornos por debajo de la melodía
+      switch (cfg.orn) {
+        case 'gota': // goteo + burbuja
+          mNote(chordRoot + 24, t0 + beatDur * 1.5, 0.16, 'sine', v, { glide: -7, verb: 0.7 });
+          mNote(chordRoot + 19, t0 + beatDur * 2.5, 0.12, 'sine', v * 0.8, { glide: 5, verb: 0.7 });
+          break;
+        case 'campana':
+          mNote(chordRoot + 24, t0, 1.1, 'sine', v, { verb: 0.8 });
+          mNote(chordRoot + 24 + 19, t0, 0.5, 'sine', v * 0.35, { verb: 0.8 });
+          break;
+        case 'cristal': // tintineo de cubiertos
+          mNote(chordRoot + 31, t0 + beatDur, 0.09, 'sine', v * 0.7, { verb: 0.3 });
+          mNote(chordRoot + 36, t0 + beatDur * 2, 0.07, 'sine', v * 0.5, { verb: 0.3 });
+          break;
+        case 'caja': // ding de caja registradora al final del compás
+          mNote(88, t0 + barDur - beatDur * 0.5, 0.35, 'sine', v * 0.8, { verb: 0.2 });
+          break;
+        case 'cuerda': // swell de cuerdas graves
+          [0, 7, 12].forEach((iv) => mNote(chordRoot + iv, t0, barDur, 'sawtooth', 0.016, { attack: barDur * 0.45, lp: 750, verb: 0.7 }));
+          break;
+        case 'vibra':
+          mNote(chordRoot + 12, t0 + beatDur, beatDur * 1.8, 'sine', v, { verb: 0.5 });
+          mNote(chordRoot + 12 + 24, t0 + beatDur, beatDur, 'sine', v * 0.25, { verb: 0.5 });
+          break;
+        case 'tambor': // tambor de mano: grave en 1, palmada en 3
+          mNote(38, t0, 0.22, 'sine', 0.07, { glide: -12, verb: 0.2 });
+          mNoise(t0 + beatDur * 2, 0.09, 'bandpass', 1800, 900, 1.4, 0.03);
+          break;
+        case 'pajaro':
+          mNote(chordRoot + 26, t0 + beatDur * 0.5, 0.14, 'sine', v * 0.7, { glide: 4, verb: 0.4 });
+          mNote(chordRoot + 29, t0 + beatDur * 0.75, 0.12, 'sine', v * 0.6, { glide: -3, verb: 0.4 });
+          break;
+        case 'tic': // metrónomo en cada pulso
+          for (let b = 0; b < cfg.beats; b++) mNote(b === 0 ? 92 : 84, t0 + b * beatDur, 0.045, 'square', b === 0 ? 0.02 : 0.013, { lp: 3200, verb: 0 });
+          break;
+        case 'silbato':
+          if (mBar % 4 === 3) { mNote(93, t0 + beatDur * 3, 0.22, 'sine', v * 0.9, { verb: 0.25 }); mNote(93, t0 + beatDur * 3.35, 0.3, 'sine', v * 0.9, { verb: 0.25 }); }
+          break;
+        case 'feria': // organillo: nota alta desafinada doblando la melodía
+          mNote(chordRoot + 24, t0, beatDur * 0.9, 'square', v * 0.55, { detune: cfg.detune || 8, lp: 2600, verb: 0.2 });
+          break;
+        case 'grada': // oleada de grada lejana
+          mNoise(t0, barDur, 'bandpass', 700, 1100, 0.6, 0.016);
+          break;
+        case 'magia': // destellos de celesta
+          [24, 31, 36].forEach((iv, i) => mNote(chordRoot + iv, t0 + beatDur * (0.5 + i * 0.5), 0.5, 'sine', v * 0.75, { verb: 0.8 }));
+          break;
+        case 'disco': // charles en contratiempo
+          for (let b = 0; b < cfg.beats; b++) mNoise(t0 + (b + 0.5) * beatDur, 0.05, 'highpass', 7000, 7000, 0.8, 0.02);
+          break;
+      }
+    }
+    function mScheduleBar(t0) {
+      const cfg = mCfg;
+      const beatDur = 60 / cfg.bpm, barDur = beatDur * cfg.beats;
+      const scale = MUS_SCALES[cfg.scale] || MUS_SCALES.menor;
+      const chord = MUS_CHORDS[mBar % 4];
+      const chordRoot = cfg.root + chord[0];
+      const third = chord[1] ? 4 : 3;
+      if (mVerbIn) mVerbIn.gain.setTargetAtTime(cfg.verb, t0, 0.4);
+      // Bajo: raíz en el 1 y quinta en el último pulso (vals) o pulso constante (disco/gym)
+      if (cfg.perc === 'disco' || cfg.perc === 'gym') {
+        for (let b = 0; b < cfg.beats; b++) {
+          mNote(cfg.root - 12 + chord[0], t0 + b * beatDur, beatDur * 0.9, cfg.perc === 'disco' ? 'sawtooth' : 'triangle', 0.055, { lp: 500, verb: 0.05 });
+          mNote(36, t0 + b * beatDur, 0.16, 'sine', 0.09, { glide: -14, verb: 0 }); // bombo
+        }
+      } else if (cfg.perc === 'grada') {
+        [0, 1, 2, 3].forEach((b) => mNote(38, t0 + b * beatDur, 0.2, 'sine', b % 2 ? 0.05 : 0.075, { glide: -12, verb: 0.25 }));
+        mNote(chordRoot - 12, t0, barDur * 0.9, 'triangle', 0.05, { verb: 0.2 });
+      } else {
+        mNote(chordRoot - 12, t0, beatDur * 1.6, 'triangle', 0.065, { verb: 0.15 });
+        mNote(chordRoot - 5, t0 + beatDur * (cfg.beats - 1), beatDur * 0.9, 'triangle', 0.04, { verb: 0.15 });
+      }
+      // Colchón de acordes
+      if (cfg.pad > 0) {
+        [0, third, 7].forEach((iv) => mNote(chordRoot + iv, t0, barDur * 1.05, 'triangle', 0.02 * cfg.pad, { attack: barDur * 0.3, lp: 1400, verb: 0.6 }));
+      }
+      // Arpegio temático (arpa / celesta / hilo musical)
+      if (cfg.arp) {
+        const steps = cfg.beats * 2;
+        for (let i = 0; i < steps; i++) {
+          const iv = [12, 12 + third, 19, 24][i % 4];
+          mNote(chordRoot + iv, t0 + i * beatDur * 0.5, beatDur * 0.55, 'sine', 0.02, { verb: 0.55 });
+        }
+      }
+      // Melodía común de la mansión
+      const mel = MUS_MELODY[mBar % 4];
+      mel.forEach((n) => {
+        const beat = Math.min(n[0], cfg.beats - 0.5);
+        const deg = n[1];
+        const semi = scale[deg % 7] + 12 * Math.floor(deg / 7);
+        const dur = (cfg.staccato ? Math.min(n[2], 0.45) : n[2]) * beatDur * 0.95;
+        mNote(cfg.root + 12 + (cfg.leadOct || 0) * 12 + semi, t0 + beat * beatDur, Math.max(0.09, dur), cfg.lead, 0.042, { lp: cfg.lead === 'square' || cfg.lead === 'sawtooth' ? 2400 : 0, detune: cfg.detune || 0, verb: 0.45 });
+      });
+      mOrnament(cfg, t0, beatDur, barDur, chordRoot);
+      mBar++;
+      return barDur;
+    }
+    function mTick() {
+      if (!AC || !mBus) return;
+      if (AC.state === 'suspended') { AC.resume().catch(() => {}); return; }
+      const ahead = AC.currentTime + 0.4;
+      if (mNextBar < AC.currentTime - 0.1) mNextBar = AC.currentTime + 0.06; // pestaña dormida: resincroniza
+      while (mNextBar < ahead) {
+        if (mPending >= 0 && mPending !== mFloor) {
+          // Cambio de planta: entra al compás con un fundido breve.
+          mFloor = mPending; mPending = -1;
+          mCfg = MUS_FLOORS[mFloor] || MUS_DEFAULT;
+          const t = Math.max(AC.currentTime, mNextBar - 0.35);
+          mBus.gain.cancelScheduledValues(t);
+          mBus.gain.setValueAtTime(mBus.gain.value, t);
+          mBus.gain.linearRampToValueAtTime(0.25, mNextBar);
+          mBus.gain.linearRampToValueAtTime(0.9, mNextBar + 0.7);
+        }
+        if (!muted && vol > 0.001 && !(typeof document !== 'undefined' && document.hidden)) {
+          mNextBar += mScheduleBar(mNextBar);
+        } else {
+          mNextBar += (60 / mCfg.bpm) * mCfg.beats; mBar++;
+        }
+      }
+    }
+    function musicFloor(n) {
+      const ctx = init(); if (!ctx) return;
+      musicInit(); if (!mBus) return;
+      if (n === mFloor && mTimer) { mPending = -1; return; } // misma planta: no reiniciar
+      mPending = n;
+      if (!mTimer) {
+        mFloor = -1; mBar = 0; mNextBar = ctx.currentTime + 0.08;
+        mBus.gain.cancelScheduledValues(ctx.currentTime);
+        mBus.gain.setValueAtTime(0.0001, ctx.currentTime);
+        mBus.gain.linearRampToValueAtTime(0.9, ctx.currentTime + 1.2);
+        mTimer = setInterval(mTick, 120);
+        mTick();
+      }
+    }
+    function musicStop() {
+      mPending = -1; mFloor = -1;
+      if (mTimer) { clearInterval(mTimer); mTimer = null; }
+      if (mBus && AC) {
+        const t = AC.currentTime;
+        mBus.gain.cancelScheduledValues(t);
+        mBus.gain.setValueAtTime(mBus.gain.value, t);
+        mBus.gain.linearRampToValueAtTime(0.0001, t + 0.5);
+      }
+    }
+    function musicInfo() { return { floor: mFloor, pending: mPending, playing: !!mTimer, bar: mBar, bpm: mCfg.bpm, orn: mCfg.orn }; }
+
+
     syncBtn();
     return {
       init, toggleMute, setVolume, getVolume: () => (muted ? 0 : vol), isMuted: () => muted,
@@ -1813,7 +2066,8 @@ body.pad-on .ctrl{opacity:.16;transition:opacity .4s}
       ghostSpot, ghostKill, ghostTele, ghostDash, bonk, plateThrow, plateBreak,
       fusePlace, powerDown, powerUp, gateOpen, bell, serviceBell, elevator,
       rescue, card, endDemo, chandelierCrash, setWind, cineBoom, shipHorn,
-      snore, shriek, kingAppear, trapPop, faaaSlide, stopAll
+      snore, shriek, kingAppear, trapPop, faaaSlide, stopAll,
+      musicFloor, musicStop, musicInfo
     };
   })();
 
@@ -9309,6 +9563,7 @@ body.pad-on .ctrl{opacity:.16;transition:opacity .4s}
         camYaw = 0; camPitch = 0.72;
         $('hud').hidden = false; $('ctrl').hidden = false; $('cine').hidden = true; $('screen').hidden = true; $('boss').hidden = true; $('toast').hidden = true;
         $('floorname').textContent = n === 0 ? 'Lavandería' : 'Piso ' + n + ' · ' + NAMES[n];
+        SFX.musicFloor(n);
         if (n > 0) { showCard('PISO ' + n, NAMES[n]); SFX.card(false); } else { showCard('¡FAAAA!', 'Lavandería'); SFX.card(false); }
         if (n > 0 && W.hint) setTimeout(() => { if (tok === _loadToken) say(W.hint, 7); }, 2400);
         if (n >= 4 && !S.gomi) { S.gomi = true; saveGame(); }
@@ -9323,7 +9578,7 @@ body.pad-on .ctrl{opacity:.16;transition:opacity .4s}
     });
   }
   function endDemo() {
-    S.mode = 'end'; SFX.endDemo(); hideAllUI(); fade(false);
+    S.mode = 'end'; SFX.musicStop(); SFX.endDemo(); hideAllUI(); fade(false);
     showScreen('¡CONTINUARÁ!', 'Subes al piso ' + S.floor + '... Has conseguido ' + S.buttons.size + ' botones, ' + mallKeys() + '/6 llaves del centro comercial y rescatado a ' + S.friends.size + ' amigo(s). Próximo: el piso ' + S.floor + ' (' + (NAMES[S.floor] || 'por explorar') + ').', 'Volver al inicio', () => { startTitle(); }, 'Rejugar piso ' + (S.floor - 1), () => { S.floor = S.floor - 1; loadFloor(S.floor); });
   }
   function goFloor(n) {
@@ -9633,7 +9888,7 @@ body.pad-on .ctrl{opacity:.16;transition:opacity .4s}
   let titleObj = null;
   function startTitle() {
     const sv = readSave();
-    SFX.stopAll();
+    SFX.stopAll(); SFX.musicStop();
     Narrator.stop();
     S.mode = 'title'; hideAllUI(); $('flash').style.opacity = 0;
     scene = baseScene(0x1a1238);
@@ -10519,7 +10774,26 @@ body.pad-on .ctrl{opacity:.16;transition:opacity .4s}
     if (!getFsEl()) pseudoFs = false;
     syncFs();
   });
-  if (isStandaloneApp()) { pseudoFs = true; syncFs(); }
+  if (isStandaloneApp()) {
+    pseudoFs = true; syncFs();
+    // En la app instalada Android puede dejar visible la barra de estado
+    // (franja clara arriba) si la instalación es antigua o el navegador no
+    // honra display:fullscreen. Al primer toque pedimos pantalla completa
+    // real, que la oculta. Solo una vez: si luego sale con «Salir», no se
+    // vuelve a forzar.
+    document.addEventListener('pointerdown', function appFsOnce() {
+      document.removeEventListener('pointerdown', appFsOnce);
+      if (!getFsEl()) {
+        pseudoFs = true;
+        try {
+          const el = document.documentElement;
+          if (el.requestFullscreen) { const pr = el.requestFullscreen(); if (pr && pr.catch) pr.catch(() => {}); }
+          else if (el.webkitRequestFullscreen) el.webkitRequestFullscreen();
+        } catch (err) {}
+        syncFs();
+      }
+    }, { passive: true });
+  }
 
   let menuOpen = false;
   let testMode = false;
