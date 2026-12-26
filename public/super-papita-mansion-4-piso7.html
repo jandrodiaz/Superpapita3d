@@ -1922,7 +1922,7 @@ body.pad-on .ctrl{opacity:.16;transition:opacity .4s}
       { root: 55, bpm: 86,  beats: 3, lead: 'sine',     pad: 0.6, orn: 'magia',   verb: 0.6, arp: 1 },        // 15 Suites mágicas: celesta
       { root: 45, bpm: 122, beats: 4, lead: 'sawtooth', pad: 0.35, orn: 'disco',  verb: 0.15, perc: 'disco' },// 16 Discoteca: bombo y bajo
       { root: 49, bpm: 84,  beats: 4, lead: 'sawtooth', pad: 0.5, orn: 'tambor',  verb: 0.55, scale: 'frigio' }, // 17 Suites egipcias: escala frigia
-      { root: 50, bpm: 92,  beats: 3, lead: 'triangle', pad: 0.5, orn: 'esqui',   verb: 0.5,  scale: 'jardin' }, // 18 Pista de esquiar: cascabeles y viento alpino
+      { root: 50, bpm: 132, beats: 3, lead: 'triangle', pad: 0.4, orn: 'tirol',   verb: 0.35, tirol: 1 }, // 18 Pista de esquiar: música tirolesa (yodel, acordeón, trompa alpina)
       { root: 55, bpm: 152, beats: 2, lead: 'triangle', pad: 0.5, orn: 'aguinaldo', verb: 0.3, villancico: 1 }, // 19 La Navidad: aguinaldo con campanas
       { root: 47, bpm: 72,  beats: 3, lead: 'sine',     pad: 0.35, orn: 'cajamusica', verb: 0.65, detune: 14 }, // 20 Fábrica de juguetes: caja de música desafinada
       { root: 57, bpm: 96,  beats: 3, lead: 'sine',     pad: 0.45, orn: 'cuqui',     verb: 0.55, arp: 1 }  // 21 Hello Fantasmitty: caja de música cuqui de misterio
@@ -2121,6 +2121,51 @@ body.pad-on .ctrl{opacity:.16;transition:opacity .4s}
         mBar++;
         return barDur;
       }
+      if (cfg.tirol) {
+        /* Música tirolesa original: vals alpino alegre en 3/4, acordeón
+           oom-pah-pah, yodel con saltos de octava, trompa alpina grave al
+           abrir frase y cencerros. Sin copiar ninguna melodía conocida. */
+        const TI_CHORDS = [0, 0, 7, 7, 5, 0, 7, 0]; // I I V V IV I V I
+        const TI_MEL = [ // yodel: [pulso, semitonos desde raíz, duración]
+          [[0, 12, 0.5], [0.5, 24, 0.5], [1, 19, 0.5], [1.5, 24, 0.5], [2, 16, 1]],
+          [[0, 19, 0.5], [0.5, 24, 0.5], [1, 21, 0.5], [1.5, 19, 0.5], [2, 16, 1]],
+          [[0, 14, 0.5], [0.5, 26, 0.5], [1, 23, 0.5], [1.5, 26, 0.5], [2, 19, 1]],
+          [[0, 23, 0.75], [0.75, 19, 0.25], [1, 14, 2]],
+          [[0, 17, 0.5], [0.5, 29, 0.5], [1, 24, 0.5], [1.5, 21, 0.5], [2, 17, 1]],
+          [[0, 16, 0.5], [0.5, 24, 0.5], [1, 19, 0.5], [1.5, 16, 0.5], [2, 12, 1]],
+          [[0, 14, 0.5], [0.5, 23, 0.5], [1, 19, 0.5], [1.5, 14, 0.5], [2, 11, 1]],
+          [[0, 12, 0.5], [0.5, 24, 0.5], [1, 19, 0.5], [1.5, 16, 0.5], [2, 12, 1]]
+        ];
+        const bar = mBar % 8, chRoot = cfg.root + TI_CHORDS[bar];
+        const third = (TI_CHORDS[bar] === 7 && bar === 6) ? 4 : 4; // acordes mayores alpinos
+        if (mVerbIn) mVerbIn.gain.setTargetAtTime(cfg.verb, t0, 0.4);
+        // Oom: bajo de tuba en el 1; pah-pah: acordeón en 2 y 3
+        mNote(chRoot - 12, t0, beatDur * 0.92, 'triangle', 0.075, { lp: 700, verb: 0.12 });
+        mNote(chRoot - 24, t0, beatDur * 0.92, 'sine', 0.05, { verb: 0.12 });
+        [1, 2].forEach((b) => {
+          [0, third, 7, 12].forEach((iv, ci) => {
+            mNote(chRoot + iv, t0 + b * beatDur + ci * 0.008, beatDur * 0.82, 'square', 0.017, { lp: 1750, detune: ci % 2 ? 6 : -6, verb: 0.22 });
+          });
+        });
+        // Trompa alpina: llamada grave y larga al abrir cada frase
+        if (bar === 0 || bar === 4) {
+          mNote(cfg.root - 12, t0, barDur * 1.9, 'sawtooth', 0.028, { attack: beatDur * 0.5, lp: 620, verb: 0.65 });
+          mNote(cfg.root - 5, t0 + beatDur * 1.5, barDur * 1.2, 'sawtooth', 0.02, { attack: beatDur * 0.4, lp: 700, verb: 0.65 });
+        }
+        // Yodel: voz con saltos de octava y pequeño deslizamiento
+        TI_MEL[bar].forEach((n, ni) => {
+          const tt = t0 + n[0] * beatDur, dd = Math.max(0.1, n[2] * beatDur * 0.94);
+          mNote(cfg.root + n[1], tt, dd, 'triangle', 0.045, { glide: ni % 2 ? 0.7 : -0.4, verb: 0.4 });
+          mNote(cfg.root + n[1] + 12, tt, dd * 0.7, 'sine', 0.014, { verb: 0.5 });
+        });
+        // Cencerros y cascabeles en corcheas
+        for (let i = 0; i < 6; i++) {
+          mNote(i % 2 ? 88 : 84, t0 + i * beatDur * 0.5, 0.07, 'square', i % 3 === 0 ? 0.016 : 0.009, { lp: 5200, verb: 0.3 });
+          mNoise(t0 + i * beatDur * 0.5, 0.04, 'highpass', 7400, 7400, 0.8, 0.01);
+        }
+        mBar++;
+        return barDur;
+      }
       const scale = MUS_SCALES[cfg.scale] || MUS_SCALES.menor;
       const chord = MUS_CHORDS[mBar % 4];
       const chordRoot = cfg.root + chord[0];
@@ -2211,7 +2256,7 @@ body.pad-on .ctrl{opacity:.16;transition:opacity .4s}
         mBus.gain.linearRampToValueAtTime(0.0001, t + 0.5);
       }
     }
-    function musicInfo() { return { floor: mFloor, pending: mPending, playing: !!mTimer, bar: mBar, bpm: mCfg.bpm, orn: mCfg.orn, mode: mCfg.villancico ? 'aguinaldo' : 'misterio' }; }
+    function musicInfo() { return { floor: mFloor, pending: mPending, playing: !!mTimer, bar: mBar, bpm: mCfg.bpm, orn: mCfg.orn, mode: mCfg.villancico ? 'aguinaldo' : mCfg.tirol ? 'tirolesa' : 'misterio' }; }
 
 
     syncBtn();
@@ -9625,7 +9670,7 @@ body.pad-on .ctrl{opacity:.16;transition:opacity .4s}
     newWorld(0x2c527a); shell(64, 40, checkerTex('#f4faff', '#dceefb', 8), 0x7fa8c9);
     const B = {
       phase: skiSave.done ? 'done' : 'queue', boss: null, queueGhosts: [], chairs: [],
-      ride: null, summitT: 0, camSet: false, msgCd: 0,
+      ride: null, summitT: 0, camSet: false, msgCd: 0, queueMsg: false, camPos: null, camLook: null,
       ski: { speed: 0, vy: 0, jumpY: 0, invT: 0, slowT: 0 },
       bossT: 0, throwCd: 2, hpFloor: 120, cuadroInter: null,
     };
@@ -9715,7 +9760,10 @@ body.pad-on .ctrl{opacity:.16;transition:opacity .4s}
         const pole = mesh(new THREE.CylinderGeometry(0.035, 0.035, 1.5, 5), 0x8a93a8, s * 0.85, -0.25, 0.2, gh.g);
         pole.rotation.x = 0.5;
       });
-      if (queue) { gh.ext = true; gh.fd = Math.PI; gh.face = Math.PI; }
+      if (queue) {
+        gh.ext = true; gh.fd = Math.PI; gh.face = Math.PI; gh.atk = 8;
+        gh.qx = x; gh.qz = z; gh.qMode = 'wait'; gh.qT = 1.2 + i * 0.9; gh.qTx = x; gh.qTz = z;
+      }
       return gh;
     };
     if (!skiSave.queue && !skiSave.done) {
@@ -9789,6 +9837,38 @@ body.pad-on .ctrl{opacity:.16;transition:opacity .4s}
     /* pinos de los laterales de la ladera */
     for (let x = -262; x <= -56; x += 11) { pine(x, -14.5, 1.25, slopeY(x), false); pine(x + 5, 14.5, 1.15, slopeY(x + 5), false); }
 
+    /* fondo alpino para la subida: picos altísimos, sol y nubes */
+    scene.fog = new THREE.Fog(0x9fd0f2, 70, 340);
+    scene.background = new THREE.Color(0x9fd0f2);
+    [[-290, -120, 95, 62], [-215, -105, 78, 52], [-140, -125, 88, 58], [-65, -100, 66, 46], [5, -115, 72, 50], [70, -105, 60, 44], [-255, 115, 70, 50], [-120, 125, 80, 55], [10, 115, 64, 46]].forEach((q, qi) => {
+      const peak = mesh(new THREE.ConeGeometry(q[3], q[2], 7), qi % 2 ? 0xa9c9e2 : 0x9dbfdd, q[0], q[2] / 2 - 4, q[1], null, { noHull: true, emissive: 0x5f87a8, emissiveIntensity: 0.35 });
+      peak.rotation.y = qi * 0.7;
+      const cap = mesh(new THREE.ConeGeometry(q[3] * 0.42, q[2] * 0.42, 7), 0xffffff, q[0], q[2] - 4 - q[2] * 0.21, q[1], null, { noHull: true });
+      cap.rotation.y = qi * 0.7;
+    });
+    const sun = new THREE.Mesh(new THREE.CircleGeometry(11, 24), new THREE.MeshBasicMaterial({ color: 0xffdf6b, fog: false }));
+    sun.position.set(-235, 88, -150); W.g.add(sun);
+    const sunHalo = new THREE.Mesh(new THREE.CircleGeometry(16, 24), new THREE.MeshBasicMaterial({ color: 0xfff3b0, transparent: true, opacity: 0.45, fog: false }));
+    sunHalo.position.set(-235, 88, -151); W.g.add(sunHalo);
+    [[-240, 62, -70], [-175, 52, -62], [-105, 44, -68], [-35, 38, -60], [30, 34, -66], [-205, 70, 75], [-80, 55, 80]].forEach((q) => {
+      const cl = new THREE.Group(); cl.position.set(q[0], q[1], q[2]); W.g.add(cl);
+      [[0, 0, 5.2], [-4.4, -0.7, 3.8], [4.4, -0.6, 4.1], [1.6, 1.3, 3.4]].forEach((b) => {
+        const puff = mesh(new THREE.SphereGeometry(b[2], 12, 9), 0xffffff, b[0], b[1], 0, cl, { noHull: true, emissive: 0xffffff, emissiveIntensity: 0.55 });
+        puff.scale.y = 0.55;
+      });
+    });
+    /* cable de la subida y torres sobre la ladera */
+    const cableFrom = new THREE.Vector3(22, 8.5, -15.4), cableTo = new THREE.Vector3(-262, 45.2, -15.4);
+    const cableLen = cableFrom.distanceTo(cableTo);
+    const rideCable = mesh(new THREE.CylinderGeometry(0.07, 0.07, cableLen, 5), 0x3a3f55, 0, 0, 0, null, { noHull: true });
+    rideCable.position.copy(cableFrom).add(cableTo).multiplyScalar(0.5);
+    rideCable.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), cableTo.clone().sub(cableFrom).normalize());
+    [-55, -105, -155, -205, -248].forEach((x) => {
+      const k = (22 - x) / 284, cy = 8.5 + (45.2 - 8.5) * k, gy = slopeY(x);
+      mesh(new THREE.CylinderGeometry(0.35, 0.5, cy - gy, 8), 0x8a93a8, x, gy + (cy - gy) / 2, -15.4);
+      mesh(new THREE.BoxGeometry(0.4, 0.4, 3.6), 0x8a93a8, x, cy, -15.4);
+    });
+
     /* ================= HERMAN MAYENTE ================= */
     const mkBossModel = () => {
       const g = new THREE.Group();
@@ -9861,7 +9941,7 @@ body.pad-on .ctrl{opacity:.16;transition:opacity .4s}
     const startRide = () => {
       B.phase = 'ride'; W.ride = true; IN.vac = false; SFX.setVacuum(false); vacGroup.visible = false;
       rideChair.visible = true;
-      B.ride = { t: 0, dur: 7, from: { x: 22, y: 6.8, z: -15.4 }, to: { x: -262, y: 43.5, z: -15.4 } };
+      B.ride = { t: 0, dur: 9.5, from: { x: 22, y: 6.8, z: -15.4 }, to: { x: -262, y: 43.5, z: -15.4 } }; B.camPos = null; B.camLook = null;
       say('¡Subiendo en el telesilla a la montaña altísima!', 4);
       SFX.gateOpen();
     };
@@ -9924,7 +10004,7 @@ body.pad-on .ctrl{opacity:.16;transition:opacity .4s}
       /* telesilla de vuelta: misma subida desde la meta */
       B.phase = 'ride'; W.ride = true; IN.vac = false; SFX.setVacuum(false); vacGroup.visible = false;
       rideChair.visible = true;
-      B.ride = { t: 0, dur: 7, from: { x: -44, y: 6.8, z: -11 }, to: { x: -262, y: 43.5, z: -15.4 } };
+      B.ride = { t: 0, dur: 9.5, from: { x: -44, y: 6.8, z: -11 }, to: { x: -262, y: 43.5, z: -15.4 } }; B.camPos = null; B.camLook = null;
       say('¡Otra vez a esquiar la montaña! Subiendo en el telesilla…', 4);
       SFX.gateOpen();
     });
@@ -9940,7 +10020,7 @@ body.pad-on .ctrl{opacity:.16;transition:opacity .4s}
       ? 'La pista está en calma. El ascensor te espera.'
       : skiSave.queue
         ? 'La cola está despejada: sube en el telesilla a la montaña altísima.'
-        : 'Hay fantasmas haciendo cola en el telesilla. ¡Aspíralos a todos para poder subir!';
+        : 'Los fantasmas de la cola atacan esquiando. ¡Aspíralos a todos para poder subir al telesilla!';
     if (skiSave.done) {
       if (!S.buttons.has(19)) spawnPickup('button', -16, 0, 19);
       showCuadro();
@@ -9967,22 +10047,76 @@ body.pad-on .ctrl{opacity:.16;transition:opacity .4s}
           say('¡Cola despejada! Sube en el telesilla a la montaña altísima.', 5);
           SFX.gateOpen();
         }
+        /* Los de la cola ya no esperan quietos: se salen esquiando a por
+           Papita (embisten y tiran bolas de nieve) y vuelven a su sitio.
+           Hay que aspirarlos a todos igual para poder subir. */
+        B.queueGhosts.forEach((g) => {
+          if (g.dead || g.dying) return;
+          const dx = P.x - g.x, dz = P.z - g.z, d = Math.max(0.01, Math.hypot(dx, dz));
+          g.qT -= dt;
+          if (g.qMode === 'wait') {
+            g.fd = Math.atan2(dx, dz);
+            const hx = g.qx - g.x, hz = g.qz - g.z, hd = Math.hypot(hx, hz);
+            if (hd > 0.25) { g.x += hx / hd * Math.min(hd, 3.2 * dt); g.z += hz / hd * Math.min(hd, 3.2 * dt); }
+            if (g.qT <= 0 && d < 17 && !P.dead) {
+              g.qMode = 'tele'; g.qT = 0.55;
+              if (!B.queueMsg) { B.queueMsg = true; say('¡Los fantasmas de la cola atacan esquiando! Aspíralos a todos para subir al telesilla.', 5); }
+            }
+          } else if (g.qMode === 'tele') {
+            g.fd = Math.atan2(dx, dz);
+            g.g.rotation.z = Math.sin(TT * 42) * 0.1;
+            if (g.qT <= 0) {
+              g.g.rotation.z = 0;
+              g.qMode = 'charge'; g.qT = 1.7;
+              g.qTx = clamp(P.x + dx / d * 3.5, -27, 29); g.qTz = clamp(P.z + dz / d * 3.5, -17, 17);
+              SFX.ghostDash();
+              if (d > 6) { // bola de nieve al salir
+                const bg = mesh(new THREE.SphereGeometry(0.42, 12, 10), 0xffffff, g.x, 1.5, g.z, null, { emissive: 0x9fd4ff, emissiveIntensity: 0.4 });
+                W.proj.push({ g: bg, x: g.x, z: g.z, vx: dx / d * 9, vz: dz / d * 9, life: 3.5, onBlow: () => beep(880, 0.1, 'sine', 0.05) });
+                SFX.plateThrow();
+              }
+            }
+          } else if (g.qMode === 'charge') {
+            const tx = g.qTx - g.x, tz = g.qTz - g.z, td = Math.hypot(tx, tz);
+            g.fd = Math.atan2(tx, tz);
+            if (td > 0.4) { g.x += tx / td * 7.2 * dt; g.z += tz / td * 7.2 * dt; }
+            g.g.rotation.x = 0.22; // inclinado esquiando
+            if (td <= 0.4 || g.qT <= 0) { g.qMode = 'return'; g.qT = 4; g.g.rotation.x = 0; }
+          } else { // return: de vuelta a su sitio en la cola
+            const hx = g.qx - g.x, hz = g.qz - g.z, hd = Math.hypot(hx, hz);
+            g.fd = Math.atan2(hx, hz);
+            if (hd > 0.3) { g.x += hx / hd * 4.6 * dt; g.z += hz / hd * 4.6 * dt; }
+            if (hd <= 0.3 || g.qT <= 0) { g.qMode = 'wait'; g.qT = 2.4 + Math.random() * 2.2; }
+          }
+          g.x = clamp(g.x, -27, 29); g.z = clamp(g.z, -17, 17);
+        });
         return false;
       }
 
       if (B.phase === 'ride' && B.ride) {
+        /* Subida fluida: la cámara va de lado, suave, mirando la silla con
+           la montaña altísima y los picos de fondo. Antes la cámara iba
+           pegada mirando al cielo azul (sin cable ni fondo) y se veían
+           pantallas azules y tirones. */
         const r = B.ride; r.t += dt;
-        const k = clamp(r.t / r.dur, 0, 1), e = k * k * (3 - 2 * k);
+        const k = clamp(r.t / r.dur, 0, 1), e = k * k * k * (k * (k * 6 - 15) + 10); // smootherstep
         const x = r.from.x + (r.to.x - r.from.x) * e;
-        const y = r.from.y + (r.to.y - r.from.y) * e + Math.sin(k * Math.PI) * 2;
+        const y = r.from.y + (r.to.y - r.from.y) * e + Math.sin(TT * 1.6) * 0.14; // balanceo suave de la silla
         const z = r.from.z + (r.to.z - r.from.z) * e;
         P.x = x; P.z = z; P.face = -Math.PI / 2;
         P.g.position.set(x, y - 1.75, z); P.g.rotation.y = -Math.PI / 2;
-        P.shadow.position.set(x, 0.04, z);
+        P.g.rotation.z = Math.sin(TT * 1.6) * 0.03;
+        P.shadow.visible = false;
         rideChair.position.set(x, y, z); rideChair.rotation.y = Math.PI / 2;
-        camera.position.set(x + 9, y + 3.5, z + 13);
-        camera.lookAt(x, y - 1, z);
-        if (k >= 1) { B.ride = null; arriveSummit(); }
+        rideChair.rotation.z = Math.sin(TT * 1.6) * 0.04;
+        const wantPos = new THREE.Vector3(x + 7, y + 4.2, z + 27);
+        const wantLook = new THREE.Vector3(x - 7, y - 2.5, z - 6);
+        if (!B.camPos) { B.camPos = wantPos.clone(); B.camLook = wantLook.clone(); }
+        const lerpK = Math.min(1, dt * 2.6);
+        B.camPos.lerp(wantPos, lerpK); B.camLook.lerp(wantLook, lerpK);
+        camera.position.copy(B.camPos);
+        camera.lookAt(B.camLook);
+        if (k >= 1) { B.ride = null; P.g.rotation.z = 0; P.shadow.visible = true; arriveSummit(); }
         return false;
       }
 
@@ -13198,7 +13332,7 @@ body.pad-on .ctrl{opacity:.16;transition:opacity .4s}
     padPrev = btns; padActPrev = actHeld;
   }
   padRenderRows();
-  window.SPM4_PAD = { get map() { return padMap; }, poll: padPoll, IN: IN, spawnPickup: spawnPickup, freeSpot: pickupFreeSpot, insideSolid: pickupInsideSolid, get pickups() { return W.pickups; }, get colliders() { return W.colliders; }, get btns() { return padLastBtns; }, get vals() { return padLastVals; }, get cam() { return { yaw: camYaw, pitch: camPitch }; }, values: padValues, actAmt: (id, gp, vals) => padActAmt(id, gp, vals || padValues(gp)), assign: padAssign, startListen: padStartListen, get pos() { return P ? { x: P.x, z: P.z, face: P.face, landing: !!P.landing, dead: !!P.dead } : null; }, music: () => SFX.musicInfo(), plg: () => plgFire(), heal: () => { S.hp = S.maxhp; if (P) { P.dead = false; P.inv = 2; } hudHP(); }, get money() { return S.money | 0; }, get xmas() { const b = (typeof W !== 'undefined' && W && W.flags) ? W.flags.xmas : null; return b ? { phase: b.phase, treeLoot: !!b.treeLoot, treeVac: b.treeVac } : null; }, get gym() { const b = (typeof W !== 'undefined' && W && W.flags) ? W.flags.gym : null; return b ? { phase: b.phase, key: b.keyProp ? { x: b.keyProp.x, z: b.keyProp.z } : null, doors: (b.doors || []).map((d) => ({ x: d.x, open: d.open, rot: +d.pivot.rotation.y.toFixed(2), colOn: d.col.on })) } : null; }, get kitty() { const b = (typeof W !== 'undefined' && W && W.flags) ? W.flags.kitty : null; return b ? { phase: b.phase, inBin: b.inBin, held: b.held, fluffs: b.fluffs.length, doorOpen: b.doorOpen, doorRot: b.doorPivot ? +b.doorPivot.rotation.y.toFixed(2) : null, bossState: b.bossState, thrown: b.thrown, throwTarget: b.throwTarget, bossHp: b.boss ? Math.ceil(b.boss.hp) : null, bossPos: b.boss ? { x: b.boss.x, z: b.boss.z } : null, bossInv: b.boss ? !!b.boss.inv : null, ghosts: b.ghosts.filter((g) => !g.dead && !g.dying).map((g) => ({ x: +g.x.toFixed(1), z: +g.z.toFixed(1), hp: Math.ceil(g.hp) })), fluffPos: b.fluffs.map((f) => ({ x: +f.x.toFixed(1), z: +f.z.toFixed(1) })) } : null; }, get toy() { const b = (typeof W !== 'undefined' && W && W.flags) ? W.flags.toy : null; return b ? { phase: b.phase, escapes: b.escapes, bossHp: b.boss ? Math.ceil(b.boss.hp) : null, bossState: b.bossState, bossPos: b.boss ? { x: b.boss.x, z: b.boss.z } : null, machinesReady: b.machines.filter((m) => m.cd <= 0).length } : null; } };
+  window.SPM4_PAD = { get map() { return padMap; }, poll: padPoll, IN: IN, spawnPickup: spawnPickup, freeSpot: pickupFreeSpot, insideSolid: pickupInsideSolid, get pickups() { return W.pickups; }, get colliders() { return W.colliders; }, get btns() { return padLastBtns; }, get vals() { return padLastVals; }, get cam() { return { yaw: camYaw, pitch: camPitch }; }, values: padValues, actAmt: (id, gp, vals) => padActAmt(id, gp, vals || padValues(gp)), assign: padAssign, startListen: padStartListen, get pos() { return P ? { x: P.x, z: P.z, face: P.face, landing: !!P.landing, dead: !!P.dead } : null; }, music: () => SFX.musicInfo(), plg: () => plgFire(), heal: () => { S.hp = S.maxhp; if (P) { P.dead = false; P.inv = 2; } hudHP(); }, get money() { return S.money | 0; }, get xmas() { const b = (typeof W !== 'undefined' && W && W.flags) ? W.flags.xmas : null; return b ? { phase: b.phase, treeLoot: !!b.treeLoot, treeVac: b.treeVac } : null; }, get gym() { const b = (typeof W !== 'undefined' && W && W.flags) ? W.flags.gym : null; return b ? { phase: b.phase, key: b.keyProp ? { x: b.keyProp.x, z: b.keyProp.z } : null, doors: (b.doors || []).map((d) => ({ x: d.x, open: d.open, rot: +d.pivot.rotation.y.toFixed(2), colOn: d.col.on })) } : null; }, get kitty() { const b = (typeof W !== 'undefined' && W && W.flags) ? W.flags.kitty : null; return b ? { phase: b.phase, inBin: b.inBin, held: b.held, fluffs: b.fluffs.length, doorOpen: b.doorOpen, doorRot: b.doorPivot ? +b.doorPivot.rotation.y.toFixed(2) : null, bossState: b.bossState, thrown: b.thrown, throwTarget: b.throwTarget, bossHp: b.boss ? Math.ceil(b.boss.hp) : null, bossPos: b.boss ? { x: b.boss.x, z: b.boss.z } : null, bossInv: b.boss ? !!b.boss.inv : null, ghosts: b.ghosts.filter((g) => !g.dead && !g.dying).map((g) => ({ x: +g.x.toFixed(1), z: +g.z.toFixed(1), hp: Math.ceil(g.hp) })), fluffPos: b.fluffs.map((f) => ({ x: +f.x.toFixed(1), z: +f.z.toFixed(1) })) } : null; }, get ski() { const b = (typeof W !== 'undefined' && W && W.flags) ? W.flags.ski : null; return b ? { phase: b.phase, queue: b.queueGhosts.filter((g) => !g.dead && !g.dying).map((g) => ({ x: +g.x.toFixed(1), z: +g.z.toFixed(1), hp: Math.ceil(g.hp), mode: g.qMode })), bossHp: b.boss ? Math.ceil(b.boss.hp) : null, rideK: b.ride ? +(b.ride.t / b.ride.dur).toFixed(2) : null } : null; }, get toy() { const b = (typeof W !== 'undefined' && W && W.flags) ? W.flags.toy : null; return b ? { phase: b.phase, escapes: b.escapes, bossHp: b.boss ? Math.ceil(b.boss.hp) : null, bossState: b.bossState, bossPos: b.boss ? { x: b.boss.x, z: b.boss.z } : null, machinesReady: b.machines.filter((m) => m.cd <= 0).length } : null; } };
 
   /* ================= arranque ================= */
   startTitle();
