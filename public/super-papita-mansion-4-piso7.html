@@ -1924,7 +1924,8 @@ body.pad-on .ctrl{opacity:.16;transition:opacity .4s}
       { root: 49, bpm: 84,  beats: 4, lead: 'sawtooth', pad: 0.5, orn: 'tambor',  verb: 0.55, scale: 'frigio' }, // 17 Suites egipcias: escala frigia
       { root: 50, bpm: 92,  beats: 3, lead: 'triangle', pad: 0.5, orn: 'esqui',   verb: 0.5,  scale: 'jardin' }, // 18 Pista de esquiar: cascabeles y viento alpino
       { root: 55, bpm: 152, beats: 2, lead: 'triangle', pad: 0.5, orn: 'aguinaldo', verb: 0.3, villancico: 1 }, // 19 La Navidad: aguinaldo con campanas
-      { root: 47, bpm: 72,  beats: 3, lead: 'sine',     pad: 0.35, orn: 'cajamusica', verb: 0.65, detune: 14 } // 20 Fábrica de juguetes: caja de música desafinada
+      { root: 47, bpm: 72,  beats: 3, lead: 'sine',     pad: 0.35, orn: 'cajamusica', verb: 0.65, detune: 14 }, // 20 Fábrica de juguetes: caja de música desafinada
+      { root: 57, bpm: 96,  beats: 3, lead: 'sine',     pad: 0.45, orn: 'cuqui',     verb: 0.55, arp: 1 }  // 21 Hello Fantasmitty: caja de música cuqui de misterio
     ];
     const MUS_DEFAULT = { root: 50, bpm: 88, beats: 3, lead: 'triangle', pad: 0.6, orn: 'campana', verb: 0.4 };
     // Progresión i – VI – iv – V (semitonos desde la raíz y tipo de acorde)
@@ -2050,6 +2051,12 @@ body.pad-on .ctrl{opacity:.16;transition:opacity .4s}
         case 'cajamusica': // caja de música vieja y desafinada, notas que se apagan
           [24, 19, 26, 22].forEach((iv, i) => mNote(chordRoot + iv, t0 + beatDur * (0.5 + i * 0.5), 0.7, 'sine', v * 0.85, { detune: (cfg.detune || 12) * (i % 2 ? -1 : 1), glide: -0.6, verb: 0.85 }));
           mNoise(t0, barDur, 'bandpass', 240, 180, 0.7, 0.008); // zumbido de la fábrica
+          break;
+        case 'cuqui': // caja de música cuqui: campanillas dulces con eco de misterio
+          [24, 28, 31, 28].forEach((iv, i) => {
+            mNote(chordRoot + iv, t0 + beatDur * (0.5 + i * 0.5), 0.65, 'sine', v * 0.9, { verb: 0.85 });
+            mNote(chordRoot + iv + 12, t0 + beatDur * (0.5 + i * 0.5), 0.35, 'sine', v * 0.35, { verb: 0.85 });
+          });
           break;
         case 'disco': // charles en contratiempo
           for (let b = 0; b < cfg.beats; b++) mNoise(t0 + (b + 0.5) * beatDur, 0.05, 'highpass', 7000, 7000, 0.8, 0.02);
@@ -2678,7 +2685,7 @@ body.pad-on .ctrl{opacity:.16;transition:opacity .4s}
     W.hint = 'Sopla (SOPLAR) mirando al carrito para empujarlo hasta la placa roja del suelo.';
   }
 
-  const NAMES = ['Lavandería', 'El vestíbulo', 'El comedor', 'El centro comercial', 'El auditorio', 'Las suites VIP', 'El castillo medieval', 'El jardín botánico', 'El cine', 'Clase de matemáticas', 'El museo arqueológico', 'La piscina', 'El gym', 'El parque de atracciones', 'El campo de fútbol', 'Las suites mágicas', 'La discoteca', 'Las suites egipcias', 'La pista de esquiar', 'La Navidad', 'La fábrica de juguetes', 'El acuario', 'La estación de tren', 'El bosque nevado', 'El barco pirata', 'La estación espacial', 'La cocina suprema', 'La azotea jardín', 'El cuarto del terror', 'La sala del trono'];
+  const NAMES = ['Lavandería', 'El vestíbulo', 'El comedor', 'El centro comercial', 'El auditorio', 'Las suites VIP', 'El castillo medieval', 'El jardín botánico', 'El cine', 'Clase de matemáticas', 'El museo arqueológico', 'La piscina', 'El gym', 'El parque de atracciones', 'El campo de fútbol', 'Las suites mágicas', 'La discoteca', 'Las suites egipcias', 'La pista de esquiar', 'La Navidad', 'La fábrica de juguetes', 'Hello Fantasmitty', 'La estación de tren', 'El bosque nevado', 'El barco pirata', 'La estación espacial', 'La cocina suprema', 'La azotea jardín', 'El cuarto del terror', 'La sala del trono'];
   /* ================= Piso 3: El centro comercial (6 tiendas, 6 llaves) ================= */
   const MALL_SHOPS = ['ZAPATERÍA', 'PASTELERÍA', 'TECNOLOGÍA', 'LIBRERÍA', 'JUGUETERÍA', 'FLORISTERÍA'];
   function mallKeys() { let n = 0; for (let i = 0; i < 6; i++) if ((S.mall | 0) & (1 << i)) n++; return n; }
@@ -10759,7 +10766,574 @@ body.pad-on .ctrl{opacity:.16;transition:opacity .4s}
     });
   }
 
-  const BUILD = [buildLaundry, buildLobby, buildDining, buildMall, buildAuditorium, buildSuites, buildCastle, buildGarden, buildCinema, buildMaths, buildMuseum, buildSwim, buildGym, buildPark, buildStadium, buildMagicSuites, buildDisco, buildEgyptianSuites, buildSkiSlope, buildChristmas, buildToyFactory];
+  /* ================= Piso 21: Hello Fantasmitty =================
+     Planta rosa supercuqui: los fantasmas tienen orejitas y al atraparlos
+     escupen una bola de pelusa. Llena el cubo de basura supercuqui con las
+     pelusas y se abre la puerta de la habitación de la jefa, una fantasma
+     cuqui con lazo grande que lanza corazones envenenados (páralos
+     soplando). Cada 6 o 7 corazones va a buscar más a su habitación:
+     entonces sujétala 5 segundos con el chupón y aspírale vida. Repetir.
+     Personajes y arte originales. */
+  let kittySave = { inBin: 0, bossHp: 240, done: false };
+  function buildHelloFantasmitty(retry) {
+    if (!retry) kittySave = { inBin: S.buttons.has(22) ? 8 : 0, bossHp: 240, done: S.buttons.has(22) };
+    newWorld(0x4a1e38); shell(56, 38, checkerTex('#ffd9e8', '#ffb9d4', 8), 0xc95a8c);
+    const NEED = 8;
+    const B = {
+      phase: kittySave.done ? 'done' : (kittySave.inBin >= NEED ? 'boss' : 'fluff'),
+      inBin: kittySave.inBin, held: 0, fluffs: [], ghosts: [], spawnT: 0,
+      boss: null, bossState: 'wait', thrown: 0, throwTarget: 6, throwCd: 2,
+      searchT: 0, heldT: 0, heldStartHp: 240, heldX: 0, heldZ: -14,
+      doorOpen: kittySave.inBin >= NEED, doorMsgCd: 0, hinted: false, blowMsgCd: 0,
+    };
+    W.flags.kitty = B;
+    const mesh = (geo, color, x, y, z, parent, o) => { const m = part(geo, color, o); m.position.set(x, y, z); (parent || W.g).add(m); return m; };
+    const hud = () => {
+      $('floorname').textContent = 'Piso 21 · Hello Fantasmitty' +
+        (B.phase === 'fluff' ? ' · Pelusas en el cubo ' + B.inBin + '/' + NEED + (B.held ? ' · llevas ' + B.held + ' · ¡al cubo cuqui!' : ' · atrapa fantasmas con orejitas')
+          : B.phase === 'boss' ? (B.bossState === 'held' ? ' · ¡SUJETADA! ¡ASPÍRALA! (' + Math.ceil(B.heldT) + ' s)'
+            : B.bossState === 'search' ? ' · ¡AHORA! Sujétala con el CHUPÓN'
+            : B.bossState === 'fetch' ? ' · Va a buscar corazones a su habitación…'
+            : ' · ¡Para los corazones envenenados SOPLANDO! (' + B.thrown + '/' + B.throwTarget + ')')
+          : ' · ¡Todo rosa y en paz!');
+    };
+    [[-18, 6], [18, 6], [0, -13]].forEach((q) => { const pl = new THREE.PointLight(0xffd9ec, 0.85, 40); pl.position.set(q[0], 9, q[1]); W.g.add(pl); });
+    const sign = sprite('HELLO FANTASMITTY', '#ffe3f1', 2.7, 44); sign.position.set(0, 5.9, -7.4); W.g.add(sign);
+    /* alfombra rosa con borde blanco */
+    const rug0 = new THREE.Mesh(new THREE.PlaneGeometry(10.6, 25.6), new THREE.MeshLambertMaterial({ color: 0xffffff })); rug0.rotation.x = -Math.PI / 2; rug0.position.set(0, 0.02, 5); W.g.add(rug0);
+    const rug = new THREE.Mesh(new THREE.PlaneGeometry(10, 25), new THREE.MeshLambertMaterial({ color: 0xff8fb8 })); rug.rotation.x = -Math.PI / 2; rug.position.set(0, 0.03, 5); W.g.add(rug);
+    /* lazo cuqui reutilizable */
+    const bow = (parent, x, y, z, s, col) => {
+      const g = new THREE.Group(); g.position.set(x, y, z); (parent || W.g).add(g);
+      [-1, 1].forEach((sd) => {
+        const w = mesh(new THREE.ConeGeometry(0.34 * s, 0.72 * s, 4), col || 0xff4f8e, sd * 0.36 * s, 0, 0, g);
+        w.rotation.z = sd * Math.PI / 2; w.scale.z = 0.55;
+      });
+      mesh(new THREE.SphereGeometry(0.2 * s, 10, 8), 0xffd23f, 0, 0, 0.05 * s, g, { noHull: true });
+      return g;
+    };
+    /* orejitas + lazo + mejillas para fantasmas */
+    const ears = (parent, col, s, bigBow, bowCol) => {
+      s = s || 1;
+      [-1, 1].forEach((sd) => {
+        const e = mesh(new THREE.ConeGeometry(0.34 * s, 0.85 * s, 10), col, sd * 0.52 * s, 2.15 * s, 0, parent);
+        e.rotation.z = -sd * 0.18;
+        const inner = mesh(new THREE.ConeGeometry(0.18 * s, 0.5 * s, 8), 0xff9ec4, sd * 0.5 * s, 2.1 * s, 0.16 * s, parent, { noHull: true });
+        inner.rotation.z = -sd * 0.18;
+        mesh(new THREE.SphereGeometry(0.17 * s, 8, 6), 0xff8fb8, sd * 0.55 * s, 1.28 * s, 0.62 * s, parent, { noHull: true }); /* mejilla */
+      });
+      bow(parent, 0.58 * s, 2.3 * s, 0.25 * s, bigBow ? 1.9 : 1, bowCol || 0xff4f8e);
+    };
+    /* corazones decorativos en las paredes */
+    for (let i = 0; i < 9; i++) {
+      const x = -24 + i * 6;
+      [18.35].forEach((z) => { const h = mesh(heartGeo(), i % 2 ? 0xff4f8e : 0xff9ec4, x, 4.4, z, null, { noHull: true }); h.scale.setScalar(1.1); h.rotation.y = Math.PI; });
+      [-27.35, 27.35].forEach((x2) => { const h = mesh(heartGeo(), i % 2 ? 0xff9ec4 : 0xff4f8e, x2, 4.4, -14 + i * 3.6, null, { noHull: true }); h.scale.setScalar(1.0); h.rotation.y = x2 < 0 ? Math.PI / 2 : -Math.PI / 2; });
+    }
+    /* guirnalda de lazos */
+    for (let x = -24; x <= 24; x += 6) bow(W.g, x, 5.6, 18.3, 1.15, x % 12 === 0 ? 0xff4f8e : 0xb48ce8);
+    /* sofás y mesas rosas */
+    [[-19, 2], [19, 2], [-19, 13], [19, 13]].forEach((q, i) => {
+      box(q[0], 0, q[1], 5.4, 1.1, 2.4, i % 2 ? 0xff8fb8 : 0xf27bab, true);
+      box(q[0], 1.1, q[1] - 0.85, 5.4, 1.5, 0.7, 0xffa8c8, false);
+      [-1.8, 0, 1.8].forEach((o) => { const c = mesh(new THREE.SphereGeometry(0.55, 10, 8), [0xffffff, 0xffd9e8, 0xb48ce8][Math.abs(o) % 3], q[0] + o, 1.45, q[1] + 0.25); c.scale.set(1, 0.75, 0.6); });
+      bow(W.g, q[0], 2.9, q[1] - 1.25, 1.2, 0xff4f8e);
+    });
+    [[-10, 7], [10, 7], [-10, -3], [10, -3]].forEach((q) => {
+      cyl(q[0], 0, q[1], 1.5, 1.0, 0xffffff, true, 16);
+      cyl(q[0], 1.0, q[1], 1.65, 0.14, 0xff4f8e, false, 16);
+      const cup = mesh(new THREE.CylinderGeometry(0.3, 0.22, 0.4, 10), 0xffd9e8, q[0] + 0.6, 1.35, q[1]);
+      mesh(new THREE.SphereGeometry(0.34, 10, 8), 0xff8fb8, q[0] - 0.6, 1.45, q[1] + 0.3);
+    });
+    /* peluches cuquis en estanterías laterales */
+    const plushCols = [0xffc2da, 0xffffff, 0xdcc8ff, 0xb8f0d8];
+    [[-25.5, -2], [25.5, -2]].forEach((sh, si) => {
+      box(sh[0], 0, sh[1], 1.8, 4.8, 10, 0xe87bab, true);
+      for (let lvl = 0; lvl < 3; lvl++) for (let i = 0; i < 4; i++) {
+        const g = new THREE.Group();
+        g.position.set(sh[0] + (sh[0] < 0 ? 1.15 : -1.15), 0.4 + lvl * 1.55, sh[1] - 3.6 + i * 2.4);
+        g.rotation.y = sh[0] < 0 ? Math.PI / 2 : -Math.PI / 2;
+        g.scale.setScalar(0.62); W.g.add(g);
+        const col = plushCols[(si + lvl + i) % 4];
+        mesh(new THREE.SphereGeometry(0.8, 12, 10), col, 0, 0.95, 0, g);
+        ears(g, col, 0.9, false);
+        [-1, 1].forEach((sd) => mesh(new THREE.SphereGeometry(0.1, 8, 6), 0x2a1a22, sd * 0.3, 1.55, 0.7, g, { noHull: true }));
+      }
+    });
+    spawnPickup('coin', -14, 15); spawnPickup('bill', 14, 15); spawnPickup('coin', -23, 7); spawnPickup('heart', 23, 7);
+
+    /* fondo de dibujo infantil cuqui (como la foto de la jefa): cielo azul,
+       sol sonriente, casitas rosa y roja, césped verde, flores y mariposa */
+    const mural = (cx, cz, ry, w) => {
+      const g = new THREE.Group(); g.position.set(cx, 0, cz); g.rotation.y = ry; W.g.add(g);
+      const flat = (geo, col, x, y, z) => { const m = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color: col })); m.position.set(x, y, z); g.add(m); return m; };
+      flat(new THREE.PlaneGeometry(w, 3.4), 0x7ec8f7, 0, 4.75, 0);            /* cielo */
+      flat(new THREE.PlaneGeometry(w, 1.15), 0x62c95e, 0, 2.5, 0.01);          /* césped */
+      /* sol sonriente */
+      const sx = -w / 2 + 3.2;
+      for (let i = 0; i < 8; i++) { const a = i / 8 * Math.PI * 2; const r = flat(new THREE.ConeGeometry(0.22, 0.85, 5), 0xffb03a, sx + Math.cos(a) * 1.25, 5.35 + Math.sin(a) * 1.25, 0.02); r.rotation.z = a - Math.PI / 2; }
+      flat(new THREE.CircleGeometry(1.05, 24), 0xffd23f, sx, 5.35, 0.03);
+      [-0.35, 0.35].forEach((o) => flat(new THREE.CircleGeometry(0.11, 10), 0x3a2a1a, sx + o, 5.55, 0.05));
+      const smile = flat(new THREE.TorusGeometry(0.45, 0.07, 6, 14, Math.PI), 0x3a2a1a, sx, 5.3, 0.05); smile.rotation.z = Math.PI;
+      [-0.62, 0.62].forEach((o) => flat(new THREE.CircleGeometry(0.17, 10), 0xff9ec4, sx + o, 5.15, 0.05));
+      /* nubes */
+      [[-w / 4, 5.9], [w / 5, 6.05], [w / 2 - 4, 5.7]].forEach((c) => {
+        flat(new THREE.CircleGeometry(0.62, 16), 0xffffff, c[0], c[1], 0.02);
+        flat(new THREE.CircleGeometry(0.45, 14), 0xffffff, c[0] + 0.65, c[1] - 0.12, 0.02);
+        flat(new THREE.CircleGeometry(0.45, 14), 0xffffff, c[0] - 0.65, c[1] - 0.12, 0.02);
+      });
+      /* casitas de colores rosa y roja */
+      const house = (hx, body, roof) => {
+        flat(new THREE.PlaneGeometry(2.5, 1.9), body, hx, 3.95, 0.03);
+        const rf = flat(new THREE.ConeGeometry(2.0, 1.25, 4), roof, hx, 5.5, 0.03); rf.rotation.y = Math.PI / 4; rf.scale.z = 0.25;
+        flat(new THREE.PlaneGeometry(0.62, 1.05), 0x8a5a2a, hx, 3.55, 0.05);
+        flat(new THREE.CircleGeometry(0.09, 8), 0xffd23f, hx + 0.18, 3.55, 0.06);
+        [-0.75, 0.75].forEach((o) => flat(new THREE.PlaneGeometry(0.55, 0.55), 0xfff6c9, hx + o, 4.35, 0.05));
+        flat(new THREE.PlaneGeometry(0.42, 0.85), 0xb8b0a8, hx + 0.85, 5.55, 0.02);
+      };
+      house(-w / 4 + 1.5, 0xffb9d4, 0xd92038);
+      house(0.5, 0xfff1f6, 0xff6fa5);
+      house(w / 4 + 1, 0xffd9d9, 0xb81f2e);
+      house(w / 2 - 3.4, 0xffe3f1, 0xe87bab);
+      /* flores de colores en el césped */
+      const fcols = [0xff2e7e, 0xffd23f, 0xb48ce8, 0xff7a2e, 0xffffff, 0xff6fa5];
+      for (let i = 0; i < Math.floor(w / 2.2); i++) {
+        const fx = -w / 2 + 1.4 + i * 2.2, fy = 2.35 + (i % 3) * 0.28;
+        flat(new THREE.PlaneGeometry(0.09, 0.55), 0x2e8f3e, fx, fy - 0.3, 0.04);
+        for (let pt = 0; pt < 5; pt++) { const a = pt / 5 * Math.PI * 2; flat(new THREE.CircleGeometry(0.17, 8), fcols[i % 6], fx + Math.cos(a) * 0.22, fy + Math.sin(a) * 0.22, 0.05); }
+        flat(new THREE.CircleGeometry(0.14, 8), 0xffe45e, fx, fy, 0.06);
+      }
+      /* mariposa */
+      const bx = w / 3.2, by = 5.15;
+      [-1, 1].forEach((sd) => {
+        const w1 = flat(new THREE.CircleGeometry(0.42, 12), 0xb48ce8, bx + sd * 0.4, by + 0.22, 0.05); w1.scale.set(1, 0.72, 1); w1.rotation.z = sd * 0.5;
+        const w2 = flat(new THREE.CircleGeometry(0.3, 12), 0xff9ec4, bx + sd * 0.34, by - 0.3, 0.05); w2.scale.set(1, 0.72, 1); w2.rotation.z = -sd * 0.5;
+      });
+      flat(new THREE.CylinderGeometry(0.09, 0.09, 0.85, 8), 0x3a2a4a, bx, by, 0.06);
+    };
+    mural(0, -18.55, 0, 50);            /* habitación de la jefa */
+    mural(0, 18.55, Math.PI, 50);       /* pared sur de la planta */
+    mural(-27.55, 0, Math.PI / 2, 34);  /* oeste */
+    mural(27.55, 0, -Math.PI / 2, 34);  /* este */
+    /* ===== habitación de la jefa (norte), puerta que se abre de verdad ===== */
+    wallSeg(-28, -8, -2.4, -8, 0xd96a9e, 6.5);
+    wallSeg(2.4, -8, 28, -8, 0xd96a9e, 6.5);
+    mesh(new THREE.BoxGeometry(0.6, 3.8, 0.7), 0xffd23f, -2.65, 1.9, -8);
+    mesh(new THREE.BoxGeometry(0.6, 3.8, 0.7), 0xffd23f, 2.65, 1.9, -8);
+    mesh(new THREE.BoxGeometry(5.9, 0.55, 0.7), 0xffd23f, 0, 3.85, -8);
+    const doorPivot = new THREE.Group(); doorPivot.position.set(-2.4, 0, -8); W.g.add(doorPivot);
+    mesh(new THREE.BoxGeometry(4.8, 3.6, 0.35), 0xff6fa5, 2.4, 1.8, 0, doorPivot);
+    mesh(new THREE.BoxGeometry(3.9, 2.7, 0.42), 0xff9ec4, 2.4, 1.8, 0, doorPivot);
+    const doorHeart = mesh(heartGeo(), 0xffffff, 2.4, 2.35, 0.3, doorPivot, { noHull: true }); doorHeart.scale.setScalar(1.15);
+    bow(doorPivot, 2.4, 3.25, 0.35, 1.35, 0xff2e7e);
+    mesh(new THREE.SphereGeometry(0.24, 10, 8), 0xffd23f, 4.35, 1.6, 0.35, doorPivot);
+    mesh(new THREE.SphereGeometry(0.24, 10, 8), 0xffd23f, 4.35, 1.6, -0.35, doorPivot);
+    B.doorPivot = doorPivot;
+    const doorCol = { x0: -2.4, x1: 2.4, z0: -8.4, z1: -7.6, on: true, wall: true }; W.colliders.push(doorCol);
+    const openDoor = (instant) => {
+      if (B.doorOpen && !instant) return;
+      B.doorOpen = true;
+      if (instant) { doorCol.on = false; doorPivot.rotation.y = -1.95; return; }
+      SFX.gateOpen(); shake = Math.max(shake, 0.35);
+      let t = 0;
+      anim((dt) => {
+        t += dt;
+        const k = Math.min(1, t / 1.1), e = 1 - Math.pow(1 - k, 3);
+        doorPivot.rotation.y = -1.95 * e;
+        if (k > 0.55) doorCol.on = false;
+        return k >= 1;
+      });
+    };
+    if (B.doorOpen) openDoor(true);
+    /* cama, tocador y armario de la jefa */
+    box(-17, 0, -14.5, 7, 1.1, 4.4, 0xffffff, true);
+    box(-17, 1.1, -14.5, 7.2, 0.5, 4.6, 0xff8fb8, false);
+    box(-20.2, 0, -14.5, 0.7, 3.4, 4.6, 0xe87bab, false);
+    [[-19.2, -15.8], [-19.2, -13.2]].forEach((q) => { const p = mesh(new THREE.SphereGeometry(0.85, 10, 8), 0xffffff, q[0], 1.85, q[1]); p.scale.set(1, 0.45, 0.8); });
+    bow(W.g, -20.2, 3.8, -14.5, 1.6, 0xff2e7e);
+    box(17, 0, -15.5, 6, 1.3, 2, 0xffc2da, true);
+    const mirror = mesh(new THREE.CircleGeometry(1.5, 24), 0xd8f4ff, 17, 3.6, -16.9, null, { emissive: 0x9fd8ff, emissiveIntensity: 0.35, noHull: true });
+    const mirrorRim = mesh(new THREE.TorusGeometry(1.55, 0.14, 8, 24), 0xffd23f, 17, 3.6, -16.9, null, { noHull: true });
+    bow(W.g, 17, 5.45, -16.8, 1.4, 0xff2e7e);
+    box(24.5, 0, -13, 3.4, 5.2, 5, 0xe87bab, true);
+    bow(W.g, 22.7, 4.2, -13, 1.3, 0xffffff).rotation.y = -Math.PI / 2;
+    const roomSign = sprite('SU HABITACIÓN', '#ffe3f1', 1.5, 40); roomSign.position.set(0, 5.2, -18.3); W.g.add(roomSign);
+    /* ===== cubo de basura supercuqui ===== */
+    const BIN = { x: 16, z: 11 };
+    cyl(BIN.x, 0, BIN.z, 1.55, 2.5, 0xff6fa5, true, 18);
+    cyl(BIN.x, 2.5, BIN.z, 1.75, 0.35, 0xff2e7e, false, 18);
+    cyl(BIN.x, 0.25, BIN.z, 1.62, 0.4, 0xffffff, false, 18);
+    const binHeart = mesh(heartGeo(), 0xffffff, BIN.x, 1.55, BIN.z + 1.58, null, { noHull: true }); binHeart.scale.setScalar(1.05);
+    bow(W.g, BIN.x, 3.25, BIN.z + 1.2, 1.5, 0xff2e7e);
+    const binSign = sprite('CUBO CUQUI', '#ffe3f1', 1.35, 42); binSign.position.set(BIN.x, 4.6, BIN.z); W.g.add(binSign);
+    const lid = mesh(new THREE.CylinderGeometry(1.7, 1.7, 0.22, 18), 0xff9ec4, BIN.x + 2.6, 0.55, BIN.z + 1.4);
+    lid.rotation.z = 1.15;
+    /* pelusas visibles dentro del cubo según se llena */
+    const binFill = [];
+    for (let i = 0; i < NEED; i++) {
+      const a = i / NEED * Math.PI * 2, rr = i % 2 ? 0.75 : 0.3;
+      const f = mesh(new THREE.SphereGeometry(0.52, 10, 8), i % 2 ? 0xffffff : 0xffc2da, BIN.x + Math.cos(a) * rr, 2.75 + Math.floor(i / 4) * 0.55, BIN.z + Math.sin(a) * rr);
+      f.visible = i < B.inBin; binFill.push(f);
+    }
+    elevator(27, 12, -Math.PI / 2, 21);
+    const pic = painting(-27.5, 3.6, 12, Math.PI / 2, 2.4, 1.8, 0xff8fb8);
+    const picHeart = mesh(heartGeo(), 0xff2e7e, -27.1, 3.6, 12, null, { emissive: 0xff2e7e, emissiveIntensity: 0.45, noHull: true });
+    picHeart.rotation.y = Math.PI / 2; picHeart.scale.setScalar(1.25);
+    picHeart.visible = B.phase === 'done';
+    const burstAt = (x, z, col) => {
+      for (let i = 0; i < 14; i++) {
+        const m = new THREE.Mesh(new THREE.SphereGeometry(0.12, 6, 5), new THREE.MeshBasicMaterial({ color: col }));
+        m.position.set(x, 2.0, z); W.g.add(m);
+        const a = Math.random() * 6.28, sp = 2 + Math.random() * 4;
+        let vx = Math.cos(a) * sp, vz = Math.sin(a) * sp, vy = 3 + Math.random() * 3, t = 0;
+        anim((dt) => { t += dt; vy -= 12 * dt; m.position.x += vx * dt; m.position.z += vz * dt; m.position.y += vy * dt; if (t > 0.8) { W.g.remove(m); return true; } return false; });
+      }
+    };
+    /* ===== fantasmas con orejitas ===== */
+    /* variantes de peluche de terror cuqui (arte original, sin sangre):
+       0 gatita lazo negro ojos verdes · 1 muñeca con costuras y peto de
+       colores · 2 payaso blanco y negro siniestro · 3 capucha negra con
+       máscara blanca de grito. Todos con orejitas o lazo según encaje. */
+    const cuteVariant = (gh, v) => {
+      const g = gh.g;
+      if (v === 0) { /* gatita con lazo negro y ojos verdes */
+        gh.bm.color.setHex(0xffffff);
+        ears(g, 0xffffff, 1, false, 0x1a1218);
+        [-1, 1].forEach((sd) => {
+          const e = mesh(new THREE.SphereGeometry(0.13, 8, 6), 0x2ee66b, sd * 0.34, 1.62, 0.72, g, { emissive: 0x1e9e4a, emissiveIntensity: 0.8, noHull: true });
+          e.scale.set(0.75, 1.3, 0.5);
+          for (let i = 0; i < 2; i++) {
+            const wh = mesh(new THREE.CylinderGeometry(0.015, 0.015, 0.7, 4), 0x8a7a82, sd * 0.85, 1.42 - i * 0.16, 0.68, g, { noHull: true });
+            wh.rotation.z = Math.PI / 2 + sd * (0.18 - i * 0.3);
+          }
+          const fang = mesh(new THREE.ConeGeometry(0.06, 0.22, 6), 0xffffff, sd * 0.2, 1.18, 0.78, g, { noHull: true });
+          fang.rotation.x = Math.PI;
+        });
+        mesh(new THREE.SphereGeometry(0.11, 8, 6), 0xff8fb8, 0, 1.42, 0.8, g, { noHull: true });
+        const collar = mesh(new THREE.TorusGeometry(0.52, 0.09, 6, 16), 0x1a1218, 0, 1.02, 0.15, g); collar.rotation.x = Math.PI / 2.4;
+      } else if (v === 1) { /* muñeca con costuras y peto de colores */
+        gh.bm.color.setHex(0xf6e3d8);
+        ears(g, 0xf6e3d8, 0.9, false, 0xb48ce8);
+        /* pelo de lana */
+        for (let i = 0; i < 7; i++) {
+          const a = (i / 6 - 0.5) * 2.1;
+          mesh(new THREE.SphereGeometry(0.24, 8, 6), i % 2 ? 0xe87bab : 0xb48ce8, Math.sin(a) * 0.72, 2.0 + Math.cos(a) * 0.28, -0.1, g);
+        }
+        /* ojos de botón desparejos */
+        const b1 = mesh(new THREE.CylinderGeometry(0.15, 0.15, 0.06, 12), 0x1a1218, -0.34, 1.66, 0.74, g, { noHull: true }); b1.rotation.x = Math.PI / 2;
+        const b2 = mesh(new THREE.CylinderGeometry(0.11, 0.11, 0.06, 12), 0xd92038, 0.36, 1.56, 0.74, g, { noHull: true }); b2.rotation.x = Math.PI / 2;
+        /* boca cosida: línea con puntadas */
+        mesh(new THREE.BoxGeometry(0.62, 0.045, 0.04), 0x4a2a3a, 0, 1.24, 0.8, g, { noHull: true });
+        for (let i = 0; i < 5; i++) {
+          const st = mesh(new THREE.BoxGeometry(0.045, 0.22, 0.04), 0x4a2a3a, -0.24 + i * 0.12, 1.24, 0.81, g, { noHull: true });
+          st.rotation.z = i % 2 ? 0.35 : -0.35;
+        }
+        /* costura en la mejilla */
+        for (let i = 0; i < 3; i++) mesh(new THREE.BoxGeometry(0.04, 0.16, 0.04), 0x4a2a3a, 0.58, 1.5 - i * 0.17, 0.62, g, { noHull: true });
+        /* peto de colores con parches */
+        mesh(new THREE.CylinderGeometry(0.72, 0.88, 1.05, 12), 0x2a9dff, 0, 0.55, 0.05, g);
+        mesh(new THREE.BoxGeometry(0.8, 0.6, 0.16), 0xffd23f, 0, 1.05, 0.66, g);
+        [[-0.35, 0.62, 0xff2e7e], [0.38, 0.42, 0x2ee66b], [0.05, 0.8, 0xb48ce8]].forEach((q) => {
+          const patch = mesh(new THREE.BoxGeometry(0.34, 0.34, 0.08), q[2], q[0], q[1], 0.78, g, { noHull: true });
+          patch.rotation.z = 0.25;
+        });
+      } else if (v === 2) { /* payaso blanco y negro siniestro */
+        gh.bm.color.setHex(0xf2f2f2);
+        ears(g, 0x1a1218, 0.85, false, 0x1a1218);
+        const face = mesh(new THREE.SphereGeometry(0.78, 14, 12), 0xffffff, 0, 1.62, 0.18, g); face.scale.set(0.95, 1.05, 0.85);
+        [-1, 1].forEach((sd) => {
+          const e = mesh(new THREE.SphereGeometry(0.12, 8, 6), 0x1a1218, sd * 0.32, 1.82, 0.82, g, { noHull: true }); e.scale.set(0.7, 1.5, 0.5);
+          const tear = mesh(new THREE.ConeGeometry(0.09, 0.42, 6), 0x1a1218, sd * 0.32, 1.42, 0.84, g, { noHull: true }); tear.rotation.x = Math.PI;
+          /* mechones laterales */
+          mesh(new THREE.SphereGeometry(0.34, 10, 8), 0x1a1218, sd * 0.85, 1.95, 0, g);
+        });
+        mesh(new THREE.SphereGeometry(0.2, 10, 8), 0xd92038, 0, 1.62, 0.92, g, { noHull: true });
+        const grin = mesh(new THREE.TorusGeometry(0.42, 0.09, 6, 16, Math.PI), 0xb81f2e, 0, 1.38, 0.8, g, { noHull: true }); grin.rotation.z = Math.PI;
+        for (let i = 0; i < 5; i++) {
+          const a = (i / 4 - 0.5) * 1.7;
+          const tooth = mesh(new THREE.ConeGeometry(0.06, 0.22, 6), 0xffffff, Math.sin(a) * 0.4, 1.3 - Math.abs(Math.sin(a)) * 0.1, 0.88, g, { noHull: true });
+          tooth.rotation.x = Math.PI;
+        }
+        /* gorguera y traje a rayas blanco/negro */
+        const ruff = mesh(new THREE.TorusGeometry(0.62, 0.24, 8, 16), 0xffffff, 0, 1.02, 0.1, g); ruff.rotation.x = Math.PI / 2.3;
+        mesh(new THREE.CylinderGeometry(0.7, 0.9, 1.1, 12), 0x1a1218, 0, 0.5, 0.05, g);
+        [-0.3, 0.3].forEach((o) => mesh(new THREE.BoxGeometry(0.26, 1.05, 0.1), 0xffffff, o, 0.55, 0.78, g, { noHull: true }));
+        [0.85, 0.55, 0.25].forEach((y) => mesh(new THREE.SphereGeometry(0.11, 8, 6), 0xd92038, 0, y, 0.88, g, { noHull: true }));
+      } else { /* capucha negra con máscara blanca de grito */
+        gh.bm.color.setHex(0x241a2e);
+        const hood = mesh(new THREE.ConeGeometry(1.02, 2.5, 14, 1, true), 0x17121f, 0, 1.35, -0.12, g, { noHull: true });
+        ears(g, 0x17121f, 0.8, false, 0xffffff);
+        const mask = mesh(new THREE.SphereGeometry(0.66, 14, 12), 0xf6f2ea, 0, 1.72, 0.42, g, { noHull: true });
+        mask.scale.set(0.82, 1.25, 0.62);
+        [-1, 1].forEach((sd) => {
+          const e = mesh(new THREE.SphereGeometry(0.15, 8, 6), 0x0d0a12, sd * 0.26, 1.98, 0.82, g, { noHull: true });
+          e.scale.set(0.75, 1.7, 0.45); e.rotation.z = sd * 0.22;
+        });
+        const scream = mesh(new THREE.SphereGeometry(0.2, 10, 8), 0x0d0a12, 0, 1.32, 0.84, g, { noHull: true });
+        scream.scale.set(0.72, 1.9, 0.45);
+        mesh(new THREE.BoxGeometry(0.5, 0.08, 0.06), 0xff2e7e, 0, 0.78, 0.72, g, { noHull: true });
+      }
+    };
+    const spawnCuteGhost = () => {
+      const spots = [[-14, -3], [14, -3], [-8, 9], [8, 9], [-8, 0], [8, 0], [0, 7], [-15, 5], [15, 5]];
+      const s = spots[Math.floor(Math.random() * spots.length)];
+      const v = (B.ghostN = (B.ghostN || 0) + 1) % 4;
+      const gh = spawnGhost('blob', s[0], s[1], { hp: 30, atk: 8, speed: 2.1, aggro: 11, acc: 0xff4f8e, name: 'Fantasma con orejitas' });
+      gh.cuteVar = v;
+      cuteVariant(gh, v);
+      B.ghosts.push(gh);
+      return gh;
+    };
+    const dropFluff = (x, z) => {
+      const spot = pickupFreeSpot(x, z);
+      const g = new THREE.Group();
+      mesh(new THREE.SphereGeometry(0.5, 12, 10), 0xffffff, 0, 0, 0, g);
+      [[0.4, 0.25, 0.2], [-0.4, 0.2, -0.15], [0.1, 0.45, -0.3], [-0.15, -0.3, 0.35]].forEach((o) => mesh(new THREE.SphereGeometry(0.32, 10, 8), 0xffc2da, o[0], o[1], o[2], g));
+      const halo = new THREE.Sprite(new THREE.SpriteMaterial({ map: _glowTex, color: 0xff9ec4, blending: THREE.AdditiveBlending, transparent: true, opacity: 0.8, depthWrite: false }));
+      halo.scale.set(2.4, 2.4, 1); g.add(halo);
+      g.position.set(spot[0], 1.1, spot[1]); W.g.add(g);
+      B.fluffs.push({ g: g, x: spot[0], z: spot[1], t: 0 });
+    };
+    if (B.phase === 'fluff') for (let i = 0; i < 5; i++) spawnCuteGhost();
+    /* ===== LA JEFA: fantasma cuqui con lazo grande (original) ===== */
+    const boss = spawnGhost('blob', 0, -14, { boss: true, name: 'Hello Fantasmitty', hp: kittySave.bossHp, atk: 10, speed: 3.0, scale: 2.1, aggro: 60, acc: 0xff2e7e });
+    boss.max = 240; boss.ext = true; boss.inv = true; boss.fd = 0; boss.face = 0; boss.r = 1.7;
+    boss.bm.color.setHex(0xffffff);
+    /* peluche gatita fantasmal cuqui pero siniestra (arte original):
+       cabeza grande blanca, orejitas, lazo rojo grande, ojos torcidos,
+       nariz amarilla, boca roja con dientecitos, peto azul, zapatos rojos */
+    ears(boss.g, 0xffffff, 1.15, true, 0xd92038);
+    const head = mesh(new THREE.SphereGeometry(0.98, 18, 14), 0xffffff, 0, 1.78, 0.12, boss.g);
+    head.scale.set(1.12, 0.92, 0.95);
+    /* ojos pequeños torcidos, uno más alto que otro */
+    const eyeL = mesh(new THREE.SphereGeometry(0.1, 8, 6), 0x1a1218, -0.38, 1.98, 0.98, boss.g, { noHull: true }); eyeL.scale.set(0.8, 1.35, 0.5); eyeL.rotation.z = 0.35;
+    const eyeR = mesh(new THREE.SphereGeometry(0.1, 8, 6), 0x1a1218, 0.4, 1.86, 0.98, boss.g, { noHull: true }); eyeR.scale.set(0.8, 1.35, 0.5); eyeR.rotation.z = -0.3;
+    /* nariz amarilla */
+    const nose = mesh(new THREE.SphereGeometry(0.16, 10, 8), 0xffd23f, 0, 1.72, 1.05, boss.g, { noHull: true }); nose.scale.set(1.25, 0.8, 0.6);
+    /* boca roja grande con dientecitos */
+    const mouth = mesh(new THREE.SphereGeometry(0.52, 14, 10), 0xb81f2e, 0, 1.28, 0.82, boss.g, { noHull: true }); mouth.scale.set(1.25, 0.62, 0.42);
+    for (let i = 0; i < 7; i++) {
+      const a = (i / 6 - 0.5) * 1.9;
+      const tooth = mesh(new THREE.ConeGeometry(0.07, 0.26, 6), 0xffffff, Math.sin(a) * 0.58, 1.44 - Math.abs(Math.sin(a)) * 0.12, 1.02, boss.g, { noHull: true });
+      tooth.rotation.x = Math.PI;
+      const tooth2 = mesh(new THREE.ConeGeometry(0.06, 0.2, 6), 0xffffff, Math.sin(a) * 0.5, 1.12 + Math.abs(Math.sin(a)) * 0.1, 1.0, boss.g, { noHull: true });
+    }
+    /* bigotes torcidos */
+    [-1, 1].forEach((sd) => {
+      for (let i = 0; i < 3; i++) {
+        const wh = mesh(new THREE.CylinderGeometry(0.018, 0.018, 0.85, 4), 0x8a7a82, sd * 1.05, 1.78 - i * 0.17, 0.82, boss.g, { noHull: true });
+        wh.rotation.z = Math.PI / 2 + sd * (0.22 - i * 0.2);
+      }
+    });
+    /* peto azul con tirantes y botones amarillos */
+    const overalls = mesh(new THREE.CylinderGeometry(0.78, 0.95, 1.25, 14), 0x2a6fd9, 0, 0.62, 0.08, boss.g);
+    mesh(new THREE.BoxGeometry(0.95, 0.72, 0.18), 0x2a6fd9, 0, 1.18, 0.72, boss.g);
+    [-1, 1].forEach((sd) => {
+      const strap = mesh(new THREE.BoxGeometry(0.24, 0.85, 0.14), 0x2a6fd9, sd * 0.42, 1.55, 0.62, boss.g);
+      strap.rotation.x = -0.18;
+      mesh(new THREE.SphereGeometry(0.13, 8, 6), 0xffd23f, sd * 0.42, 1.32, 0.84, boss.g, { noHull: true });
+      /* bracitos blancos */
+      const arm = mesh(new THREE.CylinderGeometry(0.17, 0.2, 0.95, 8), 0xffffff, sd * 0.95, 1.0, 0.25, boss.g);
+      arm.rotation.z = sd * 0.75;
+      /* zapatos rojos */
+      const shoe = mesh(new THREE.SphereGeometry(0.42, 12, 10), 0xd92038, sd * 0.48, 0.12, 0.62, boss.g);
+      shoe.scale.set(0.85, 0.5, 1.35);
+    });
+    /* bolsillo del peto con corazón */
+    const pocket = mesh(heartGeo(), 0xffd23f, 0, 1.05, 0.86, boss.g, { noHull: true }); pocket.scale.setScalar(0.42);
+    B.boss = boss;
+    if (B.phase === 'fluff') boss.dormant = true;
+    if (B.phase === 'boss') { B.bossState = 'throw'; B.thrown = 0; B.throwTarget = 6 + (Math.random() < 0.5 ? 0 : 1); B.throwCd = 2; }
+    if (B.phase === 'done') { boss.dead = true; W.g.remove(boss.g); $('boss').hidden = true; }
+    /* objetivo del chupón: solo activo cuando busca corazones */
+    const plgT = plgTarget(boss.x, boss.z, 2.4, () => {
+      if (B.phase !== 'boss' || B.bossState !== 'search' || boss.dead) return;
+      B.bossState = 'held'; B.heldT = 5; B.heldStartHp = boss.hp;
+      B.heldX = boss.x; B.heldZ = boss.z;
+      boss.inv = false; boss.cool = 99;
+      plgT.on = false;
+      showCard('¡SUJETADA CON EL CHUPÓN!', '¡ASPÍRALA! 5 segundos');
+      say('¡Sujetada con el chupón! ¡ASPÍRALA ahora y quítale vida!', 4);
+      SFX.powerUp(); shake = Math.max(shake, 0.3);
+      hud();
+    }, { hold: 5, follow: true, on: false });
+    const throwHeart = () => {
+      const dx = P.x - boss.x, dz = P.z - boss.z, d = Math.max(0.01, Math.hypot(dx, dz));
+      const g = new THREE.Group();
+      const h = mesh(heartGeo(), 0x7ee06b, 0, 0, 0, g, { emissive: 0x3fae2e, emissiveIntensity: 0.7, noHull: true });
+      h.scale.setScalar(1.05);
+      const drip = mesh(new THREE.ConeGeometry(0.16, 0.55, 8), 0xb48ce8, 0, -0.75, 0, g, { noHull: true }); drip.rotation.x = Math.PI;
+      const halo = new THREE.Sprite(new THREE.SpriteMaterial({ map: _glowTex, color: 0x7ee06b, blending: THREE.AdditiveBlending, transparent: true, opacity: 0.75, depthWrite: false }));
+      halo.scale.set(2.2, 2.2, 1); g.add(halo);
+      g.position.set(boss.x, 2.6, boss.z); W.g.add(g);
+      W.proj.push({ g: g, x: boss.x, z: boss.z, vx: dx / d * 8.2, vz: dz / d * 8.2, life: 4.5,
+        onBlow: () => { burstAt(g.position.x, g.position.z, 0x7ee06b); beep(660, 0.12, 'sine', 0.06); if (B.blowMsgCd <= 0) { B.blowMsgCd = 5; say('¡Corazón envenenado parado soplando!', 2.5); } } });
+      beep(520, 0.14, 'sine', 0.05); beep(390, 0.16, 'sine', 0.045, 0.09);
+    };
+    const startThrowCycle = () => {
+      B.bossState = 'throw'; B.thrown = 0;
+      B.throwTarget = 6 + (Math.random() < 0.5 ? 0 : 1);
+      B.throwCd = 1.6; boss.inv = true; plgT.on = false;
+      hud();
+    };
+    W.onKill = (gh) => {
+      if (gh.name === 'Fantasma con orejitas' && B.phase === 'fluff') {
+        if (B.inBin + B.held + B.fluffs.length < NEED) {
+          dropFluff(gh.x, gh.z);
+          say('¡Escupió una bola de pelusa! Cógela y échala en el cubo cuqui (' + B.inBin + '/' + NEED + ').', 4);
+          SFX.pickup('fuse');
+        } else {
+          say('Ya tienes pelusas de sobra: ¡llena el cubo cuqui!', 3);
+        }
+        hud();
+      }
+      if (gh.boss && gh.name === 'Hello Fantasmitty') {
+        B.phase = 'done'; kittySave.done = true; kittySave.bossHp = 0;
+        plgT.on = false;
+        burstAt(gh.x, gh.z, 0xff9ec4); burstAt(gh.x, gh.z, 0xffd23f);
+        spawnPickup('button', gh.x, gh.z, 22);
+        spawnPickup('goldbar', gh.x + 2, gh.z + 1); spawnPickup('bill', gh.x - 2, gh.z + 1); spawnPickup('heart', gh.x, gh.z + 2.5);
+        picHeart.visible = true;
+        if (W.elev) W.elev.open = true;
+        showCard('¡HELLO FANTASMITTY DERROTADA!', 'Botón 22 · todo rosa y en paz');
+        say('¡Hello Fantasmitty soltó el botón 22 y un cuadro cuqui! La planta rosa está en paz.', 7);
+        SFX.card(true); hud();
+      }
+    };
+    W.start = { x: 0, z: 12 };
+    W.hint = B.phase === 'done' ? 'Todo rosa y en paz. El botón 22 te espera en el ascensor.'
+      : B.phase === 'boss' ? 'Para los corazones envenenados soplando. Cuando vaya a buscar más a su habitación, sujétala con el chupón y aspírala.'
+      : 'Atrapa a los fantasmas con orejitas: escupen bolas de pelusa. Llena el cubo cuqui (' + NEED + ' pelusas) y se abrirá la puerta de la jefa.';
+    hud();
+    anim((dt) => {
+      if (P.dead) return false;
+      B.doorMsgCd -= dt; B.blowMsgCd -= dt;
+      /* puerta cerrada: bloquea y avisa */
+      if (!B.doorOpen && B.doorMsgCd <= 0 && Math.abs(P.x) < 3.4 && P.z > -9.6 && P.z < -5.4) {
+        B.doorMsgCd = 4; SFX.locked();
+        say('Puerta cerrada. Llena el cubo cuqui de pelusas (' + B.inBin + '/' + NEED + ') y se abrirá.', 3.5);
+      }
+      /* mantener fantasmas con orejitas mientras falten pelusas */
+      if (B.phase === 'fluff') {
+        B.ghosts.forEach((g) => {
+          if (g.dead || g.dying) return;
+          if (Math.abs(g.x) > 21 || g.z > 15.5 || g.z < -5.5) { g.wx = -g.x * 0.06; g.wz = (5 - g.z) * 0.06; g.wt = Math.max(g.wt, 0.4); }
+          const gdx = g.x - P.x, gdz = g.z - P.z, gd = Math.hypot(gdx, gdz);
+          if (gd < 2.3) { const push = (2.3 - gd) * 3.2 * dt, inv = 1 / Math.max(0.05, gd); g.x += gdx * inv * push; g.z += gdz * inv * push; }
+        });
+        B.spawnT -= dt;
+        const alive = B.ghosts.filter((g) => !g.dead && !g.dying).length;
+        if (B.spawnT <= 0 && alive < 5 && B.inBin + B.held + B.fluffs.length < NEED) { spawnCuteGhost(); B.spawnT = 1.2; }
+        /* pelusas: imán y recogida */
+        B.fluffs = B.fluffs.filter((f) => {
+          f.t += dt;
+          const dx = P.x - f.x, dz = P.z - f.z, d = Math.hypot(dx, dz);
+          if (f.t > 0.35 && d > 0.01 && d < 3.4) {
+            const pull = Math.min(d, (2.2 + (3.4 - d) * 2.4) * dt);
+            f.x += dx / d * pull; f.z += dz / d * pull;
+          }
+          f.g.position.set(f.x, 1.1 + Math.sin(f.t * 3) * 0.12, f.z);
+          f.g.rotation.y += dt * 2.5;
+          if (d < 1.6) {
+            B.held++; W.g.remove(f.g); SFX.pickup('fuse');
+            say('¡Pelusa cogida! Llevas ' + B.held + '. Échala en el cubo cuqui (' + B.inBin + '/' + NEED + ').', 3);
+            hud();
+            return false;
+          }
+          return true;
+        });
+        /* echar pelusas en el cubo */
+        if (B.held > 0 && Math.hypot(P.x - BIN.x, P.z - BIN.z) < 3.4) {
+          const add = Math.min(B.held, NEED - B.inBin);
+          B.held -= add; B.inBin += add; kittySave.inBin = B.inBin;
+          binFill.forEach((f, i) => { f.visible = i < B.inBin; });
+          burstAt(BIN.x, BIN.z, 0xff9ec4); SFX.pickup('heart');
+          if (B.inBin >= NEED) {
+            B.phase = 'boss';
+            openDoor(false);
+            boss.dormant = false;
+            startThrowCycle(); B.throwCd = 2.4;
+            showCard('¡CUBO LLENO!', 'La puerta de la jefa se abre…');
+            say('¡Cubo cuqui lleno! La puerta de su habitación se abre… ¡HELLO FANTASMITTY! Para sus corazones envenenados SOPLANDO.', 7);
+            SFX.shriek(); shake = 0.55;
+          } else {
+            say('¡Pelusa al cubo! ' + B.inBin + '/' + NEED + '. Sigue atrapando fantasmas con orejitas.', 3.5);
+          }
+          hud();
+        }
+      }
+      /* ===== jefa ===== */
+      if (B.phase === 'boss' && !boss.dead && !boss.dying) {
+        boss.fd = Math.atan2(P.x - boss.x, P.z - boss.z);
+        boss.g.visible = true; boss.bm.opacity = 0.96;
+        plgT.x = boss.x; plgT.z = boss.z;
+        const dx = P.x - boss.x, dz = P.z - boss.z, d = Math.max(0.01, Math.hypot(dx, dz));
+        if (B.bossState === 'throw') {
+          /* se mantiene a distancia y lanza corazones envenenados */
+          const want = 9.5;
+          const mx = d < want - 1.5 ? -dx / d : d > want + 2 ? dx / d : -dz / d * Math.sin(TT * 0.7);
+          const mz = d < want - 1.5 ? -dz / d : d > want + 2 ? dz / d : dx / d * Math.sin(TT * 0.7);
+          boss.x += mx * 2.6 * dt; boss.z += mz * 2.6 * dt;
+          B.throwCd -= dt;
+          if (B.throwCd <= 0) {
+            if (B.thrown < B.throwTarget) {
+              throwHeart(); B.thrown++; B.throwCd = 1.15;
+              hud();
+            } else {
+              B.bossState = 'fetch';
+              say('¡Se le acaban los corazones! Va a buscar más a su habitación… ¡prepárate con el CHUPÓN!', 5);
+              hud();
+            }
+          }
+        } else if (B.bossState === 'fetch') {
+          const tx = 0, tz = -14, fx = tx - boss.x, fz = tz - boss.z, fd = Math.hypot(fx, fz);
+          if (fd < 0.8) {
+            B.bossState = 'search'; B.searchT = 9; boss.cool = 99;
+            plgT.on = true; plgT.x = boss.x; plgT.z = boss.z;
+            showCard('¡AHORA!', 'Sujétala con el CHUPÓN y aspírala');
+            say('¡AHORA! Está buscando corazones: sujétala con el CHUPÓN y aspírale vida.', 5);
+            beep(880, 0.15, 'sine', 0.07); beep(1174, 0.2, 'sine', 0.07, 0.14);
+            hud();
+          } else {
+            boss.x += fx / fd * 4.4 * dt; boss.z += fz / fd * 4.4 * dt;
+            boss.fd = Math.atan2(fx, fz);
+          }
+        } else if (B.bossState === 'search') {
+          boss.cool = 99;
+          boss.g.rotation.z = Math.sin(TT * 6) * 0.07;
+          B.searchT -= dt;
+          if (B.searchT <= 0) {
+            boss.g.rotation.z = 0;
+            say('¡Encontró más corazones envenenados! La próxima vez sujétala con el chupón en cuanto entre.', 4.5);
+            startThrowCycle();
+          }
+        } else if (B.bossState === 'held') {
+          boss.cool = 99;
+          boss.x = B.heldX; boss.z = B.heldZ;
+          boss.g.rotation.z = Math.sin(TT * 18) * 0.09;
+          /* tope de daño por sujeción: algo de vida cada ciclo */
+          if (B.heldStartHp - boss.hp > 90) boss.hp = B.heldStartHp - 90;
+          kittySave.bossHp = Math.max(0, Math.ceil(boss.hp));
+          B.heldT -= dt;
+          hud();
+          if (B.heldT <= 0 && !boss.dead && !boss.dying) {
+            boss.g.rotation.z = 0;
+            say('¡Se soltó del chupón! Para sus corazones soplando y vuelve a sujetarla cuando vaya a su habitación.', 4.5);
+            startThrowCycle();
+          }
+        }
+        boss.x = clamp(boss.x, W.bounds.x0 + 1.8, W.bounds.x1 - 1.8);
+        boss.z = clamp(boss.z, W.bounds.z0 + 1.8, W.bounds.z1 - 1.8);
+        $('boss').hidden = false;
+        $('bossname').textContent = B.bossState === 'held' ? 'Hello Fantasmitty (¡sujetada! ¡ASPÍRALA!)'
+          : B.bossState === 'search' ? 'Hello Fantasmitty (¡chupón AHORA!)' : 'Hello Fantasmitty';
+        $('bossbar').style.width = clamp(boss.hp / boss.max * 100, 0, 100) + '%';
+      }
+      return false;
+    });
+  }
+
+  const BUILD = [buildLaundry, buildLobby, buildDining, buildMall, buildAuditorium, buildSuites, buildCastle, buildGarden, buildCinema, buildMaths, buildMuseum, buildSwim, buildGym, buildPark, buildStadium, buildMagicSuites, buildDisco, buildEgyptianSuites, buildSkiSlope, buildChristmas, buildToyFactory, buildHelloFantasmitty];
 
   /* ================= jugador y física ================= */
   function resolveCirc(e, r, skipSelf, onlyWalls) {
@@ -12624,7 +13198,7 @@ body.pad-on .ctrl{opacity:.16;transition:opacity .4s}
     padPrev = btns; padActPrev = actHeld;
   }
   padRenderRows();
-  window.SPM4_PAD = { get map() { return padMap; }, poll: padPoll, IN: IN, spawnPickup: spawnPickup, freeSpot: pickupFreeSpot, insideSolid: pickupInsideSolid, get pickups() { return W.pickups; }, get colliders() { return W.colliders; }, get btns() { return padLastBtns; }, get vals() { return padLastVals; }, get cam() { return { yaw: camYaw, pitch: camPitch }; }, values: padValues, actAmt: (id, gp, vals) => padActAmt(id, gp, vals || padValues(gp)), assign: padAssign, startListen: padStartListen, get pos() { return P ? { x: P.x, z: P.z, face: P.face, landing: !!P.landing, dead: !!P.dead } : null; }, music: () => SFX.musicInfo(), heal: () => { S.hp = S.maxhp; if (P) { P.dead = false; P.inv = 2; } hudHP(); }, get money() { return S.money | 0; }, get xmas() { const b = (typeof W !== 'undefined' && W && W.flags) ? W.flags.xmas : null; return b ? { phase: b.phase, treeLoot: !!b.treeLoot, treeVac: b.treeVac } : null; }, get gym() { const b = (typeof W !== 'undefined' && W && W.flags) ? W.flags.gym : null; return b ? { phase: b.phase, key: b.keyProp ? { x: b.keyProp.x, z: b.keyProp.z } : null, doors: (b.doors || []).map((d) => ({ x: d.x, open: d.open, rot: +d.pivot.rotation.y.toFixed(2), colOn: d.col.on })) } : null; }, get toy() { const b = (typeof W !== 'undefined' && W && W.flags) ? W.flags.toy : null; return b ? { phase: b.phase, escapes: b.escapes, bossHp: b.boss ? Math.ceil(b.boss.hp) : null, bossState: b.bossState, bossPos: b.boss ? { x: b.boss.x, z: b.boss.z } : null, machinesReady: b.machines.filter((m) => m.cd <= 0).length } : null; } };
+  window.SPM4_PAD = { get map() { return padMap; }, poll: padPoll, IN: IN, spawnPickup: spawnPickup, freeSpot: pickupFreeSpot, insideSolid: pickupInsideSolid, get pickups() { return W.pickups; }, get colliders() { return W.colliders; }, get btns() { return padLastBtns; }, get vals() { return padLastVals; }, get cam() { return { yaw: camYaw, pitch: camPitch }; }, values: padValues, actAmt: (id, gp, vals) => padActAmt(id, gp, vals || padValues(gp)), assign: padAssign, startListen: padStartListen, get pos() { return P ? { x: P.x, z: P.z, face: P.face, landing: !!P.landing, dead: !!P.dead } : null; }, music: () => SFX.musicInfo(), plg: () => plgFire(), heal: () => { S.hp = S.maxhp; if (P) { P.dead = false; P.inv = 2; } hudHP(); }, get money() { return S.money | 0; }, get xmas() { const b = (typeof W !== 'undefined' && W && W.flags) ? W.flags.xmas : null; return b ? { phase: b.phase, treeLoot: !!b.treeLoot, treeVac: b.treeVac } : null; }, get gym() { const b = (typeof W !== 'undefined' && W && W.flags) ? W.flags.gym : null; return b ? { phase: b.phase, key: b.keyProp ? { x: b.keyProp.x, z: b.keyProp.z } : null, doors: (b.doors || []).map((d) => ({ x: d.x, open: d.open, rot: +d.pivot.rotation.y.toFixed(2), colOn: d.col.on })) } : null; }, get kitty() { const b = (typeof W !== 'undefined' && W && W.flags) ? W.flags.kitty : null; return b ? { phase: b.phase, inBin: b.inBin, held: b.held, fluffs: b.fluffs.length, doorOpen: b.doorOpen, doorRot: b.doorPivot ? +b.doorPivot.rotation.y.toFixed(2) : null, bossState: b.bossState, thrown: b.thrown, throwTarget: b.throwTarget, bossHp: b.boss ? Math.ceil(b.boss.hp) : null, bossPos: b.boss ? { x: b.boss.x, z: b.boss.z } : null, bossInv: b.boss ? !!b.boss.inv : null, ghosts: b.ghosts.filter((g) => !g.dead && !g.dying).map((g) => ({ x: +g.x.toFixed(1), z: +g.z.toFixed(1), hp: Math.ceil(g.hp) })), fluffPos: b.fluffs.map((f) => ({ x: +f.x.toFixed(1), z: +f.z.toFixed(1) })) } : null; }, get toy() { const b = (typeof W !== 'undefined' && W && W.flags) ? W.flags.toy : null; return b ? { phase: b.phase, escapes: b.escapes, bossHp: b.boss ? Math.ceil(b.boss.hp) : null, bossState: b.bossState, bossPos: b.boss ? { x: b.boss.x, z: b.boss.z } : null, machinesReady: b.machines.filter((m) => m.cd <= 0).length } : null; } };
 
   /* ================= arranque ================= */
   startTitle();
