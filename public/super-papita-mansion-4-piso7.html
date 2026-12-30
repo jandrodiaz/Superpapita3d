@@ -242,6 +242,27 @@ body.is-fs .keys { display: none; }
     font-size: clamp(.92rem, 4.1dvh, 1.3rem); line-height: 1.2;
   }
 }
+/* Movil en horizontal: solo girar el telefono ya deja el juego a todo el
+   viewport, sin cabecera ocupando fila, sin borde ni margenes (como las
+   paginas de emulador). No hace falta pulsar «Pantalla completa»: en
+   Android el primer toque ademas pide fullscreen real (oculta las barras
+   del navegador) y en iPhone Safari, que no tiene fullscreen API, el
+   escenario llena el 100dvh y la pagina padre se desplaza para que Safari
+   minimice sus barras. Los botones quedan flotando arriba en el centro. */
+@media (orientation: landscape) and (pointer: coarse) and (max-height: 600px) {
+  html, body { position: fixed; inset: 0; width: 100%; width: 100dvw; height: 100%; height: 100dvh; overflow: hidden; margin: 0; padding: 0; background: #000; }
+  .wrap { position: fixed; inset: 0; width: 100%; width: 100dvw; max-width: none; height: 100%; height: 100dvh; grid-template-rows: minmax(0, 1fr); gap: 0; padding: 0; margin: 0; background: #000; }
+  .head { position: absolute; top: max(4px, env(safe-area-inset-top, 0px)); left: 50%; transform: translateX(-50%); z-index: 30; width: auto; padding: 0; pointer-events: none; justify-content: center; }
+  .head-btns { pointer-events: auto; gap: 6px; opacity: .86; flex-wrap: nowrap; }
+  h1 { display: none; }
+  .mute { font-size: .78rem; padding: 3px 9px; white-space: nowrap; }
+  .stage { position: absolute; inset: 0; height: 100%; height: 100dvh; width: 100%; width: 100dvw; min-height: 0; border: 0; border-radius: 0; box-shadow: none; background: #000; }
+  .top { top: max(36px, calc(env(safe-area-inset-top, 0px) + 34px)); left: max(10px, env(safe-area-inset-left, 0px)); right: max(10px, env(safe-area-inset-right, 0px)); }
+  .boss { top: max(66px, calc(env(safe-area-inset-top, 0px) + 64px)); }
+  .toast { top: max(92px, calc(env(safe-area-inset-top, 0px) + 90px)); }
+  .skip { top: max(40px, calc(env(safe-area-inset-top, 0px) + 36px)); }
+  .keys { display: none; }
+}
 @media (max-width: 600px) {
   .head-btns { gap: 5px; }
   .mute { font-size: .78rem; padding: 4px 8px; }
@@ -12823,6 +12844,56 @@ body.pad-on .ctrl{opacity:.16;transition:opacity .4s}
     }
   }
   $('fsBtn').addEventListener('click', toggleFullscreen);
+  /* Girar el movil a horizontal basta: el CSS ya deja el juego sin marcos.
+     En Android, el primer toque en horizontal pide ademas pantalla
+     completa real para ocultar las barras del navegador (la API exige un
+     gesto, no se puede al girar). Una vez por cada entrada en horizontal:
+     si el jugador sale de pantalla completa, no se le vuelve a forzar
+     hasta que gire a vertical y vuelva. En iOS no hay fullscreen API:
+     se avisa a la pagina padre para que se desplace y Safari minimice
+     sus barras. */
+  const landscapeMq = window.matchMedia('(orientation: landscape) and (pointer: coarse) and (max-height: 600px)');
+  let landscapeFsArmed = true;
+  function onLandscapeChange() {
+    if (!landscapeMq.matches) { landscapeFsArmed = true; return; }
+    try { window.scrollTo(0, 1); } catch (err) {}
+    try {
+      if (window.parent && window.parent !== window) {
+        window.parent.postMessage({ type: 'papita-hide-browser-bars' }, window.location.origin);
+      }
+    } catch (err) {}
+    schedResize();
+  }
+  if (landscapeMq.addEventListener) landscapeMq.addEventListener('change', onLandscapeChange);
+  window.addEventListener('orientationchange', () => setTimeout(onLandscapeChange, 60), { passive: true });
+  document.addEventListener('pointerdown', function landscapeFsOnce(e) {
+    if (!landscapeMq.matches || !landscapeFsArmed || isStandaloneApp() || getFsEl()) return;
+    if (e.target && e.target.closest && e.target.closest('#fsBtn')) return;
+    landscapeFsArmed = false;
+    if (!isIOSDevice) {
+      pseudoFs = true;
+      try {
+        const el = document.documentElement;
+        if (el.requestFullscreen) { const pr = el.requestFullscreen(); if (pr && pr.catch) pr.catch(() => {}); }
+        else if (el.webkitRequestFullscreen) el.webkitRequestFullscreen();
+      } catch (err) {}
+      try {
+        if (screen.orientation && screen.orientation.lock) {
+          const pr = screen.orientation.lock('landscape');
+          if (pr && pr.catch) pr.catch(() => {});
+        }
+      } catch (err) {}
+      syncFs();
+    } else {
+      try {
+        if (window.parent && window.parent !== window) {
+          window.parent.postMessage({ type: 'papita-hide-browser-bars' }, window.location.origin);
+        }
+      } catch (err) {}
+    }
+  }, { passive: true });
+  onLandscapeChange();
+
   document.addEventListener('fullscreenchange', () => {
     if (!getFsEl()) pseudoFs = false;
     syncFs();
